@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>پنل مدیریت دیالوگ‌ها | اهواز · جیرفت</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Vazirmatn, Tahoma, -apple-system, sans-serif;
+      background: linear-gradient(160deg, #0b1120 0%, #111827 55%, #1e1b4b 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(10px);
+    }
+    h1 { font-size: 1.3rem; color: #facc15; margin-bottom: 6px; }
+    .sub { font-size: 0.84rem; color: #94a3b8; line-height: 1.6; }
+    input[type="password"], textarea {
+      width: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input[type="password"]:focus, textarea:focus { border-color: #facc15; }
+    textarea { min-height: 68px; resize: vertical; line-height: 1.6; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    button, a.btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-primary { background: linear-gradient(135deg, #facc15, #f97316); color: #0f172a; }
+    .btn-save { background: #10b981; color: #052e16; }
+    .btn-ghost { background: rgba(148, 163, 184, 0.16); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.28); }
+    .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .char-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .char-title { font-weight: 700; font-size: 1rem; }
+    .field-lbl { font-size: 0.78rem; color: #94a3b8; margin: 8px 0 4px; display: block; }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #10b981; color: #052e16; font-weight: 700;
+      padding: 10px 18px; border-radius: 999px; font-size: 0.88rem;
+      display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    }
+    .err { color: #f87171; font-size: 0.85rem; margin-top: 8px; min-height: 18px; }
+    .hidden { display: none !important; }
+    .toolbar { position: sticky; top: 10px; z-index: 20; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="gate" class="card">
+      <h1>🔒 پنل مدیریت دیالوگ‌ها</h1>
+      <p class="sub">برای ویرایش دستی دیالوگ تمام کاراکترهای بازی رمز عبور را وارد کنید.<br/>(نکته: چون سایت روی GitHub Pages است، این قفل سمت مرورگر است و تغییرات روی همین دستگاه ذخیره می‌شوند.)</p>
+      <div class="row">
+        <input type="password" id="pwd" placeholder="رمز عبور..." autocomplete="current-password" />
+      </div>
+      <div class="err" id="gate-err"></div>
+      <div class="row">
+        <button class="btn-primary" id="btn-login">ورود به پنل</button>
+        <a class="btn btn-ghost" href="../">بازگشت به بازی</a>
+      </div>
+    </div>
+
+    <div id="panel" class="hidden">
+      <div class="card toolbar">
+        <h1>✏️ ویرایشگر دیالوگ کاراکترها</h1>
+        <p class="sub">هر خط یک دیالوگ مجزاست. باکس‌ها خودکار بزرگ می‌شوند تا هیچ متنی بریده نشود.</p>
+        <div class="row">
+          <input type="text" id="search-char" placeholder="جستجوی کاراکتر..." style="flex:1;min-width:140px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.35);border-radius:10px;padding:9px 12px;font-family:inherit;font-size:0.88rem;outline:none;" />
+        </div>
+        <div class="row">
+          <button class="btn-save" id="btn-save">ذخیره تغییرات</button>
+          <button class="btn-ghost" id="btn-export">دانلود JSON</button>
+          <button class="btn-danger" id="btn-reset">بازنشانی</button>
+          <a class="btn btn-primary" href="../?v=10">اجرای بازی</a>
+        </div>
+      </div>
+      <div id="chars-list"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast">ذخیره شد!</div>
+
+  <script>
+    const STORAGE_KEY = 'lobis_custom_dialogs_v1';
+    // SHA-256 of default password "lobis123"
+    const PASS_HASH = '258918bc6060aa1c531022ac06396b2e855e0426d911e2f70736295b4556bac6';
+
+    const DEFAULTS = {
+      shahrokh: { name: 'شاهرخ (اهواز)', color: '#e85d3f', fields: {
+        start: ['اهواز و جیرفت تو کل شهر حاکمن! یاسین داداش محاصره‌شون کن!', 'پرچم اهواز بالاست! مهدی و محمدحسین، تو این شهر بزرگ هم جایی برای فرار ندارین!'],
+        punch: ['بگیر این مشت کارونی رو!', 'قدرت بدنسازی جنوب رو حس کن!', 'نلرز بابا هنوز گرم نکردم!'],
+        whip: ['بیا! صدای شلاق چرمی اهواز رو بشنو!', 'با این شلاق دیگه جرئت فرار نداری!'],
+        cage: ['قفس آهنین مستقیم افتاد رو سرت!', 'برو تو قفس تا یکم آروم بگیری!'],
+        prison: ['حکم صادر شد! قفل زندان بزرگ جنوب بسته شد!', 'مستقیم به سلول انفرادی!'],
+        combo: ['یاسین! الان وقت ضربه اتحاد اهواز و جیرفته!']
+      }},
+      yasin: { name: 'یاسین (جیرفت)', color: '#1fb87e', fields: {
+        start: ['جیرفت و اهواز یک تنه حریف کل شهرن! شاهرخ داداش نگهشون میدارم تو بزن!', 'بازوهای جیرفت آماده‌ست! اینا از همین الان دارن می‌لرزن!'],
+        punch: ['اینم مشت سنگین جیرفتی!', 'سیکس‌پک واقعی یعنی این!', 'شاهرخ داداش نگهش داشتم، بیا کارشو بساز!'],
+        whip: ['شلاق برق‌آسای جیرفت! بگیرش!', 'فرار نکن، نوک شلاق بهت می‌رسه!'],
+        cage: ['قفس جیرفتی قفل شد! شاهرخ بیا تحویلش بگیر!', 'رفتی تو قفس! حالا هرچی می‌خوای بلرز!'],
+        prison: ['زندانی شدی تموم! قفل و زنجیرت محکمه!', 'زندان امنیتی جیرفت، جای ترسوها همینه!'],
+        combo: ['شاهرخ داداش! دوتایی بزنیم خیابون بلرزه!']
+      }},
+      mahdi: { name: 'مهدی فمبوی', color: '#b45ce8', fields: {
+        scared: ['وای ننه! اینا چقدر هیکلی‌ان! زانوهام داره می‌لرزه!', 'توروخدا نزن، من فقط اومده بودم فالوده شیرازی بخورم!', 'محمدحسین کجایی؟ اینا سیکس‌پکشون مثل آهنه!', 'آقا من تپلم نمیتونم سریع بدوم!'],
+        whipped: ['آی! آخ! صدای شلاقش دلمو ریخت!', 'وای سوختم! دیگه با اهواز و جیرفت درنمیفتم!'],
+        caged: ['قفس نه! من تپلم اینجا جا نمیشم، کمک!', 'در این قفس رو باز کنین قول میدم برگردم شیراز!'],
+        imprisoned: ['زندانی شدم! محمدحسین منو تنها نذار!', 'غلط کردم آقا شاهرخ، آقا یاسین، آزادم کنین!']
+      }},
+      mohammadhossein: { name: 'محمدحسین (بابل)', color: '#3aa0f5', fields: {
+        scared: ['یا ابوالفضل! چقدر عضله دارن! دارم مثل بید می‌لرزم!', 'موهای زردم خراب شد نامردا! ولم کنین برم بابل!', 'مهدی صبر کن منم باهات فرار کنم!'],
+        whipped: ['آخ! شلاق خورد به موهای زردم!', 'وای نزن! من ترسوام طاقت ندارم!'],
+        caged: ['توی قفس گیر افتادم! میله‌هاش باز نمیشه!', 'توروخدا قفس رو بردارین، قول میدم پسر خوبی باشم!'],
+        imprisoned: ['زندان نه! من تحمل قفل و زنجیر ندارم!', 'تسلیم! اهواز و جیرفت قهرمانن، فقط آزادم کنین!']
+      }},
+      mahdi_elev: { name: 'مهدی آسانسور', color: '#f59e0b', fields: {
+        idle: ['حاجی خوبه ایران خر تو خره وگرنه بابت دیویست نفری از اسانسورای ما مردن ده بار اعدام میشدیم'],
+        broke: ['داری دو تومن دستی بدی بدجوری جیبم خالیه']
+      }},
+      yashar: { name: 'یاشار (پیک‌نیک)', color: '#14b8a6', fields: {
+        idle: ['بذار دراز بکشم سر پیکنیک، اصلاً حوصله ندارم...', 'پیک‌نیک روشن شد، کسی مزاحمم نشه!']
+      }},
+      mohammadehsan: { name: 'محمداحسان (گوریل مکانیک)', color: '#a8a29e', fields: {
+        idle: ['این ماشینو دارم ردیف می‌کنم!', 'آچار فرانسه کجاست؟ الان این موتورو می‌ترکونم!']
+      }},
+      dina: { name: 'دینا', color: '#fb7185', fields: {
+        idle: ['یکی از شرکتای بابام واسه تو', 'یونجه تازه نداری؟ خیلی گشنمه!'],
+        thanks: ['مرسی! کجا بریم یه شرکت از بابامو بزنم به حسابت']
+      }},
+      ramin: { name: 'رامین', color: '#f97316', fields: {
+        pride: ['دارم با سرعت ۱۶۰ تا میرم اصلاً مهم نیستتت! اونا منو مسخره کردننن!', 'پراید من بوگاتیه! کنار برین!']
+      }},
+      viana: { name: 'ویانا', color: '#ec4899', fields: {
+        idle: ['رامین انقدر دنبالم نیا! با پرایدت برو کنار!', 'خسته شدم از دست این پسره، همش گاز میده!']
+      }},
+      babak: { name: 'بابک (پشت دیوار)', color: '#eab308', fields: { peek: ['رامین پسرم نقطه اتصال می‌زنی؟', 'رامین! اینترنت من تموم شد بیا!'] }},
+      javad: { name: 'جواد (پشت دیوار)', color: '#22d3ee', fields: { peek: ['محمدحسین پسر گلم نگران نباش الان پول می‌زنم حسابش دیگه کتکت نزنه!', 'پسرم زنگ بزن هرچی لازم داری بفرستم!'] }},
+      khodakhast: { name: 'خداخواست (پشت دیوار)', color: '#a3e635', fields: { peek: ['خداخواست من اونجا نبودم!', 'قسم می‌خورم اصلاً رد نشدم از اونجا!'] }},
+      farhad: { name: 'فرهاد قدکوتاه', color: '#06b6d4', fields: {
+        idle: ['قد من کوتاهه ولی اراده‌م بلنده! نگو کوچولو!', 'لا لا لا! خواننده و بلاگر مردمی اومد!', 'بیاین لایو بچه‌ها! سابسکرایب یادتون نره!']
+      }},
+      shima: { name: 'شیما میمون', color: '#a16207', fields: {
+        idle: ['او او آ آ! موز داری بدی؟', 'من دارم رو این خیابون ورزش می‌کنم، نگاه نکن!', 'هو هو! بیاین بپریم بالا!']
+      }},
+      mobina: { name: 'مبینا کفتار', color: '#a8a29e', fields: {
+        idle: ['هاهاها! هی‌هی‌هی! چی می‌گی تو؟!', 'دندونامو ببین، نزدیک نشو هی‌هی!', 'امشب جشن خنده‌ست! هاهاهاها!']
+      }},
+      seyed: { name: 'سید', color: '#ef4444', fields: {
+        idle: ['بابا حمزه کجایی؟! باباااا!', 'کسی بابام حمزه رو ندیده؟!'],
+        scream: ['آااای جیغغغغ! بابا حمزه کمککک!', 'واااای منو نگیرین! باباااا!']
+      }},
+      hamza: { name: 'حمزه نیگر', color: '#475569', fields: {
+        idle: ['شیشش! آروم باش! به سید نگین اینجام!', 'یه لحظه قایم شدم نفس بکشم، لو ندی ها!']
+      }},
+      sanaz: { name: 'ساناز', color: '#f472b6', fields: { idle: ['ولی فندک دادنش...', 'سیگارم تموم شد فندک داری؟'], fall: ['آخ! خوردم زمین!'] }},
+      delara: { name: 'دلارا بوشهری', color: '#2dd4bf', fields: { idle: ['دلارا بوشهری روی دوچرخه', 'بوشهر بادش خنک‌تره از این خیابون!'] }},
+      zara: { name: 'زارا کرجی', color: '#a78bfa', fields: { idle: ['آخ آخ کاش بودی... دارم پرتره می‌کشم...', 'دلم تنگ شده... هیق هیق...'] }},
+    };
+
+    const FIELD_NAMES = {
+      start: 'شروع', punch: 'مشت', whip: 'شلاق', cage: 'قفس', prison: 'زندان', combo: 'اتحاد',
+      scared: 'ترس', whipped: 'شلاق‌خوردن', caged: 'داخل قفس', imprisoned: 'زندانی',
+      idle: 'دیالوگ اصلی', broke: 'نزدیک شدن (دو تومن دستی)', scream: 'جیغ و فرار', thanks: 'بعد گرفتن یونجه', fall: 'زمین خوردن', pride: 'پراید ۱۶۰', peek: 'پشت دیوار'
+    };
+
+    async function sha256(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 2200);
+    }
+
+    function loadSaved() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch { return {}; }
+    }
+
+    function autoGrow(ta) {
+      ta.style.height = 'auto';
+      ta.style.height = Math.max(54, ta.scrollHeight + 4) + 'px';
+    }
+
+    function renderEditor(filter = '') {
+      const saved = loadSaved();
+      const box = document.getElementById('chars-list');
+      const q = (filter || '').trim().toLowerCase();
+      box.innerHTML = '';
+      Object.entries(DEFAULTS).forEach(([key, cfg]) => {
+        if (q && !cfg.name.toLowerCase().includes(q) && !key.toLowerCase().includes(q)) return;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<div class="char-head"><span class="dot" style="background:${cfg.color}"></span><span class="char-title">${cfg.name}</span></div>`;
+        Object.entries(cfg.fields).forEach(([field, defArr]) => {
+          const val = (saved[key] && Array.isArray(saved[key][field]) && saved[key][field].length) ? saved[key][field] : defArr;
+          const lbl = document.createElement('label');
+          lbl.className = 'field-lbl';
+          const cnt = document.createElement('span');
+          cnt.style.cssText = 'float:left;color:#64748b;';
+          cnt.textContent = `${val.length} خط`;
+          lbl.textContent = FIELD_NAMES[field] || field;
+          lbl.appendChild(cnt);
+          const ta = document.createElement('textarea');
+          ta.dataset.char = key;
+          ta.dataset.field = field;
+          ta.value = val.join('\n');
+          ta.addEventListener('input', () => {
+            autoGrow(ta);
+            cnt.textContent = `${ta.value.split('\n').map(s => s.trim()).filter(Boolean).length} خط`;
+          });
+          card.appendChild(lbl);
+          card.appendChild(ta);
+          requestAnimationFrame(() => autoGrow(ta));
+        });
+        box.appendChild(card);
+      });
+    }
+
+    document.getElementById('search-char').addEventListener('input', (e) => renderEditor(e.target.value));
+
+    function collectData() {
+      const out = {};
+      document.querySelectorAll('#chars-list textarea').forEach((ta) => {
+        const k = ta.dataset.char, f = ta.dataset.field;
+        const lines = ta.value.split('\n').map(s => s.trim()).filter(Boolean);
+        if (!out[k]) out[k] = {};
+        if (lines.length) out[k][f] = lines;
+      });
+      return out;
+    }
+
+    document.getElementById('btn-login').addEventListener('click', async () => {
+      const pw = document.getElementById('pwd').value;
+      const h = await sha256(pw);
+      if (h === PASS_HASH) {
+        document.getElementById('gate').classList.add('hidden');
+        document.getElementById('panel').classList.remove('hidden');
+        renderEditor();
+      } else {
+        document.getElementById('gate-err').textContent = 'رمز عبور اشتباه است!';
+      }
+    });
+    document.getElementById('pwd').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('btn-login').click();
+    });
+
+    document.getElementById('btn-save').addEventListener('click', () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(collectData()));
+      showToast('تمام دیالوگ‌ها ذخیره شدند!');
+    });
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(collectData(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'lobis-dialogs.json';
+      a.click();
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderEditor();
+      showToast('دیالوگ‌ها به حالت پیش‌فرض برگشتند');
+    });
+  </script>
+</body>
+</html>
