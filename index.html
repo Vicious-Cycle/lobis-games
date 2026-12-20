@@ -1361,12 +1361,11 @@
         this._voiceDuckUntil = 0;
         this._queuedVoice = null;
         this._doomVoiceUrls = {
-          iamdoom: 'assets/voices/doom-iamdoom.mp3?v=20261220v1',
-          hell: 'assets/voices/doom-hell.mp3?v=20261220v1',
-          beg: 'assets/voices/doom-beg.mp3?v=20261220v1'
+          iamdoom: 'assets/voices/doom-iamdoom.mp3?v=20261220v3',
+          hell: 'assets/voices/doom-hell.mp3?v=20261220v3'
         };
         this._heroVoiceUrls = {
-          summon_doom: 'assets/voices/shahrokh-summon-doom.mp3?v=20261220v2'
+          summon_doom: 'assets/voices/shahrokh-summon-doom.mp3?v=20261220v3'
         };
       }
       init() {
@@ -1718,6 +1717,26 @@
         this._queuedVoice = null;
         this.playVoiceClip(next.key, next.url, next.volume, next.fallbackFn, false);
       }
+      _startBufferVoice(buf, volume) {
+        if (!this.ctx || this.muted || !buf) return false;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const src = this.ctx.createBufferSource();
+        const gain = this.ctx.createGain();
+        src.buffer = buf;
+        gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+        src.connect(gain);
+        gain.connect(this.ctx.destination);
+        this._activeVoice = src;
+        this._voiceDuckUntil = this.ctx.currentTime + buf.duration + 0.15;
+        src.onended = () => {
+          if (this._activeVoice === src) {
+            this._activeVoice = null;
+            this._flushQueuedVoice();
+          }
+        };
+        src.start(this.ctx.currentTime);
+        return true;
+      }
       playVoiceClip(key, url, volume = 0.95, fallbackFn = null, queueIfBusy = false) {
         if (this.muted) return;
         this.init();
@@ -1728,46 +1747,45 @@
         this.stopVoice(true);
         const buf = this._voiceBuffers[key];
         if (buf && this.ctx) {
-          const src = this.ctx.createBufferSource();
-          const gain = this.ctx.createGain();
-          src.buffer = buf;
-          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
-          src.connect(gain);
-          gain.connect(this.ctx.destination);
-          this._activeVoice = src;
-          this._voiceDuckUntil = this.ctx.currentTime + buf.duration + 0.15;
-          src.onended = () => {
-            if (this._activeVoice === src) {
-              this._activeVoice = null;
-              this._flushQueuedVoice();
-            }
-          };
-          src.start(this.ctx.currentTime);
+          this._startBufferVoice(buf, volume);
           return;
         }
-        // Fallback for first play before decode finishes or file:// local open
-        try {
-          const el = new Audio(url);
-          el.volume = Math.min(1, Math.max(0, volume));
-          this._activeVoiceEl = el;
-          if (this.ctx) this._voiceDuckUntil = this.ctx.currentTime + 5.6;
-          el.onended = () => {
-            if (this._activeVoiceEl === el) {
-              this._activeVoiceEl = null;
-              this._voiceDuckUntil = 0;
+        const playHtmlFallback = () => {
+          try {
+            const el = new Audio(url);
+            el.volume = Math.min(1, Math.max(0, volume));
+            this._activeVoiceEl = el;
+            if (this.ctx) this._voiceDuckUntil = this.ctx.currentTime + 5.6;
+            el.onended = () => {
+              if (this._activeVoiceEl === el) {
+                this._activeVoiceEl = null;
+                this._voiceDuckUntil = 0;
+                this._flushQueuedVoice();
+              }
+            };
+            el.play().catch(() => {
+              if (this._activeVoiceEl === el) this._activeVoiceEl = null;
+              if (typeof fallbackFn === 'function') fallbackFn();
               this._flushQueuedVoice();
-            }
-          };
-          el.play().catch(() => {
-            if (this._activeVoiceEl === el) this._activeVoiceEl = null;
+            });
+          } catch (_) {
             if (typeof fallbackFn === 'function') fallbackFn();
             this._flushQueuedVoice();
-          });
-          this._loadVoiceBuffer(key, url);
-        } catch (_) {
-          if (typeof fallbackFn === 'function') fallbackFn();
-          this._flushQueuedVoice();
+          }
+        };
+        if (this.ctx) {
+          const reqToken = (this._voiceReqSeq = (this._voiceReqSeq || 0) + 1);
+          const p = this._loadVoiceBuffer(key, url);
+          if (p && typeof p.then === 'function') {
+            p.then((loadedBuf) => {
+              if (this.muted || this._voiceReqSeq !== reqToken) return;
+              if (loadedBuf) this._startBufferVoice(loadedBuf, volume);
+              else playHtmlFallback();
+            });
+            return;
+          }
         }
+        playHtmlFallback();
       }
       playHeroVoice(clipKey) {
         if (this.muted) return;
@@ -1801,6 +1819,15 @@
       }
     }
     const sfx = new SoundFX();
+    const _unlockSfxOnce = () => {
+      sfx.init();
+      window.removeEventListener('pointerdown', _unlockSfxOnce);
+      window.removeEventListener('touchstart', _unlockSfxOnce);
+      window.removeEventListener('keydown', _unlockSfxOnce);
+    };
+    window.addEventListener('pointerdown', _unlockSfxOnce, { passive: true });
+    window.addEventListener('touchstart', _unlockSfxOnce, { passive: true });
+    window.addEventListener('keydown', _unlockSfxOnce, { passive: true });
 
     // ==================== DIALOGUES (SINGLE SOURCE + ROTATION ENGINE) ====================
     const DIALOGUES = (typeof window.LOBIS_BUILD_DIALOGUES === 'function') ? window.LOBIS_BUILD_DIALOGUES() : {};
@@ -7092,7 +7119,7 @@
       doomState.targetFighter = targetF;
       doomState.targetNpc = null;
       doomState.line = `حکم اعدام ${targetF.name} صادر شد...`;
-      sfx.playDoomVoice('hell');
+      sfx.playHeroVoice('summon_doom');
     }
 
     function commandDoomTorture(targetF, targetNpc) {
@@ -7104,7 +7131,7 @@
       doomState.targetNpc = targetNpc;
       const nm = targetF ? targetF.name : targetNpc.name;
       doomState.line = `وقت شکنجه ${nm} رسیده...`;
-      sfx.playDoomVoice('beg');
+      sfx.playDoomVoice('hell');
     }
 
     function dismissDoom() {
@@ -7150,7 +7177,7 @@
       doomState.active = true;
       doomState.mode = 'descend';
       doomState.timer = 0.95;
-      sfx.playHeroVoice('summon_doom');
+      sfx.preloadDoomVoices();
       doomState.idleTimeout = 28.0;
       if (doomState.groundRune) {
         doomState.groundRune.visible = true;
@@ -7298,7 +7325,7 @@
           d.idleTimeout = 28.0;
           d.line = 'For I am DOOM! — آماده فرمانم!';
           sfx.playDoomLand();
-          sfx.playDoomVoice('iamdoom', { queue: true });
+          sfx.playDoomVoice('iamdoom');
           addScreenShake(0.95, 0.42);
           spawnShockwave(d.pos, 0x10b981, 15, 0.6);
           spawnParticles(d.pos, 0x34d399, 28, 14);
@@ -7415,7 +7442,7 @@
               d.groundRune.position.set(d.pos.x, 0.08, d.pos.z);
               d.groundRune.scale.setScalar(0.8);
             }
-            sfx.playDoomVoice();
+            sfx.playDoomVoice('hell', { queue: true });
           } else {
             d.mode = 'cast_torture';
             d.timer = 4.6;
