@@ -1359,10 +1359,23 @@
         this._voiceAudioEls = {};
         this._activeVoice = null;
         this._activeVoiceEl = null;
+        this._voiceExpireAt = 0;
         this._voiceDuckUntil = 0;
+        this._voiceComp = null;
         this._doomVoiceUrls = {
-          iamdoom: 'assets/voices/doom-iamdoom.mp3?v=20261220v4',
-          hell: 'assets/voices/doom-hell.mp3?v=20261220v4'
+          iamdoom: 'assets/voices/doom-iamdoom.mp3?v=20261220v6',
+          hell: 'assets/voices/doom-hell.mp3?v=20261220v6'
+        };
+        this._sfxUrls = {
+          punch_1: 'assets/sfx/punch-1.mp3?v=20261220v6',
+          punch_2: 'assets/sfx/punch-2.mp3?v=20261220v6',
+          punch_3: 'assets/sfx/punch-3.mp3?v=20261220v6',
+          punch_heavy: 'assets/sfx/punch-heavy.mp3?v=20261220v6',
+          boxer_hit: 'assets/sfx/boxer-hit.mp3?v=20261220v6',
+          door_slam: 'assets/sfx/car-door-slam.mp3?v=20261220v6',
+          ignition: 'assets/sfx/car-ignition.mp3?v=20261220v6',
+          ignition_hotrod: 'assets/sfx/car-ignition-hotrod.mp3?v=20261220v6',
+          coin_bling: 'assets/sfx/coin-bling.mp3?v=20261220v6'
         };
       }
       init() {
@@ -1370,11 +1383,21 @@
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) this.ctx = new AC();
         }
+        if (this.ctx && !this._voiceComp && typeof this.ctx.createDynamicsCompressor === 'function') {
+          const c = this.ctx.createDynamicsCompressor();
+          c.threshold.value = -14; c.knee.value = 18; c.ratio.value = 6; c.attack.value = 0.005; c.release.value = 0.15;
+          c.connect(this.ctx.destination);
+          this._voiceComp = c;
+        }
         if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
         this.preloadDoomVoices();
+        this.preloadCoreSfx();
       }
       playPunch(heavy = false) {
-        if (this.muted || !this.ctx) return;
+        if (this.muted) return;
+        const sfxKey = heavy ? 'punch_heavy' : ('punch_' + (1 + Math.floor(Math.random() * 3)));
+        if (this.playSfxClip(sfxKey, heavy ? 0.95 : 0.80)) return;
+        if (!this.ctx) return;
         const t = this.ctx.currentTime;
         // Layer 1: Deep sub-bass body thump
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
@@ -1408,7 +1431,9 @@
         });
       }
       playComboMilestone() {
-        if (this.muted || !this.ctx) return;
+        if (this.muted) return;
+        if (this.playSfxClip('coin_bling', 0.85)) return;
+        if (!this.ctx) return;
         const t = this.ctx.currentTime;
         [587.33, 739.99, 880].forEach((freq, idx) => {
           const o = this.ctx.createOscillator(), g = this.ctx.createGain();
@@ -1506,7 +1531,9 @@
         o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.15);
       }
       playDoorClose() {
-        if (this.muted || !this.ctx) return;
+        if (this.muted) return;
+        if (this.playSfxClip('door_slam', 0.88)) return;
+        if (!this.ctx) return;
         const t = this.ctx.currentTime;
         // Solid heavy car-door THUD!
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
@@ -1521,8 +1548,10 @@
         const ng = this.ctx.createGain(); ng.gain.setValueAtTime(0.22, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
         ns.connect(nf); nf.connect(ng); ng.connect(this.ctx.destination); ns.start(t);
       }
-      playIgnition() {
-        if (this.muted || !this.ctx) return;
+      playIgnition(isHotrod = false) {
+        if (this.muted) return;
+        if (this.playSfxClip(isHotrod ? 'ignition_hotrod' : 'ignition', 0.82)) return;
+        if (!this.ctx) return;
         const t = this.ctx.currentTime;
         // Crank-crank-VROOM!
         [0, 0.13].forEach((dt) => {
@@ -1672,6 +1701,12 @@
           if (this.ctx) this._loadVoiceBuffer(key, url);
         });
       }
+      preloadCoreSfx() {
+        if (!this._sfxUrls || !this.ctx) return;
+        Object.keys(this._sfxUrls).forEach((k) => {
+          this._loadVoiceBuffer('sfx_' + k, this._sfxUrls[k]);
+        });
+      }
       preloadNpcVoice(key, url) {
         const k = 'npc_' + key;
         this._getAudioEl(k, url);
@@ -1689,6 +1724,15 @@
         return this._voiceAudioEls[key];
       }
       isVoicePlaying() {
+        if (this._voiceExpireAt && performance.now() > this._voiceExpireAt) {
+          this._activeVoice = null;
+          this._activeVoiceEl = null;
+          this._voiceExpireAt = 0;
+          return false;
+        }
+        if (this._activeVoiceEl && (this._activeVoiceEl.paused || this._activeVoiceEl.ended)) {
+          this._activeVoiceEl = null;
+        }
         return !!(this._activeVoice || this._activeVoiceEl);
       }
       _decodeAudioSafe(ab) {
@@ -1711,6 +1755,43 @@
         this._voiceLoading[key] = p;
         return p;
       }
+      _playSfxBuffer(buf, volume = 0.85) {
+        if (!this.ctx || this.muted || !buf) return false;
+        const launch = () => {
+          if (this.muted || !this.ctx) return;
+          const src = this.ctx.createBufferSource();
+          const gain = this.ctx.createGain();
+          src.buffer = buf;
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+          src.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(this.ctx.currentTime);
+        };
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().then(launch).catch(() => {});
+        } else {
+          launch();
+        }
+        return true;
+      }
+      playSfxClip(sfxKey, volume = 0.85) {
+        if (this.muted) return false;
+        const url = this._sfxUrls && this._sfxUrls[sfxKey];
+        if (!url) return false;
+        const k = 'sfx_' + sfxKey;
+        const buf = this._voiceBuffers[k];
+        if (buf && this.ctx) return this._playSfxBuffer(buf, volume);
+        if (this.ctx) this._loadVoiceBuffer(k, url);
+        return false;
+      }
+      playHitGrunt() {
+        if (this.muted) return;
+        this.playSfxClip('boxer_hit', 0.78);
+      }
+      playCoinBling() {
+        if (this.muted) return;
+        if (!this.playSfxClip('coin_bling', 0.88)) this.playVictory();
+      }
       stopVoice() {
         if (this._activeVoice) {
           const old = this._activeVoice;
@@ -1722,26 +1803,43 @@
           const oldEl = this._activeVoiceEl;
           this._activeVoiceEl = null;
           oldEl.onended = null;
+          oldEl.onerror = null;
+          oldEl.onstalled = null;
+          oldEl.onabort = null;
           try { oldEl.pause(); oldEl.currentTime = 0; } catch (_) {}
         }
+        this._voiceExpireAt = 0;
         this._voiceDuckUntil = 0;
       }
       _startBufferVoice(buf, volume) {
         if (!this.ctx || this.muted || !buf) return false;
-        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-        const src = this.ctx.createBufferSource();
-        const gain = this.ctx.createGain();
-        src.buffer = buf;
-        gain.gain.setValueAtTime(volume, this.ctx.currentTime);
-        src.connect(gain);
-        gain.connect(this.ctx.destination);
-        this._activeVoice = src;
-        this._voiceDuckUntil = this.ctx.currentTime + buf.duration + 0.15;
-        src.onended = () => { if (this._activeVoice === src) this._activeVoice = null; };
-        src.start(this.ctx.currentTime);
+        const launch = () => {
+          if (this.muted || !this.ctx) return;
+          const src = this.ctx.createBufferSource();
+          const gain = this.ctx.createGain();
+          src.buffer = buf;
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+          src.connect(gain);
+          gain.connect(this._voiceComp || this.ctx.destination);
+          this._activeVoice = src;
+          this._voiceExpireAt = performance.now() + Math.ceil((buf.duration + 0.6) * 1000);
+          this._voiceDuckUntil = this.ctx.currentTime + buf.duration + 0.15;
+          src.onended = () => {
+            if (this._activeVoice === src) {
+              this._activeVoice = null;
+              this._voiceExpireAt = 0;
+            }
+          };
+          src.start(this.ctx.currentTime);
+        };
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().then(launch).catch(() => {});
+        } else {
+          launch();
+        }
         return true;
       }
-      playVoiceClip(key, url, volume = 1.0, fallbackFn = null) {
+      playVoiceClip(key, url, volume = 1.4, fallbackFn = null) {
         if (this.muted) return;
         this.init();
         this.stopVoice();
@@ -1750,7 +1848,6 @@
           this._startBufferVoice(buf, volume);
           return;
         }
-        // Try synchronous HTMLAudioElement immediately (works inside user taps even before WebAudio decode finishes)
         const el = this._getAudioEl(key, url);
         if (el) {
           try {
@@ -1758,16 +1855,24 @@
             el.currentTime = 0;
             el.volume = Math.min(1, Math.max(0, volume));
             this._activeVoiceEl = el;
+            this._voiceExpireAt = performance.now() + 6500;
             if (this.ctx) this._voiceDuckUntil = this.ctx.currentTime + 5.6;
-            el.onended = () => {
-              if (this._activeVoiceEl === el) this._activeVoiceEl = null;
-              this._voiceDuckUntil = 0;
+            const clearEl = () => {
+              if (this._activeVoiceEl === el) {
+                this._activeVoiceEl = null;
+                this._voiceExpireAt = 0;
+                this._voiceDuckUntil = 0;
+              }
             };
+            el.onended = clearEl;
+            el.onerror = clearEl;
+            el.onstalled = clearEl;
+            el.onabort = clearEl;
             const playProm = el.play();
             this._loadVoiceBuffer(key, url);
             if (playProm && typeof playProm.catch === 'function') {
               playProm.catch(() => {
-                if (this._activeVoiceEl === el) this._activeVoiceEl = null;
+                clearEl();
                 this._loadVoiceBuffer(key, url).then((loadedBuf) => {
                   if (this.muted) return;
                   if (loadedBuf) this._startBufferVoice(loadedBuf, volume);
@@ -1784,7 +1889,7 @@
           else if (typeof fallbackFn === 'function') fallbackFn();
         });
       }
-      playNpcVoice(key, url, volume = 0.95) {
+      playNpcVoice(key, url, volume = 1.35) {
         if (this.muted || this.isVoicePlaying()) return false;
         this.playVoiceClip('npc_' + key, url, volume, null);
         return true;
@@ -1804,7 +1909,7 @@
         if (this.muted) return;
         const url = this._doomVoiceUrls && this._doomVoiceUrls[clipKey];
         if (url) {
-          this.playVoiceClip('doom_' + clipKey, url, 1.0, () => this.playDoomSynthVoice());
+          this.playVoiceClip('doom_' + clipKey, url, 1.45, () => this.playDoomSynthVoice());
           return;
         }
         this.playDoomSynthVoice();
@@ -1971,7 +2076,7 @@
               localStorage.setItem(LS_COINS, String(state.coins));
               localStorage.setItem(LS_UPG, JSON.stringify(state.upgrades));
             } catch {}
-            sfx.playVictory();
+            sfx.playCoinBling();
             renderUpgradesDrawer();
             refreshMenuProfileAndSummary();
           });
@@ -4313,7 +4418,7 @@
           car.doorPivot.rotation.y = 0;
           car.doorPivot.visible = false;
           player.root.visible = false;
-          sfx.playIgnition();
+          sfx.playIgnition(!!(car && ((car.kind === 'hotrod') || (car.name && car.name.includes('هات')))));
           addScreenShake(0.20, 0.16);
           car.beamMat.opacity = 0.0;
         }
@@ -5982,15 +6087,15 @@
         a.waliRig.leash.scale.set(1, lLen, 1);
         if (lLen > 0.001) a.waliRig.leash.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cPos.clone().sub(hPos).normalize());
         const dSg = player.pos.distanceTo(a.sogand.root.position);
-        if (dSg < 16 && !a._sogandVoicePreloaded) {
+        if (dSg < 18 && !a._sogandVoicePreloaded) {
           a._sogandVoicePreloaded = true;
-          sfx.preloadNpcVoice('sogand_wali', 'assets/voices/sogand-wali.mp3?v=20261220v4');
+          sfx.preloadNpcVoice('sogand_wali', 'assets/voices/sogand-wali.mp3?v=20261220v6');
         }
-        if (dSg > 11.0) a._sogandVoiceInRange = false;
-        else if (dSg <= 6.5 && !a._sogandVoiceInRange && time >= (a.proxCd.sogandVoice || 0)) {
-          if (sfx.playNpcVoice('sogand_wali', 'assets/voices/sogand-wali.mp3?v=20261220v4', 0.92)) {
+        if (dSg > 12.5) a._sogandVoiceInRange = false;
+        else if (dSg <= 8.0 && !a._sogandVoiceInRange && time >= (a.proxCd.sogandVoice || 0)) {
+          if (sfx.playNpcVoice('sogand_wali', 'assets/voices/sogand-wali.mp3?v=20261220v6', 1.35)) {
             a._sogandVoiceInRange = true;
-            a.proxCd.sogandVoice = time + 25.0;
+            a.proxCd.sogandVoice = time + 20.0;
           }
         }
         positionNpcBubble(a.sogandBubble, a.sogand.root.position, 2.95, getRotatingDlgLine('sogand', 'idle', 'والی آروم باش پسر خوب!', 6.5, time), dSg < 17);
@@ -6072,21 +6177,21 @@
       }
       }
       const dSn = player.pos.distanceTo(a.sanaz.root.position);
-      if (dSn < 16 && !a._sanazVoicePreloaded) {
+      if (dSn < 18 && !a._sanazVoicePreloaded) {
         a._sanazVoicePreloaded = true;
-        sfx.preloadNpcVoice('sanaz_1', 'assets/voices/sanaz-1.mp3?v=20261220v5');
-        sfx.preloadNpcVoice('sanaz_2', 'assets/voices/sanaz-2.mp3?v=20261220v5');
+        sfx.preloadNpcVoice('sanaz_1', 'assets/voices/sanaz-1.mp3?v=20261220v6');
+        sfx.preloadNpcVoice('sanaz_2', 'assets/voices/sanaz-2.mp3?v=20261220v6');
       }
-      if (dSn > 11.0) a._sanazVoiceInRange = false;
-      else if (dSn <= 6.5 && !a._sanazVoiceInRange && time >= (a.proxCd.sanazVoice || 0)) {
+      if (dSn > 12.5) a._sanazVoiceInRange = false;
+      else if (dSn <= 8.0 && !a._sanazVoiceInRange && time >= (a.proxCd.sanazVoice || 0)) {
         const isFalling = (a.sanazPhase >= 6 && a.sanazPhase < 8.4);
         const pick = isFalling ? 2 : (((a._sanazVoiceIdx || 0) % 2) + 1);
         const vKey = 'sanaz_' + pick;
-        const vUrl = `assets/voices/sanaz-${pick}.mp3?v=20261220v5`;
-        if (sfx.playNpcVoice(vKey, vUrl, 0.95)) {
+        const vUrl = `assets/voices/sanaz-${pick}.mp3?v=20261220v6`;
+        if (sfx.playNpcVoice(vKey, vUrl, 1.35)) {
           a._sanazVoiceInRange = true;
           a._sanazVoiceIdx = (a._sanazVoiceIdx || 0) + 1;
-          a.proxCd.sanazVoice = time + 18.0;
+          a.proxCd.sanazVoice = time + 16.0;
         }
       }
       positionNpcBubble(a.sanazBubble, a.sanaz.root.position, 3.0,
@@ -6712,6 +6817,7 @@
           hit = true;
         }
       }
+      if (hit && (isHeavy || Math.random() < 0.42)) sfx.playHitGrunt();
       if (hit && f.team === 'heroes') { f.energy = Math.min(100, f.energy + 10); if (Math.random() < 0.3) triggerDialogue(f.type, 'punch'); }
     }
 
@@ -7335,7 +7441,7 @@
           d.idleTimeout = 28.0;
           d.line = 'For I am DOOM! — آماده فرمانم!';
           sfx.playDoomLand();
-          sfx.playDoomVoice('iamdoom');
+          setTimeout(() => { if (doomState.active) sfx.playDoomVoice('iamdoom'); }, 240);
           addScreenShake(0.95, 0.42);
           spawnShockwave(d.pos, 0x10b981, 15, 0.6);
           spawnParticles(d.pos, 0x34d399, 28, 14);
