@@ -1868,9 +1868,12 @@
           normals[i3] = norm.getX(i); normals[i3 + 1] = norm.getY(i); normals[i3 + 2] = norm.getZ(i);
           if (uv) { uvs[i2] = uv.getX(i); uvs[i2 + 1] = uv.getY(i); }
 
-          // Baked fake AO + top highlight makes vertex-colored characters look sculpted & realistic!
+          // Baked fake AO + subtle directional face tint + ground-contact darkening (+0 draw calls!)
           const tY = Math.min(1, Math.max(0, (vy - minY) / spanY));
-          const shade = aoMin + (1.06 - aoMin) * tY;
+          const nx = normals[i3], ny = normals[i3 + 1], nz = normals[i3 + 2];
+          const faceBias = 0.96 + (ny * 0.06) + ((nx * 0.55 + nz * 0.45) * 0.045);
+          const groundAo = (!withSkin && vy < 1.35) ? (0.88 + 0.12 * Math.max(0, vy / 1.35)) : 1.0;
+          const shade = (aoMin + (1.06 - aoMin) * tY) * faceBias * groundAo;
           colors[i3]     = Math.min(1, _tmpCol.r * shade);
           colors[i3 + 1] = Math.min(1, _tmpCol.g * shade);
           colors[i3 + 2] = Math.min(1, _tmpCol.b * shade);
@@ -1913,7 +1916,108 @@
       specular: 0x333333,
       skinning: true
     });
+    // Procedural high-res micro-detail textures (+0 draw calls, ~1.5 cm/px crispness up close!)
+    function createGroundDetailTexture() {
+      const S = 256;
+      const c = document.createElement('canvas'); c.width = S; c.height = S;
+      const g = c.getContext('2d');
+      const img = g.createImageData(S, S);
+      const d = img.data;
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const i = (y * S + x) * 4;
+          // Deterministic crisp hash noise
+          const n1 = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+          const h1 = n1 - Math.floor(n1);
+          const n2 = Math.sin(x * 39.346 + y * 11.135) * 24634.6345;
+          const h2 = n2 - Math.floor(n2);
+
+          // R channel: Sidewalk mosaic/paver stone slabs (4x4 slabs per tile) + fine concrete grain
+          const tx = x % 64, ty = y % 64;
+          const isSeam = (tx < 2 || ty < 2);
+          const isSubSeam = ((x % 32) < 1 || (y % 32) < 1);
+          const tileHash = ((Math.floor(x / 64) * 7 + Math.floor(y / 64) * 13) % 5) * 6;
+          let rVal = 158 + tileHash + (h1 - 0.5) * 34 + (h2 - 0.5) * 18;
+          if (isSeam) rVal -= 58;
+          else if (isSubSeam) rVal -= 22;
+
+          // G channel: Crisp asphalt mineral aggregate & fine pebbles
+          let gVal = 148 + (h1 - 0.5) * 76 + (h2 - 0.5) * 46;
+          if (h1 > 0.94) gVal += 32; // tiny bright mineral fleck
+
+          // B channel: Organic park grass blades & fine soil texture
+          const blade = Math.sin(x * 0.45 + Math.sin(y * 0.18) * 2.0) * 18;
+          let bVal = 146 + blade + (h1 - 0.5) * 58 + (h2 - 0.5) * 30;
+
+          d[i]     = Math.max(0, Math.min(255, rVal));
+          d[i + 1] = Math.max(0, Math.min(255, gVal));
+          d[i + 2] = Math.max(0, Math.min(255, bVal));
+          d[i + 3] = 255;
+        }
+      }
+      g.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return markSharedResource(tex);
+    }
+
+    function createWallGrainTexture() {
+      const S = 256;
+      const c = document.createElement('canvas'); c.width = S; c.height = S;
+      const g = c.getContext('2d');
+      const img = g.createImageData(S, S);
+      const d = img.data;
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const i = (y * S + x) * 4;
+          const n1 = Math.sin(x * 15.73 + y * 57.19) * 43758.5453;
+          const h1 = n1 - Math.floor(n1);
+          const n2 = Math.sin(x * 4.1 + y * 29.7) * 19341.23;
+          const h2 = n2 - Math.floor(n2);
+          // Subtle concrete/plaster grain + faint horizontal architectural courses
+          const course = (y % 32) < 2 ? -24 : 0;
+          const v = Math.max(0, Math.min(255, 148 + course + (h1 - 0.5) * 54 + (h2 - 0.5) * 26));
+          d[i] = d[i + 1] = d[i + 2] = v;
+          d[i + 3] = 255;
+        }
+      }
+      g.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return markSharedResource(tex);
+    }
+
+    const _groundDetailTex = createGroundDetailTexture();
+    const _wallGrainTex = createWallGrainTexture();
+
     const sharedStaticMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    sharedStaticMat.customProgramCacheKey = () => 'static_world_detail_v39';
+    sharedStaticMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uWallGrain = { value: _wallGrainTex };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vStaticWPos;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          vec4 wpStatic = vec4( transformed, 1.0 );
+          #ifdef USE_INSTANCING
+            wpStatic = instanceMatrix * wpStatic;
+          #endif
+          vStaticWPos = ( modelMatrix * wpStatic ).xyz;`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uWallGrain;\nvarying vec3 vStaticWPos;')
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          float wgA = texture2D( uWallGrain, vStaticWPos.xy * 0.26 ).r;
+          float wgB = texture2D( uWallGrain, vStaticWPos.zy * 0.26 ).r;
+          float wg = 0.5 * (wgA + wgB);
+          diffuseColor.rgb *= (0.87 + wg * 0.24);`
+        );
+    };
     const sharedGlossMat = markSharedResource(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 65, specular: 0x555555 }));
 
     function makeTaperedLimbGeo(rTop, rMid, rBot, len, segs = 9) {
@@ -2300,6 +2404,12 @@
         g.strokeStyle = '#928c80';
         g.lineWidth = 3;
         g.stroke();
+        // Decorative inner stone mosaic ring inside park plaza
+        g.strokeStyle = 'rgba(100,92,82,0.45)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(cx, cz, pxLen(2.8), 0, Math.PI * 2);
+        g.stroke();
       });
 
       // Road definitions: [cx, cz, width, depth, isHorizontal]
@@ -2319,15 +2429,39 @@
         [ 178, 0,    20, 376, false],
       ];
 
-      // PASS 1: Raised concrete curbs under all roads
-      roads.forEach(([wx, wz, ww, wd]) => {
+      // PASS 1: Raised concrete curbs with subtle Iranian black/white curb striping + sidewalk AO shadow
+      roads.forEach(([wx, wz, ww, wd, horiz]) => {
         const x = toPx(wx) - pxLen(ww) / 2;
         const y = toPx(wz) - pxLen(wd) / 2;
         const w = pxLen(ww), h = pxLen(wd);
+        // Soft gutter/curb ambient shadow on sidewalk
+        g.fillStyle = 'rgba(15,23,42,0.12)';
+        g.fillRect(x - 13, y - 13, w + 26, h + 26);
         g.fillStyle = '#8b93a0';
         g.fillRect(x - 9, y - 9, w + 18, h + 18);
-        g.fillStyle = '#646c78';
-        g.fillRect(x - 3, y - 3, w + 6, h + 6);
+        // Iconic Iranian painted curb stripes along road edges
+        const seg = 14;
+        if (horiz) {
+          for (let sx = x; sx < x + w; sx += seg * 2) {
+            g.fillStyle = '#e2e8f0';
+            g.fillRect(sx, y - 6, Math.min(seg, x + w - sx), 4);
+            g.fillRect(sx, y + h + 2, Math.min(seg, x + w - sx), 4);
+            g.fillStyle = '#334155';
+            g.fillRect(sx + seg, y - 6, Math.min(seg, Math.max(0, x + w - sx - seg)), 4);
+            g.fillRect(sx + seg, y + h + 2, Math.min(seg, Math.max(0, x + w - sx - seg)), 4);
+          }
+        } else {
+          for (let sy = y; sy < y + h; sy += seg * 2) {
+            g.fillStyle = '#e2e8f0';
+            g.fillRect(x - 6, sy, 4, Math.min(seg, y + h - sy));
+            g.fillRect(x + w + 2, sy, 4, Math.min(seg, y + h - sy));
+            g.fillStyle = '#334155';
+            g.fillRect(x - 6, sy + seg, 4, Math.min(seg, Math.max(0, y + h - sy - seg)));
+            g.fillRect(x + w + 2, sy + seg, 4, Math.min(seg, Math.max(0, y + h - sy - seg)));
+          }
+        }
+        g.fillStyle = '#525b68';
+        g.fillRect(x - 2, y - 2, w + 4, h + 4);
       });
 
       // PASS 2: Unified deep charcoal asphalt + mineral aggregate + subtle tire wear
@@ -2435,6 +2569,21 @@
           if (hasS) g.fillRect(cx + off - stripeW / 2, cz + pd / 2 + 3,             stripeW, stripeLen);
           if (hasW) g.fillRect(cx - pw / 2 - stripeLen - 3, cz + off - stripeW / 2, stripeLen, stripeW);
           if (hasE) g.fillRect(cx + pw / 2 + 3,             cz + off - stripeW / 2, stripeLen, stripeW);
+        }
+        // Cast-iron manhole cover & subtle road lane arrows approaching intersection
+        g.fillStyle = '#333a45';
+        g.beginPath(); g.arc(cx + pw * 0.22, cz - pd * 0.22, 4.5, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(203,213,225,0.22)'; g.lineWidth = 1.2; g.stroke();
+        g.fillStyle = 'rgba(248,250,252,0.45)';
+        if (hasS) { // upward arrow on right lane
+          const ax = cx + pw * 0.24, ay = cz + pd / 2 + stripeLen + 16;
+          g.fillRect(ax - 1.5, ay, 3, 12);
+          g.beginPath(); g.moveTo(ax, ay - 6); g.lineTo(ax - 5, ay + 1); g.lineTo(ax + 5, ay + 1); g.closePath(); g.fill();
+        }
+        if (hasN) { // downward arrow on left lane
+          const ax = cx - pw * 0.24, ay = cz - pd / 2 - stripeLen - 28;
+          g.fillRect(ax - 1.5, ay, 3, 12);
+          g.beginPath(); g.moveTo(ax, ay + 18); g.lineTo(ax - 5, ay + 11); g.lineTo(ax + 5, ay + 11); g.closePath(); g.fill();
         }
       });
 
@@ -2554,25 +2703,25 @@
       const themes = {
         ahvaz: {
           sky: 0xf59e0b, fog: 0xfde6c4, fogNear: 145, fogFar: 465,
-          sun: 0xffcf87, sunInt: 1.32, sunPos: [-55, 38, 45],
-          hemiSky: 0xffdfc2, hemiGnd: 0x4c2d4b, hemiInt: 0.88,
-          rimCol: 0x818cf8, rimInt: 0.55, exposure: 1.12,
+          sun: 0xffd28e, sunInt: 1.42, sunPos: [-55, 38, 45],
+          hemiSky: 0xffdfc2, hemiGnd: 0x452846, hemiInt: 0.80,
+          rimCol: 0x818cf8, rimInt: 0.64, exposure: 1.11,
           skyTop: '#1e3a5f', skyMid: '#c2410c', skyLow: '#f59e0b', skyHor: '#fde68a',
           ground: '#d2aa7d', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm'
         },
         jiroft: {
           sky: 0x22d3ee, fog: 0xeef8d8, fogNear: 165, fogFar: 500,
-          sun: 0xfff7cc, sunInt: 1.38, sunPos: [25, 85, 20],
-          hemiSky: 0xfef9c3, hemiGnd: 0x3f4a2e, hemiInt: 0.86,
-          rimCol: 0xfbbf24, rimInt: 0.45, exposure: 1.10,
+          sun: 0xfff5c2, sunInt: 1.46, sunPos: [25, 85, 20],
+          hemiSky: 0xfef9c3, hemiGnd: 0x364227, hemiInt: 0.78,
+          rimCol: 0xfbbf24, rimInt: 0.56, exposure: 1.09,
           skyTop: '#0284c7', skyMid: '#0ea5e9', skyLow: '#67e8f9', skyHor: '#fef9c3',
           ground: '#dab67a', acc: '#1fb87e', bldg: [0xd9a76c, 0xc2874c, 0xb57b45], tree: 'palm'
         },
         shiraz: {
           sky: 0x38bdf8, fog: 0xd8f1ff, fogNear: 175, fogFar: 525,
-          sun: 0xfffef5, sunInt: 1.18, sunPos: [45, 72, 35],
-          hemiSky: 0xe0f2fe, hemiGnd: 0x365314, hemiInt: 0.86,
-          rimCol: 0x38bdf8, rimInt: 0.42, exposure: 1.06,
+          sun: 0xfffdf0, sunInt: 1.28, sunPos: [45, 72, 35],
+          hemiSky: 0xe0f2fe, hemiGnd: 0x2f4914, hemiInt: 0.78,
+          rimCol: 0x38bdf8, rimInt: 0.54, exposure: 1.05,
           skyTop: '#0369a1', skyMid: '#2563eb', skyLow: '#93c5fd', skyHor: '#e0f2fe',
           ground: '#d3c2aa', acc: '#b45ce8', bldg: [0xd6c2a8, 0xb88b68, 0xc9a88a], tree: 'cypress'
         }
@@ -2591,19 +2740,40 @@
       renderer.toneMappingExposure = th.exposure;
 
       const skyTop = th.skyTop, skyMid = th.skyMid, skyLow = th.skyLow, skyHor = th.skyHor;
-      const skyCan = document.createElement('canvas'); skyCan.width = 256; skyCan.height = 256;
+      const fogCss = '#' + th.fog.toString(16).padStart(6, '0');
+      const skyCan = document.createElement('canvas'); skyCan.width = 512; skyCan.height = 256;
       const sg = skyCan.getContext('2d');
       const sgrad = sg.createLinearGradient(0, 0, 0, 256);
       sgrad.addColorStop(0.00, skyTop);
-      sgrad.addColorStop(0.24, skyMid);
-      sgrad.addColorStop(0.42, skyLow);
-      sgrad.addColorStop(0.50, skyHor);
+      sgrad.addColorStop(0.22, skyMid);
+      sgrad.addColorStop(0.38, skyLow);
+      sgrad.addColorStop(0.47, fogCss);
+      sgrad.addColorStop(0.55, fogCss);
+      sgrad.addColorStop(0.72, skyHor);
       sgrad.addColorStop(1.00, mapKey === 'shiraz' ? '#5e6b46' : mapKey === 'jiroft' ? '#7d7448' : '#8c724d');
-      sg.fillStyle = sgrad; sg.fillRect(0, 0, 256, 256);
-      // Soft bright white clouds floating across the upper sky
-      sg.fillStyle = 'rgba(255,255,255,0.42)';
-      [[34, 88, 22], [52, 86, 16], [126, 72, 26], [148, 74, 18], [208, 92, 20], [224, 90, 15]].forEach(([cx, cy, r]) => {
-        sg.beginPath(); sg.ellipse(cx, cy, r * 1.45, r * 0.42, 0, 0, Math.PI * 2); sg.fill();
+      sg.fillStyle = sgrad; sg.fillRect(0, 0, 512, 256);
+      // Glowing Sun Disc + atmospheric halo aligned with th.sunPos!
+      const sunAz = Math.atan2(th.sunPos[2], th.sunPos[0]);
+      const sunU = (((sunAz / (Math.PI * 2)) + 1.25) % 1) * 512;
+      const sunEl = Math.atan2(th.sunPos[1], Math.hypot(th.sunPos[0], th.sunPos[2]));
+      const sunV = Math.max(24, Math.min(106, (0.5 - sunEl / Math.PI) * 256));
+      const halo = sg.createRadialGradient(sunU, sunV, 4, sunU, sunV, 68);
+      halo.addColorStop(0.00, 'rgba(255,252,235,0.95)');
+      halo.addColorStop(0.18, mapKey === 'ahvaz' ? 'rgba(253,186,116,0.55)' : 'rgba(254,249,195,0.48)');
+      halo.addColorStop(0.55, mapKey === 'ahvaz' ? 'rgba(251,146,60,0.16)' : 'rgba(224,242,254,0.12)');
+      halo.addColorStop(1.00, 'rgba(255,255,255,0.0)');
+      sg.fillStyle = halo; sg.fillRect(0, 0, 512, 160);
+      // Layered volumetric-style multi-puff clouds (warm underside + bright crown)
+      const cloudClusters = [[68, 84, 1.0], [164, 68, 1.15], [278, 78, 1.05], [382, 86, 0.95], [462, 72, 0.9]];
+      cloudClusters.forEach(([cx, cy, sc]) => {
+        // Soft shaded underside
+        sg.fillStyle = mapKey === 'ahvaz' ? 'rgba(217,119,6,0.22)' : 'rgba(148,163,184,0.22)';
+        sg.beginPath(); sg.ellipse(cx, cy + 5 * sc, 36 * sc, 8 * sc, 0, 0, Math.PI * 2); sg.fill();
+        // Bright sunlit cloud puffs
+        sg.fillStyle = 'rgba(255,255,255,0.48)';
+        [[-18, 1, 18, 8], [0, -4, 24, 11], [19, 1, 17, 7.5], [-6, -7, 14, 7]].forEach(([ox, oy, rx, ry]) => {
+          sg.beginPath(); sg.ellipse(cx + ox * sc, cy + oy * sc, rx * sc, ry * sc, 0, 0, Math.PI * 2); sg.fill();
+        });
       });
       const skyDome = new THREE.Mesh(
         new THREE.SphereGeometry(520, 20, 12),
@@ -2618,24 +2788,25 @@
         shiraz: { base: '#6e7b4c', tones: ['#5c693e', '#808b5a', '#4f5c35', '#7d7a58', '#667346'], rock: [0x6f7466, 0x5f6658, 0x828474], bushA: 0x355c30, bushB: 0x4f7841, tuft: 0x5e7c44 },
       };
       const tp = terrainPalettes[mapKey] || terrainPalettes.ahvaz;
-      const grassCan = document.createElement('canvas'); grassCan.width = 256; grassCan.height = 256;
+      const grassCan = document.createElement('canvas'); grassCan.width = 512; grassCan.height = 512;
       const gCtx = grassCan.getContext('2d');
-      gCtx.fillStyle = tp.base; gCtx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 4800; i++) {
-        const gx = ((i * 7919) % 256), gy = ((i * 104729) % 256);
+      gCtx.fillStyle = tp.base; gCtx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 14000; i++) {
+        const gx = ((i * 7919) % 512), gy = ((i * 104729) % 512);
         gCtx.fillStyle = tp.tones[i % tp.tones.length];
         gCtx.fillRect(gx, gy, 1.5 + (i % 3), 2 + (i % 4));
       }
-      // Natural dry soil & scrub patches
-      for (let i = 0; i < 54; i++) {
-        gCtx.fillStyle = i % 2 === 0 ? 'rgba(92, 76, 52, 0.22)' : 'rgba(68, 86, 46, 0.22)';
+      // Natural dry soil, pebbles & scrub patches
+      for (let i = 0; i < 120; i++) {
+        gCtx.fillStyle = i % 2 === 0 ? 'rgba(92, 76, 52, 0.24)' : 'rgba(68, 86, 46, 0.24)';
         gCtx.beginPath();
-        gCtx.ellipse((i * 47) % 256, (i * 83) % 256, 5 + (i % 7), 3 + (i % 5), (i % 5) * 0.5, 0, Math.PI * 2);
+        gCtx.ellipse((i * 47) % 512, (i * 83) % 512, 5 + (i % 8), 3 + (i % 6), (i % 5) * 0.5, 0, Math.PI * 2);
         gCtx.fill();
       }
       const grassTex = new THREE.CanvasTexture(grassCan);
       grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping;
-      grassTex.repeat.set(36, 36);
+      grassTex.repeat.set(68, 68);
+      grassTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       const outerGrass = new THREE.Mesh(
         new THREE.PlaneGeometry(980, 980),
         new THREE.MeshLambertMaterial({ map: grassTex })
@@ -2644,12 +2815,33 @@
       outerGrass.position.y = -0.06;
       worldGroup.add(outerGrass);
 
-      // 1. HUGE 440x440 OPEN-WORLD CITY GROUND (unified multi-pass asphalt roads + clean intersections!)
+      // 1. HUGE 440x440 OPEN-WORLD CITY GROUND + SMART 110x MICRO-DETAIL SHADER (+0 draw calls, 1.5 cm/px crispness!)
       const cityTex = makeOpenWorldCityTexture(th.ground, th.acc);
       cityTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      const groundMat = new THREE.MeshLambertMaterial({ map: cityTex });
+      groundMat.customProgramCacheKey = () => 'ground_detail_v39';
+      groundMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uDetailMap = { value: _groundDetailTex };
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform sampler2D uDetailMap;')
+          .replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+            vec3 det = texture2D( uDetailMap, vUv * 110.0 ).rgb;
+            float lum = dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
+            float isGreen = smoothstep( 0.025, 0.09, diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) );
+            float isSidewalk = smoothstep( 0.34, 0.56, lum ) * ( 1.0 - isGreen );
+            float isAsphalt = ( 1.0 - smoothstep( 0.18, 0.36, lum ) ) * ( 1.0 - isGreen );
+            float dMod = 1.0;
+            dMod *= mix( 1.0, 0.78 + det.r * 0.38, isSidewalk );
+            dMod *= mix( 1.0, 0.76 + det.g * 0.44, isAsphalt );
+            dMod *= mix( 1.0, 0.75 + det.b * 0.46, isGreen );
+            diffuseColor.rgb *= dMod;`
+          );
+      };
       const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2),
-        new THREE.MeshLambertMaterial({ map: cityTex })
+        groundMat
       );
       ground.rotation.x = -Math.PI / 2;
       worldGroup.add(ground);
@@ -2672,23 +2864,23 @@
           railParts.push({ geo: new THREE.BoxGeometry(0.38, 0.20, 0.38), color: refl, matrix: m4(px, 1.25, pz) });
         });
       }
-      // Natural faceted low-poly mountain ridges around the distant horizon (replaces smooth green half-spheres!)
-      const mtnGeoA = new THREE.ConeGeometry(1, 1, 6);
-      const mtnGeoB = new THREE.ConeGeometry(1, 1, 5);
+      // Broad, gentle natural mountain ridges around the distant horizon (no pointy pyramids!)
+      const mtnGeoA = new THREE.CylinderGeometry(0.22, 1.0, 1, 7);
+      const mtnGeoB = new THREE.CylinderGeometry(0.30, 1.0, 1, 8);
       for (let i = 0; i < 36; i++) {
         const ang = (i / 36) * Math.PI * 2 + (i % 2) * 0.05;
-        const rad = WORLD_HALF + 85 + (i % 4) * 32;
+        const rad = WORLD_HALF + 92 + (i % 4) * 34;
         const hx = Math.cos(ang) * rad, hz = Math.sin(ang) * rad;
-        const baseR = 38 + (i % 5) * 14;
-        const peakH = 26 + (i % 4) * 16 + (i % 3 === 0 ? 14 : 0);
+        const baseR = 54 + (i % 5) * 16;
+        const peakH = 16 + (i % 4) * 5.5 + (i % 3 === 0 ? 5 : 0);
         const hCol = tp.rock[i % tp.rock.length];
         railParts.push({
           geo: i % 2 === 0 ? mtnGeoA : mtnGeoB,
           color: hCol,
           matrix: new THREE.Matrix4().compose(
-            new THREE.Vector3(hx, peakH * 0.45 - 2, hz),
+            new THREE.Vector3(hx, peakH * 0.44 - 2.5, hz),
             new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang + i * 0.7, 0)),
-            new THREE.Vector3(baseR * 1.35, peakH, baseR * 0.95)
+            new THREE.Vector3(baseR * 1.55, peakH, baseR * 1.05)
           )
         });
       }
@@ -2788,40 +2980,131 @@
         // Concrete stone plinth & dark ground-floor shopfront
         addB(new THREE.BoxGeometry(w + 0.5, 0.55, d + 0.5), 0x64748b, m4(bx, 0.28, bz));
         addB(new THREE.BoxGeometry(w + 0.25, 3.2, d + 0.25), 0x2c3545, m4(bx, 1.9, bz));
-        // Warm illuminated shop display windows on ground floor
+        // Warm illuminated shop display windows + vertical storefront mullion dividers
         addB(new THREE.BoxGeometry(w + 0.34, 1.8, d * 0.62), warmShop, m4(bx, 1.75, bz));
         addB(new THREE.BoxGeometry(w * 0.62, 1.8, d + 0.34), warmShop, m4(bx, 1.75, bz));
+        addB(new THREE.BoxGeometry(w + 0.42, 2.1, 0.45), 0x334155, m4(bx, 1.75, bz));
+        addB(new THREE.BoxGeometry(0.45, 2.1, d + 0.42), 0x334155, m4(bx, 1.75, bz));
         // Colorful Persian shop awning + signboard fascia
         addB(new THREE.BoxGeometry(w + 1.5, 0.36, d + 1.5), awningCols[idx % awningCols.length], m4(bx, 3.62, bz));
         addB(new THREE.BoxGeometry(w + 0.55, 0.72, d + 0.55), signCols[idx % signCols.length], m4(bx, 4.18, bz));
+        // Corner vertical architectural pilasters for crisp depth!
+        const pilH = h - 4.4;
+        if (pilH > 2) {
+          const py = 4.4 + pilH / 2;
+          addB(new THREE.BoxGeometry(w + 0.34, pilH, 0.7), trimCol, m4(bx, py, bz));
+          addB(new THREE.BoxGeometry(0.7, pilH, d + 0.34), trimCol, m4(bx, py, bz));
+        }
 
-        // Upper story recessed window bands + architectural floor cornices & balconies
+        // Upper story recessed window bands + mullions + warm lit rooms + balconies + AC units
         let floorIdx = 0;
         for (let wy = 6.2; wy < h - 1.5; wy += 3.8) {
           addB(new THREE.BoxGeometry(w + 0.24, 1.45, d * 0.74), darkGlass, m4(bx, wy, bz));
           addB(new THREE.BoxGeometry(w * 0.74, 1.45, d + 0.24), darkGlass, m4(bx, wy, bz));
+          // Scattered warm lit apartment windows for city life
+          if ((idx + floorIdx) % 3 === 0) {
+            const side = ((idx + floorIdx) % 2 === 0) ? 1 : -1;
+            addB(new THREE.BoxGeometry(w + 0.28, 1.15, d * 0.22), 0xfde68a, m4(bx, wy, bz + side * d * 0.2));
+          }
+          if ((idx * 2 + floorIdx) % 4 === 1) {
+            const side = (floorIdx % 2 === 0) ? 1 : -1;
+            addB(new THREE.BoxGeometry(w * 0.22, 1.15, d + 0.28), 0xfef3c7, m4(bx + side * w * 0.2, wy, bz));
+          }
           // Subtle horizontal concrete floor ledge
           addB(new THREE.BoxGeometry(w + 0.55, 0.26, d + 0.55), trimCol, m4(bx, wy - 1.25, bz));
-          // Protruding balconies on mid-rise residential buildings
+          // Protruding balconies + dark iron railing cap on mid-rise residential buildings
           if (style === 'mid' && floorIdx % 2 === 0) {
             addB(new THREE.BoxGeometry(w * 0.34, 0.95, d + 1.35), trimCol, m4(bx, wy - 0.65, bz));
+            addB(new THREE.BoxGeometry(w * 0.36, 0.14, d + 1.42), 0x334155, m4(bx, wy - 0.14, bz));
             addB(new THREE.BoxGeometry(w + 1.35, 0.95, d * 0.34), trimCol, m4(bx, wy - 0.65, bz));
+            addB(new THREE.BoxGeometry(w + 1.42, 0.14, d * 0.36), 0x334155, m4(bx, wy - 0.14, bz));
+          }
+          // Wall-mounted AC split outdoor unit (کولر گازی) on select floors
+          if (floorIdx === 1 && idx % 2 === 0) {
+            addB(new THREE.BoxGeometry(0.95, 0.68, 0.45), 0xe2e8f0, m4(bx + w * 0.28, wy - 0.35, bz + d / 2 + 0.25));
           }
           floorIdx++;
         }
 
-        // Stepped upper crown for tall towers + rooftop parapet & Iranian rooftop details (stairwell + cooler/tank)
+        // Stepped upper crown for tall towers + rooftop parapet & Iranian rooftop details (stairwell + cooler + water tank + antenna)
         addB(new THREE.BoxGeometry(w + 0.85, 0.85, d + 0.85), 0x475569, m4(bx, h + 0.42, bz));
         if (style === 'tower') {
           addB(new THREE.BoxGeometry(w * 0.68, 3.2, d * 0.68), col, m4(bx, h + 2.0, bz));
           addB(new THREE.BoxGeometry(w * 0.72, 0.5, d * 0.72), 0x475569, m4(bx, h + 3.8, bz));
           addB(new THREE.BoxGeometry(w * 0.22, 1.8, d * 0.22), 0x64748b, m4(bx + w * 0.14, h + 4.6, bz));
+          addB(new THREE.CylinderGeometry(0.08, 0.14, 4.2, 6), 0x94a3b8, m4(bx - w * 0.12, h + 5.8, bz));
         } else {
-          // Elevator/stairwell penthouse + metallic evaporative cooler (کولر آبی)
+          // Elevator/stairwell penthouse + evaporative cooler (کولر آبی) + blue water tank (تانکر آب)
           addB(new THREE.BoxGeometry(w * 0.28, 2.4, d * 0.26), 0x94a3b8, m4(bx + w * 0.16, h + 1.6, bz - d * 0.12));
           addB(new THREE.BoxGeometry(1.5, 1.15, 1.5), 0xcbd5e1, m4(bx - w * 0.2, h + 1.2, bz + d * 0.15));
+          addB(new THREE.CylinderGeometry(0.75, 0.75, 1.55, 8), 0x0284c7, m4(bx - w * 0.24, h + 1.45, bz - d * 0.18));
         }
         obstacles.push({ x: bx, z: bz, halfW: w / 2 + 0.6, halfD: d / 2 + 0.6 });
+      });
+
+      // 2B. BAKED DIRECTIONAL BUILDING SHADOWS ON cityTex (+0 draw calls, 0 GPU frame cost!)
+      try {
+        const ctCtx = cityTex.image.getContext('2d');
+        const cS = cityTex.image.width;
+        const cToPx = (v) => ((v + WORLD_HALF) / (WORLD_HALF * 2)) * cS;
+        const cPxLen = (len) => (len / (WORLD_HALF * 2)) * cS;
+        const sunHoriz = Math.max(1, Math.hypot(th.sunPos[0], th.sunPos[2]));
+        const shDirX = -th.sunPos[0] / sunHoriz;
+        const shDirZ = -th.sunPos[2] / sunHoriz;
+        cityBlocks.forEach(({ x: bx, z: bz, w, d, h }) => {
+          const shLen = Math.min(14, h * 0.42);
+          const px = cToPx(bx), pz = cToPx(bz);
+          const pw = cPxLen(w), pd = cPxLen(d);
+          const ox = cPxLen(shDirX * shLen), oz = cPxLen(shDirZ * shLen);
+          // Soft cast shadow shifted opposite sunLight
+          ctCtx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+          ctCtx.fillRect(px - pw / 2 + ox, pz - pd / 2 + oz, pw, pd);
+          // Tight dark ground-contact AO collar around building base
+          ctCtx.fillStyle = 'rgba(15, 23, 42, 0.26)';
+          ctCtx.fillRect(px - pw / 2 - 4, pz - pd / 2 - 4, pw + 8, pd + 8);
+        });
+        cityTex.needsUpdate = true;
+      } catch (_) {}
+
+      // 2C. 3D URBAN STREET FURNITURE MERGED INTO bParts (+0 draw calls!):
+      // Park fountains, benches, trash bins inside the 4 inner parks (±52, ±52)
+      [[-52, -52], [52, -52], [-52, 52], [52, 52]].forEach(([px, pz]) => {
+        // Central stone fountain with turquoise water pool
+        addB(new THREE.CylinderGeometry(2.6, 2.9, 0.65, 10), 0x94a3b8, m4(px, 0.33, pz));
+        addB(new THREE.CylinderGeometry(2.25, 2.25, 0.14, 10), 0x38bdf8, m4(px, 0.62, pz));
+        addB(new THREE.CylinderGeometry(0.45, 0.62, 1.55, 8), 0xcbd5e1, m4(px, 1.1, pz));
+        addB(new THREE.CylinderGeometry(1.05, 0.45, 0.34, 8), 0xe2e8f0, m4(px, 1.9, pz));
+        obstacles.push({ x: px, z: pz, r: 2.8 });
+        // 4 Wooden park benches facing the central fountain
+        [[0, -6.2, 0], [0, 6.2, Math.PI], [-6.2, 0, Math.PI * 0.5], [6.2, 0, -Math.PI * 0.5]].forEach(([ox, oz, ry]) => {
+          const bm = (lx, ly, lz) => new THREE.Matrix4().compose(
+            new THREE.Vector3(px + ox + lx * Math.cos(ry) + lz * Math.sin(ry), ly, pz + oz - lx * Math.sin(ry) + lz * Math.cos(ry)),
+            new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)),
+            new THREE.Vector3(1, 1, 1)
+          );
+          addB(new THREE.BoxGeometry(2.4, 0.14, 0.62), 0x92400e, bm(0, 0.52, 0));
+          addB(new THREE.BoxGeometry(2.4, 0.48, 0.12), 0x78350f, bm(0, 0.86, -0.26));
+          addB(new THREE.BoxGeometry(0.16, 0.52, 0.54), 0x1e293b, bm(-0.95, 0.26, 0));
+          addB(new THREE.BoxGeometry(0.16, 0.52, 0.54), 0x1e293b, bm( 0.95, 0.26, 0));
+        });
+        // Park trash bins near path entrances
+        addB(new THREE.CylinderGeometry(0.28, 0.24, 0.85, 8), 0x15803d, m4(px + 2.6, 0.43, pz - 13.5));
+        addB(new THREE.CylinderGeometry(0.28, 0.24, 0.85, 8), 0x15803d, m4(px - 2.6, 0.43, pz + 13.5));
+      });
+      // Corner Iranian street kiosks (دکه روزنامه‌فروشی) & traffic signposts on clean sidewalk corners
+      [[-32, 32], [32, 32]].forEach(([kx, kz], ki) => {
+        const kCol = ki === 0 ? 0x0f766e : 0xb45309;
+        addB(new THREE.BoxGeometry(3.2, 2.7, 2.6), kCol, m4(kx, 1.35, kz));
+        addB(new THREE.BoxGeometry(3.7, 0.32, 3.1), 0x334155, m4(kx, 2.82, kz));
+        addB(new THREE.BoxGeometry(2.3, 1.05, 0.22), 0xfef3c7, m4(kx, 1.65, kz - 1.32));
+        addB(new THREE.BoxGeometry(2.6, 0.24, 0.65), 0xe2e8f0, m4(kx, 1.05, kz - 1.5));
+        obstacles.push({ x: kx, z: kz, halfW: 1.9, halfD: 1.6 });
+      });
+      // Traffic signs at major central boulevard corners (strictly on sidewalk edges)
+      [[-13.5, -13.5], [13.5, -13.5], [-13.5, 13.5], [13.5, 13.5], [-13.5, -76], [13.5, 76]].forEach(([sx, sz], si) => {
+        addB(new THREE.CylinderGeometry(0.06, 0.08, 3.3, 6), 0x94a3b8, m4(sx, 1.65, sz));
+        addB(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 8), si % 2 === 0 ? 0xdc2626 : 0x0284c7,
+          new THREE.Matrix4().compose(new THREE.Vector3(sx, 3.15, sz), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1)));
       });
 
       const cityMesh = new THREE.Mesh(mergePartList(bParts, false), sharedStaticMat);
@@ -2838,13 +3121,27 @@
         lampSpots.push([i, -76], [i, 76], [-76, i], [76, i]);
       }
       const lCount = lampSpots.length;
-      const poleInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.20, 7.6, 6), new THREE.MeshLambertMaterial({ color: 0x334155 }), lCount);
-      const bulbInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.95, 0.28, 0.52), new THREE.MeshBasicMaterial({ color: 0xfef08a }), lCount);
+      // Sculpted streetlight pole + concrete base + overhanging arm merged into 1 single instanced geometry (+0 draw calls!)
+      const poleGeo = mergePartList([
+        { geo: new THREE.CylinderGeometry(0.28, 0.34, 0.75, 6), color: 0x475569, matrix: m4(0, 0.38, 0) },
+        { geo: new THREE.CylinderGeometry(0.11, 0.19, 7.5, 6),  color: 0x334155, matrix: m4(0, 3.85, 0) },
+        { geo: new THREE.BoxGeometry(0.18, 0.16, 1.95),         color: 0x334155, matrix: m4(0, 7.58, 0.85) },
+        { geo: new THREE.BoxGeometry(0.46, 0.18, 0.88),         color: 0x1e293b, matrix: m4(0, 7.62, 1.65) },
+      ], false);
+      const poleInst = new THREE.InstancedMesh(poleGeo, sharedStaticMat, lCount);
+      const bulbInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.36, 0.14, 0.72), new THREE.MeshBasicMaterial({ color: 0xfef08a }), lCount);
       const lDummy = new THREE.Object3D();
       lampSpots.forEach(([lx, lz], i) => {
-        lDummy.position.set(lx, 3.8, lz); lDummy.rotation.set(0, 0, 0); lDummy.scale.setScalar(1); lDummy.updateMatrix();
+        // Point lamp arm cleanly toward the adjacent road!
+        let lYaw = 0;
+        if (Math.abs(lz) === 13) lYaw = lz > 0 ? Math.PI : 0;
+        else if (Math.abs(lx) === 13) lYaw = lx > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        else if (Math.abs(lz) === 76) lYaw = lz > 0 ? 0 : Math.PI;
+        else if (Math.abs(lx) === 76) lYaw = lx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        lDummy.position.set(lx, 0, lz); lDummy.rotation.set(0, lYaw, 0); lDummy.scale.setScalar(1); lDummy.updateMatrix();
         poleInst.setMatrixAt(i, lDummy.matrix);
-        lDummy.position.set(lx, 7.6, lz); lDummy.updateMatrix();
+        lDummy.position.set(lx + Math.sin(lYaw) * 1.65, 7.48, lz + Math.cos(lYaw) * 1.65);
+        lDummy.rotation.set(0, lYaw, 0); lDummy.updateMatrix();
         bulbInst.setMatrixAt(i, lDummy.matrix);
       });
       worldGroup.add(poleInst, bulbInst);
@@ -2863,11 +3160,30 @@
       [[-52, -52], [52, -52], [-52, 52], [52, 52]].forEach(([px, pz]) => {
         treePositions.push([px - 11, pz - 11], [px + 11, pz - 11], [px - 11, pz + 11], [px + 11, pz + 11]);
       });
+      // Helper: bake sunlit-top / deep-shaded-bottom vertex gradient onto any foliage geometry (+0 draw calls!)
+      const bakeFoliageGrad = (geo, baseHex, botMult = 0.66, topMult = 1.18) => {
+        const g = geo.index ? geo.toNonIndexed() : geo;
+        g.computeBoundingBox();
+        const minY = g.boundingBox.min.y, span = Math.max(0.01, g.boundingBox.max.y - minY);
+        const pos = g.attributes.position, cols = new Float32Array(pos.count * 3);
+        const bc = new THREE.Color(baseHex);
+        for (let i = 0; i < pos.count; i++) {
+          const t = Math.max(0, Math.min(1, (pos.getY(i) - minY) / span));
+          const m = botMult + (topMult - botMult) * t;
+          cols[i * 3] = Math.min(1, bc.r * m);
+          cols[i * 3 + 1] = Math.min(1, bc.g * m);
+          cols[i * 3 + 2] = Math.min(1, bc.b * m);
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+        return g;
+      };
       const tCount = treePositions.length;
-      const trunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.42, 6.2, 8), new THREE.MeshLambertMaterial({ color: 0x5c3a21 }), tCount);
-      const crownGeo = new THREE.IcosahedronGeometry(2.5, 1);
-      const crownInst = new THREE.InstancedMesh(crownGeo, new THREE.MeshLambertMaterial({ color: tp.bushA }), tCount);
-      const crownTopInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.8, 1), new THREE.MeshLambertMaterial({ color: tp.bushB }), tCount);
+      const trunkGeo = bakeFoliageGrad(new THREE.CylinderGeometry(0.24, 0.44, 6.2, 8), 0x5c3a21, 0.72, 1.08);
+      const trunkInst = new THREE.InstancedMesh(trunkGeo, sharedStaticMat, tCount);
+      const crownGeo = bakeFoliageGrad(new THREE.IcosahedronGeometry(2.5, 1), tp.bushA, 0.64, 1.16);
+      const crownInst = new THREE.InstancedMesh(crownGeo, sharedStaticMat, tCount);
+      const crownTopGeo = bakeFoliageGrad(new THREE.IcosahedronGeometry(1.8, 1), tp.bushB, 0.74, 1.22);
+      const crownTopInst = new THREE.InstancedMesh(crownTopGeo, sharedStaticMat, tCount);
       const dummy = new THREE.Object3D();
       treePositions.forEach(([tx, tz], i) => {
         dummy.position.set(tx, 3.1, tz); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, i * 0.7, 0); dummy.updateMatrix();
@@ -2908,8 +3224,10 @@
         bushSpots.push([Math.cos(a) * r, Math.sin(a) * r, 1.45 + (i % 4) * 0.55]);
       }
       const bCount = bushSpots.length;
-      const bushBaseInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.12, 1), new THREE.MeshLambertMaterial({ color: tp.bushA }), bCount);
-      const bushTopInst  = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.72, 1), new THREE.MeshLambertMaterial({ color: tp.bushB }), bCount);
+      const bushBaseGeo = bakeFoliageGrad(new THREE.DodecahedronGeometry(1.12, 1), tp.bushA, 0.62, 1.14);
+      const bushTopGeo  = bakeFoliageGrad(new THREE.DodecahedronGeometry(0.72, 1), tp.bushB, 0.74, 1.22);
+      const bushBaseInst = new THREE.InstancedMesh(bushBaseGeo, sharedStaticMat, bCount);
+      const bushTopInst  = new THREE.InstancedMesh(bushTopGeo, sharedStaticMat, bCount);
       const flowerInst   = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 6, 5), new THREE.MeshBasicMaterial({ color: 0xf43f5e }), Math.min(64, bCount));
       const bDummy = new THREE.Object3D();
       bushSpots.forEach(([bx, bz, bs], i) => {
@@ -4159,7 +4477,7 @@
       loadSingleRig('female', 'assets/female-real.glb?v=20261219f');
     }
 
-    function attachMaleGlbToNpc(npcObj, shirtHex, pantsHex, hairHex, skinHex = 0xe8c4a8, animName = 'walk', scaleVec = null, extraType = null) {
+    function attachMaleGlbToNpc(npcObj, shirtHex, pantsHex, hairHex, skinHex = 0xd2a17e, animName = 'walk', scaleVec = null, extraType = null) {
       const slot = _rigAssets.base;
       if (!slot || !slot.loaded || npcObj._glbDone) return;
       try {
@@ -4188,10 +4506,10 @@
               m.color.setHex(skinHex);
               m.roughness = 0.94;
             } else if (nm.includes('skin')) {
-              // Clean uniform warm skin tone (avoids patchy dark vertex-color blotches on low-poly faces!)
+              // Clean uniform warm skin tone with higher roughness so bright sunlight never washes faces chalky white!
               m.vertexColors = false;
               m.color.setHex(skinHex);
-              m.roughness = 0.82;
+              m.roughness = 0.90;
             }
             ch.material = m;
             ch.frustumCulled = false;
@@ -4530,10 +4848,10 @@
       khodakhast.root.rotation.y = Math.PI;
       ambientGroup.add(khodakhast.root);
 
-      // STRANGER GIRL: standing on right boulevard sidewalk (target of Ramin's kneeling/begging scene!)
+      // STRANGER GIRL: standing on clean left boulevard sidewalk (away from Mahdi Asansor's elevator/money!)
       const strangerGirl = createHumanSkinnedMesh('girl', { topColor: 0xa855f7, pantsColor: 0x1e1b4b, hairColor: 0x27150e });
-      strangerGirl.root.position.set(16.5, 0, -24);
-      strangerGirl.root.rotation.y = -Math.PI * 0.5;
+      strangerGirl.root.position.set(-16.5, 0, 36);
+      strangerGirl.root.rotation.y = Math.PI * 0.5;
       ambientGroup.add(strangerGirl.root);
       wallPeekers.forEach(wp => { wp.mesh.root.position.copy(wp.basePos); wp.mesh.root.rotation.y = wp.yaw; ambientGroup.add(wp.mesh.root); });
 
@@ -4549,7 +4867,7 @@
       const cigEmber = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5a1f }));
       cigEmber.position.z = 0.39;
       cigGrp.add(cigFilter, cigBody, cigEmber);
-      cigGrp.position.set(0.0, 2.16, 0.26);
+      cigGrp.position.set(0.0, 2.46, 0.28);
       cigGrp.rotation.set(0.14, 0.0, 0.0);
       cigGrp.userData.keepVisible = true;
       sanaz.root.add(cigGrp);
@@ -4893,12 +5211,21 @@
     }
 
     const _placedBubbleRects = [];
+    const _enemyLabelRects = [];
     function positionNpcBubble(bubble, worldPos, yOff, text, show) {
       if (!show || !text) { bubble.el.style.display = 'none'; return; }
       tmpVec.copy(worldPos); tmpVec.y += yOff; tmpVec.project(camera);
       if (tmpVec.z > 1 || Math.abs(tmpVec.x) > 0.96 || Math.abs(tmpVec.y) > 0.96) { bubble.el.style.display = 'none'; return; }
       const sx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
       let sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
+      // Anti-overlap against enemy/ally fighter nametags first
+      for (let i = 0; i < _enemyLabelRects.length; i++) {
+        const er = _enemyLabelRects[i];
+        if (Math.abs(sx - er.x) < 155 && Math.abs(sy - er.y) < 54) {
+          sy = er.y - 58;
+          if (sy < 165) { bubble.el.style.display = 'none'; return; }
+        }
+      }
       // Anti-overlap: nudge vertically or hide if crowding an already visible bubble!
       for (let i = 0; i < _placedBubbleRects.length; i++) {
         const r = _placedBubbleRects[i];
@@ -4961,7 +5288,7 @@
         // Can't catch Viana -> runs to Stranger Girl & drops to her feet begging her to join his group!
         a.pride.visible = false;
         const sgPos = a.strangerGirl.root.position;
-        const targetX = sgPos.x - 1.75, targetZ = sgPos.z;
+        const targetX = sgPos.x + 1.75, targetZ = sgPos.z;
         const rDx = targetX - a.ramin.root.position.x;
         const rDz = targetZ - a.ramin.root.position.z;
         const rDist = Math.hypot(rDx, rDz);
@@ -5027,18 +5354,18 @@
           : getRotatingDlgLine('ramin', 'chase', 'ویانا صبر کن! کل مپ رو دنبالت گشتم!', 5.5, time);
       positionNpcBubble(a.raminBubble, a.ramin.root.position, a.raminKneeling ? 2.5 : 3.1,
         raminLine,
-        a.raminKneeling || player.pos.distanceTo(a.ramin.root.position) < 26);
+        a.raminKneeling || player.pos.distanceTo(a.ramin.root.position) < 16);
 
       positionNpcBubble(a.vianaBubble, a.viana.root.position, 2.8,
         getRotatingDlgLine('viana', 'idle', 'عمراً بهم برسی!', 5.5, time),
-        player.pos.distanceTo(a.viana.root.position) < 24);
+        player.pos.distanceTo(a.viana.root.position) < 15);
 
       if (a.strangerGirl) {
         const dSg = player.pos.distanceTo(a.strangerGirl.root.position);
         const sgLine = a.raminKneeling
           ? getRotatingDlgLine('stranger_girl', 'annoyed', 'ایییش! برو بابا ادمینی گپتو نمی‌خوام!', 5.5, time)
           : getRotatingDlgLine('stranger_girl', 'idle', 'عجب شهر عجیبیه، همه دارن می‌دون!', 6.5, time);
-        positionNpcBubble(a.strangerGirlBubble, a.strangerGirl.root.position, 2.9, sgLine, a.raminKneeling || dSg < 22);
+        positionNpcBubble(a.strangerGirlBubble, a.strangerGirl.root.position, 2.9, sgLine, a.raminKneeling || dSg < 15);
       }
 
       // 1B. KHODAKHAST strolling along the sidewalk calling for Mahdi Femboy (slow, easy-to-read 9s bubble!)
@@ -5057,7 +5384,7 @@
           a.khodakhast.root.position,
           3.0,
           getRotatingDlgLine('khodakhast', 'peek', 'مهدی فمبوی پسرم کجایی باز رفتی تو ماشین بابا عکس بگیری؟!', 9.0, time),
-          player.pos.distanceTo(a.khodakhast.root.position) < 28
+          player.pos.distanceTo(a.khodakhast.root.position) < 16
         );
       }
 
@@ -5073,7 +5400,7 @@
         wp.mesh.root.position.y = THREE.MathUtils.lerp(wp.mesh.root.position.y, isUp ? 3.2 : 1.0, dt * 6);
         wp.mesh.bones.leftArm.rotation.x = isUp ? -2.2 + Math.sin(time * 8) * 0.2 : 0;
         wp.mesh.bones.rightArm.rotation.x = isUp ? -2.2 - Math.sin(time * 8) * 0.2 : 0;
-        positionNpcBubble(wp.bubble, wp.mesh.root.position, 3.0, getRotatingDlgLine(wp.key, 'peek', wp.line, 5.2, time), isUp);
+        positionNpcBubble(wp.bubble, wp.mesh.root.position, 3.0, getRotatingDlgLine(wp.key, 'peek', wp.line, 5.2, time), isUp && player.pos.distanceTo(wp.mesh.root.position) < 18);
       });
 
       // 3. Sanaz smoking with real 3D cigarette + smoke from actual ember tip
@@ -5086,7 +5413,7 @@
         const puff = Math.sin(time * 2.1);
         if (a.cigGrp) {
           a.cigGrp.visible = true;
-          a.cigGrp.position.set(0.0, 2.16 + puff * 0.015, 0.26);
+          a.cigGrp.position.set(0.0, 2.46 + puff * 0.015, 0.28);
           a.cigGrp.rotation.set(0.14 + puff * 0.05, 0.0, 0.0);
         }
         if (a.cigEmber) {
@@ -5103,7 +5430,7 @@
         const k = (a.sanazPhase - 4.0) / 2.0;
         a.sanaz.root.position.set(sx0 + k * 2.2, 0, sz0 - k * 3.5);
         a.sanaz.root.rotation.set(0, Math.PI * 0.72, 0);
-        if (a.cigGrp) a.cigGrp.position.set(0.0, 2.16, 0.26);
+        if (a.cigGrp) a.cigGrp.position.set(0.0, 2.46, 0.28);
         setNpcAnim(a.sanaz, 'walk', 1.15);
       } else if (a.sanazPhase < 8.4) {
         a.sanaz.root.rotation.x = THREE.MathUtils.lerp(a.sanaz.root.rotation.x, Math.PI / 2, dt * 12);
@@ -5119,7 +5446,7 @@
         (a.sanazPhase >= 6 && a.sanazPhase < 8.4)
           ? getRotatingDlgLine('sanaz', 'fall', 'آخ! خوردم زمین!', 4.0, time)
           : getRotatingDlgLine('sanaz', 'idle', 'ولی فندک دادنش...', 5.2, time),
-        player.pos.distanceTo(a.sanaz.root.position) < 22);
+        player.pos.distanceTo(a.sanaz.root.position) < 15);
 
       // 3B. DINA + HAY PICKUP QUEST (pickup یونجه -> give to Dina -> company reward!)
       if (a.hayPickup && a.dina) {
@@ -5156,7 +5483,7 @@
         const dLine = a.dinaThanked
           ? getRotatingDlgLine('dina', 'thanks', 'مرسی! کجا بریم یه شرکت از بابامو بزنم به حسابت', 5.0, time)
           : (a.hayState === 'carrying' ? 'بده من یونجه رو!' : getRotatingDlgLine('dina', 'idle', 'یکی از شرکتای بابام واسه تو', 5.4, time));
-        positionNpcBubble(a.dinaBubble, a.dina.root.position, 3.2, dLine, a.dinaThanked || player.pos.distanceTo(a.dina.root.position) < 22);
+        positionNpcBubble(a.dinaBubble, a.dina.root.position, 3.2, dLine, a.dinaThanked || player.pos.distanceTo(a.dina.root.position) < 15);
       }
 
       // 3B3. FLEE & SMOOTH WALK-BACK RETURN HOME AI (ZERO teleporting back to start!)
@@ -5246,7 +5573,7 @@
         const mahdiLine = isNearMahdi
           ? getRotatingDlgLine('mahdi_elev', 'broke', 'داری دو تومن دستی بدی بدجوری جیبم خالیه', 4.8, time)
           : getRotatingDlgLine('mahdi_elev', 'idle', 'حاجی خوبه ایران خر تو خره وگرنه بابت دیویست نفری از اسانسورای ما مردن ده بار اعدام میشدیم', 5.8, time);
-        positionNpcBubble(a.mahdiElevBubble, a.mahdiElev.root.position, 3.4, mahdiLine, dMahdi < 24);
+        positionNpcBubble(a.mahdiElevBubble, a.mahdiElev.root.position, 3.4, mahdiLine, dMahdi < 16);
       }
 
       // 3D. MOHAMMADEHSAN (rigged 3D gorilla mechanic fixing car!)
@@ -5256,7 +5583,7 @@
           a.fixSteamCd = 0.7;
           spawnParticles(_tmpVecA.set(-17.6, 1.4, -66), 0xe2e8f0, 1, 1.6);
         }
-        positionNpcBubble(a.gorillaBubble, a.gorillaGrp.position, 3.6, getRotatingDlgLine('mohammadehsan', 'idle', 'این ماشینو دارم ردیف می‌کنم!', 5.4, time), player.pos.distanceTo(a.gorillaGrp.position) < 24);
+        positionNpcBubble(a.gorillaBubble, a.gorillaGrp.position, 3.6, getRotatingDlgLine('mohammadehsan', 'idle', 'این ماشینو دارم ردیف می‌کنم!', 5.4, time), player.pos.distanceTo(a.gorillaGrp.position) < 16);
       }
 
       // 3E. YASHAR & ALI (taking turns puffing & chilling by the picnic stove / پیک‌نیک!)
@@ -5286,7 +5613,7 @@
             spawnParticles(_tmpVecA.set(14.5, 0.95, -105.5), 0xe2e8f0, 2, 1.7);
           }
         }
-        positionNpcBubble(a.yasharBubble, a.yashar.root.position, 2.5, getRotatingDlgLine('yashar', 'idle', 'بذار دراز بکشم سر پیکنیک، اصلاً حوصله ندارم...', 5.6, time), player.pos.distanceTo(a.yashar.root.position) < 24);
+        positionNpcBubble(a.yasharBubble, a.yashar.root.position, 2.5, getRotatingDlgLine('yashar', 'idle', 'بذار دراز بکشم سر پیکنیک، اصلاً حوصله ندارم...', 5.6, time), player.pos.distanceTo(a.yashar.root.position) < 15);
       }
 
       // 3F. FARHAD (half-height singer/blogger singing into the giant 3x microphone!)
@@ -5300,7 +5627,7 @@
         }
         positionNpcBubble(a.farhadBubble, a.farhad.root.position, 1.9,
           getRotatingDlgLine('farhad', 'idle', 'قد من کوتاهه ولی اراده‌م بلنده! نگو کوچولو!', 5.0, time),
-          dFarhad < 24);
+          dFarhad < 15);
       }
 
       // 3G. SHIMA MONKEY (random funny monkey actions!)
@@ -5324,7 +5651,7 @@
         }
         positionNpcBubble(a.shimaBubble, a.shima.root.position, 3.2,
           getRotatingDlgLine('shima', 'idle', 'او او آ آ! موز داری بدی؟', 5.2, time),
-          player.pos.distanceTo(a.shima.root.position) < 24);
+          player.pos.distanceTo(a.shima.root.position) < 15);
       }
 
       // 3H. MOBINA HYENA (random funny hyena actions!)
@@ -5351,7 +5678,7 @@
         }
         positionNpcBubble(a.mobinaBubble, a.mobina.root.position, 3.2,
           getRotatingDlgLine('mobina', 'idle', 'هاهاها! هی‌هی‌هی! چی می‌گی تو؟!', 5.2, time),
-          player.pos.distanceTo(a.mobina.root.position) < 24);
+          player.pos.distanceTo(a.mobina.root.position) < 15);
       }
 
       // 3I. SEYED (wanders looking for dad Hamza; screams & runs away from player!)
@@ -5395,7 +5722,7 @@
         const sLine = a.seyedPanic
           ? getRotatingDlgLine('seyed', 'scream', 'آااای جیغغغغ! بابا حمزه کمککک!', 3.6, time)
           : getRotatingDlgLine('seyed', 'idle', 'بابا حمزه کجایی؟! باباااا!', 5.0, time);
-        positionNpcBubble(a.seyedBubble, a.seyed.root.position, 3.0, sLine, dSeyed < 26);
+        positionNpcBubble(a.seyedBubble, a.seyed.root.position, 3.0, sLine, a.seyedPanic || dSeyed < 16);
       }
 
       // 3J. HAMZA (hiding normally; during hamza_seyed quest runs WITH player to chase Seyed, then flees after Seyed is whipped!)
@@ -5436,7 +5763,7 @@
           const dHamza = player.pos.distanceTo(a.hamza.root.position);
           positionNpcBubble(a.hamzaBubble, a.hamza.root.position, 2.75,
             getRotatingDlgLine('hamza', 'idle', 'شیشش! آروم باش! به سید نگین اینجام!', 5.4, time),
-            dHamza < 22 && peekWave > -0.15);
+            dHamza < 15 && peekWave > -0.15);
         }
       }
 
@@ -5451,7 +5778,7 @@
         a.alirezaHidden.root.rotation.y = -Math.PI * 0.55 + Math.sin(time * 1.3) * 0.35;
         positionNpcBubble(a.alirezaHiddenBubble, a.alirezaHidden.root.position, 2.95,
           getRotatingDlgLine('alireza_hidden', 'idle', '[متن رمزنگاری‌شده]: حاجی از من عکس نگیر، ویسم نمیدم!', 5.0, time),
-          dAli < 24);
+          dAli < 15);
       }
 
       // 3J2b. MAMAL (ممل — Flutter dev with briefcase in Ahvaz heat!)
@@ -5459,7 +5786,7 @@
         const dMamal = player.pos.distanceTo(a.mamal.root.position);
         positionNpcBubble(a.mamalBubble, a.mamal.root.position, 2.95,
           getRotatingDlgLine('mamal', 'idle', 'اهواز پختیم چطور بریم کرج؟!', 5.2, time),
-          dMamal < 24);
+          dMamal < 15);
       }
 
       // 3J2c. ALI (علی — right next to Yashar!)
@@ -5467,7 +5794,7 @@
         const dAliY = player.pos.distanceTo(a.ali.root.position);
         positionNpcBubble(a.aliBubble, a.ali.root.position, 2.95,
           getRotatingDlgLine('ali', 'idle', 'از قیافم ترامادول میباره', 5.2, time),
-          dAliY < 24);
+          dAliY < 15);
       }
 
       // 3J3. Active Villain Quest Flee AI (Farhad, Alireza Hidden, Shima, Mobina)
@@ -5545,7 +5872,7 @@
       a.delaraBike.rotation.y = Math.atan2(Math.sin(a.delaraAngle), -Math.cos(a.delaraAngle));
       const ped = Math.sin(time * 11) * 0.7;
       a.delara.bones.leftLeg.rotation.x = -0.6 + ped; a.delara.bones.rightLeg.rotation.x = -0.6 - ped;
-      positionNpcBubble(a.delaraBubble, a.delaraBike.position, 3.0, getRotatingDlgLine('delara', 'idle', 'دلارا بوشهری روی دوچرخه', 5.2, time), player.pos.distanceTo(a.delaraBike.position) < 24);
+      positionNpcBubble(a.delaraBubble, a.delaraBike.position, 3.0, getRotatingDlgLine('delara', 'idle', 'دلارا بوشهری روی دوچرخه', 5.2, time), player.pos.distanceTo(a.delaraBike.position) < 15);
 
       // 5. Zara Karaji facing the portrait board (-X) & sobbing/crying animation
       a.zara.root.rotation.y = -Math.PI * 0.5;
@@ -5557,7 +5884,7 @@
         const side = Math.random() < 0.5 ? -0.10 : 0.10;
         spawnParticles(_tmpVecA.set(a.zara.root.position.x - 0.22, 2.24, a.zara.root.position.z + side), 0x38bdf8, 1, 1.3);
       }
-      positionNpcBubble(a.zaraBubble, a.zara.root.position, 2.8, getRotatingDlgLine('zara', 'idle', 'آخ آخ کاش بودی...', 5.4, time), player.pos.distanceTo(a.zara.root.position) < 28);
+      positionNpcBubble(a.zaraBubble, a.zara.root.position, 2.8, getRotatingDlgLine('zara', 'idle', 'آخ آخ کاش بودی...', 5.4, time), player.pos.distanceTo(a.zara.root.position) < 16);
     }
 
     // ==================== FIGHTER SPAWN & COMBAT ====================
@@ -6721,6 +7048,35 @@
           }
         }
       }
+      // Physical oriented-box collision with parked/stopped drivable cars (prevents clipping into car trunks/hoods!)
+      if (drivableCars && drivableCars.length) {
+        for (let i = 0; i < fighters.length; i++) {
+          const f = fighters[i];
+          if (f.dead || f.imprisoned || f.cagedTimer > 0 || f.prisonMesh) continue;
+          if (f.isPlayer && (state.activeCar || carEntryAnim)) continue;
+          for (let ci = 0; ci < drivableCars.length; ci++) {
+            const c = drivableCars[ci];
+            if (!c || c === state.activeCar) continue;
+            const dx = f.pos.x - c.x, dz = f.pos.z - c.z;
+            if (dx * dx + dz * dz > 16.0) continue;
+            const cos = Math.cos(-c.yaw), sin = Math.sin(-c.yaw);
+            const lx = dx * cos - dz * sin;
+            const lz = dx * sin + dz * cos;
+            const halfW = 1.25 + (f.radius || 0.75);
+            const halfL = 2.60 + (f.radius || 0.75);
+            const ox = halfW - Math.abs(lx);
+            const oz = halfL - Math.abs(lz);
+            if (ox > 0 && oz > 0) {
+              let nlx = lx, nlz = lz;
+              if (ox < oz) nlx = lx >= 0 ? halfW : -halfW;
+              else nlz = lz >= 0 ? halfL : -halfL;
+              const cosW = Math.cos(c.yaw), sinW = Math.sin(c.yaw);
+              f.pos.x = c.x + (nlx * cosW - nlz * sinW);
+              f.pos.z = c.z + (nlx * sinW + nlz * cosW);
+            }
+          }
+        }
+      }
     }
 
     function updateHUD() {
@@ -6752,11 +7108,13 @@
         else { btn.classList.remove('on-cd'); mask.textContent = ''; }
       }
 
+      _enemyLabelRects.length = 0;
       for (const f of fighters) {
         if (f.dead || f.isPlayer) { f.labelEl.style.display = 'none'; continue; }
         tmpVec.copy(f.pos); tmpVec.y += f.team === 'heroes' ? 3.8 : 3.4; tmpVec.project(camera);
         if (tmpVec.z > 1) { f.labelEl.style.display = 'none'; continue; }
         const sx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth), sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
+        _enemyLabelRects.push({ x: sx, y: sy });
         f.labelEl.style.display = 'block';
         f.labelEl.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`;
         f.hpFillEl.style.width = `${Math.max(0, (f.hp / f.maxHp) * 100)}%`;
@@ -6874,7 +7232,7 @@
               attachFemaleGlbToNpc(ambientNpcs.sanaz, 0xbe185d, 0x0f172a, 0x1c1917, 'idle');
               if (ambientNpcs.cigGrp) {
                 ambientNpcs.cigGrp.scale.setScalar(0.95);
-                ambientNpcs.cigGrp.position.set(0.0, 2.16, 0.26);
+                ambientNpcs.cigGrp.position.set(0.0, 2.46, 0.28);
               }
               attachFemaleGlbToNpc(ambientNpcs.delara, 0x0d9488, 0x1e293b, 0x3b1f14, 'idle');
               if (ambientNpcs.delara) {
@@ -6916,22 +7274,22 @@
           if (_rigAssets.base.loaded) {
             if (!ambientNpcs._maleRigAttached) {
               ambientNpcs._maleRigAttached = true;
-              attachMaleGlbToNpc(ambientNpcs.ramin, 0xf97316, 0x1e293b, 0x181412, 0xe8c4a8, 'run');
-              if (ambientNpcs.mahdiElev) attachMaleGlbToNpc(ambientNpcs.mahdiElev, 0xf59e0b, 0x1e293b, 0x181412, 0xe2c0a8, 'idle');
-              if (ambientNpcs.yashar) attachMaleGlbToNpc(ambientNpcs.yashar, 0x0f766e, 0x1e293b, 0x181412, 0xe2c0a8, 'idle');
+              attachMaleGlbToNpc(ambientNpcs.ramin, 0xf97316, 0x1e293b, 0x181412, 0xd2a17e, 'run');
+              if (ambientNpcs.mahdiElev) attachMaleGlbToNpc(ambientNpcs.mahdiElev, 0xf59e0b, 0x1e293b, 0x181412, 0xd2a17e, 'idle');
+              if (ambientNpcs.yashar) attachMaleGlbToNpc(ambientNpcs.yashar, 0x0f766e, 0x1e293b, 0x181412, 0xd2a17e, 'idle');
               if (ambientNpcs.mohammadehsan) attachMaleGlbToNpc(ambientNpcs.mohammadehsan, 0x3b3532, 0x211b18, 0x120f0d, 0x211b18, 'idle', [2.15, 1.58, 2.05], 'gorilla');
-              if (ambientNpcs.farhad) attachMaleGlbToNpc(ambientNpcs.farhad, 0x06b6d4, 0x0f172a, 0x181412, 0xe2c0a8, 'idle');
+              if (ambientNpcs.farhad) attachMaleGlbToNpc(ambientNpcs.farhad, 0x06b6d4, 0x0f172a, 0x181412, 0xd2a17e, 'idle');
               if (ambientNpcs.shima) attachMaleGlbToNpc(ambientNpcs.shima, 0x6b3f1d, 0x563216, 0x3f230e, 0x6b3f1d, 'idle', [1.18, 0.94, 1.18], 'monkey');
               if (ambientNpcs.mobina) attachMaleGlbToNpc(ambientNpcs.mobina, 0x8d7b68, 0x574b40, 0x2f2620, 0x7d6b58, 'idle', [1.15, 0.96, 1.18], 'hyena');
-              if (ambientNpcs.seyed) attachMaleGlbToNpc(ambientNpcs.seyed, 0xef4444, 0x1e293b, 0x181412, 0xe2c0a8, 'walk');
+              if (ambientNpcs.seyed) attachMaleGlbToNpc(ambientNpcs.seyed, 0xef4444, 0x1e293b, 0x181412, 0xd2a17e, 'walk');
               if (ambientNpcs.hamza) attachMaleGlbToNpc(ambientNpcs.hamza, 0x1e293b, 0x0f172a, 0x0b0b0b, 0x2e1f18, 'idle', null, 'darkskin');
               if (ambientNpcs.alirezaHidden) attachMaleGlbToNpc(ambientNpcs.alirezaHidden, 0x0f172a, 0x020617, 0x020617, 0x1e293b, 'idle', null, 'hidden');
               if (ambientNpcs.mamal) attachMaleGlbToNpc(ambientNpcs.mamal, 0x1e293b, 0x0f172a, 0x09090b, 0x1e1512, 'idle', null, 'mamal');
-              if (ambientNpcs.ali) attachMaleGlbToNpc(ambientNpcs.ali, 0x374151, 0x111827, 0x181412, 0xd9b89c, 'idle');
-              if (ambientNpcs.khodakhast) attachMaleGlbToNpc(ambientNpcs.khodakhast, 0x4d7c0f, 0x1e293b, 0x1c1917, 0xe2bea2, 'walk');
+              if (ambientNpcs.ali) attachMaleGlbToNpc(ambientNpcs.ali, 0x374151, 0x111827, 0x181412, 0xcca07e, 'idle');
+              if (ambientNpcs.khodakhast) attachMaleGlbToNpc(ambientNpcs.khodakhast, 0x4d7c0f, 0x1e293b, 0x1c1917, 0xd2a17e, 'walk');
               const wpCols = [0xca8a04, 0x0284c7, 0x4d7c0f];
               ambientNpcs.wallPeekers.forEach((wp, wi) => {
-                attachMaleGlbToNpc(wp.mesh, wpCols[wi % wpCols.length], 0x1e293b, 0x1c1917, 0xe2bea2, 'idle');
+                attachMaleGlbToNpc(wp.mesh, wpCols[wi % wpCols.length], 0x1e293b, 0x1c1917, 0xd2a17e, 'idle');
               });
             }
             const maleList = [
