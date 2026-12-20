@@ -307,6 +307,26 @@
         ]
       }
     },
+    sogand: {
+      name: 'سوگند', letter: 'س', color: '#f472b6',
+      fields: {
+        idle: [
+          'والی آروم باش پسر خوب! بریم قدم بزنیم!',
+          'بیا با والی آشنا شو، خیلی باهوش و شیطونه!',
+          'والی! نکنه دوباره دنبال ماشین‌ها بدویی ها!'
+        ]
+      }
+    },
+    wali_dog: {
+      name: 'والی (سگ سوگند)', letter: 'و', color: '#f59e0b',
+      fields: {
+        idle: [
+          'هاپ هاپ!',
+          'واوف واوف! بیا بازی کنیم!',
+          'هاپ! استخون داری؟'
+        ]
+      }
+    },
     stranger_girl: {
       name: 'دختر غریبه', letter: 'د', color: '#e879f9',
       fields: {
@@ -438,6 +458,13 @@
 
   // Interactive 2-3 choice conversations when the player presses "صحبت" (Talk)
   const INTERACTIVE_CHATS = {
+    sogand: {
+      badge: 'صاحب والی',
+      choices: [
+        { label: 'چه سگ بامزه‌ایه! اسمش چیه؟', reply: 'اسمش والیه! هر روز عصر میارمش بلوار یکم هوا بخوره و بدوه.', score: 25, pop: '+25 ناز کردن والی!' },
+        { label: 'میشه یکم با والی بازی کنم؟', reply: 'آره حتماً! ولی مراقب باش خیلی پرانرژیه، هاپ هاپ!', score: 25, pop: '+25 بازی با سگ!' }
+      ]
+    },
     ghava: {
       badge: 'تراپیست شهر',
       choices: [
