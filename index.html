@@ -5020,17 +5020,18 @@
               new THREE.Vector3(1, 1, 1)
             )
           });
-          // Tapered white shirt V-front sitting crisply on top of mat_chest
-          addS(new THREE.CylinderGeometry(0.054, 0.015, 0.19, 4), sCol, 0, 0.255, 0.118, 0, Math.PI * 0.25, 0);
-          // Subtle tailored lapels flanking the shirt V
-          addS(new THREE.BoxGeometry(0.024, 0.20, 0.012), jCol,  0.042, 0.25, 0.120, 0, 0, -0.22);
-          addS(new THREE.BoxGeometry(0.024, 0.20, 0.012), jCol, -0.042, 0.25, 0.120, 0, 0,  0.22);
-          // Proper slim tapered silk tie: small knot -> narrow body -> pointed tip
-          addS(new THREE.BoxGeometry(0.024, 0.024, 0.014), tCol, 0, 0.328, 0.126);
-          addS(new THREE.CylinderGeometry(0.009, 0.017, 0.16, 4), tCol, 0, 0.238, 0.126, 0, Math.PI * 0.25, 0);
-          addS(new THREE.ConeGeometry(0.017, 0.032, 4), tCol, 0, 0.144, 0.126, Math.PI, Math.PI * 0.25, 0);
-          // Small tucked pocket square
-          addS(new THREE.BoxGeometry(0.032, 0.016, 0.010), tCol, 0.084, 0.255, 0.122);
+          // Flat layered white shirt V-front (thin Z so it NEVER swallows the tie!)
+          addS(new THREE.BoxGeometry(0.088, 0.175, 0.010), sCol, 0, 0.268, 0.118);
+          addS(new THREE.BoxGeometry(0.056, 0.065, 0.010), sCol, 0, 0.175, 0.118);
+          // Subtle tailored lapels framing the white shirt
+          addS(new THREE.BoxGeometry(0.026, 0.21, 0.013), jCol,  0.044, 0.248, 0.121, 0, 0, -0.22);
+          addS(new THREE.BoxGeometry(0.026, 0.21, 0.013), jCol, -0.044, 0.248, 0.121, 0, 0,  0.22);
+          // Crisp silk tie clearly in front of the flat white shirt!
+          addS(new THREE.BoxGeometry(0.028, 0.026, 0.014), tCol, 0, 0.334, 0.129);
+          addS(new THREE.BoxGeometry(0.020, 0.155, 0.012), tCol, 0, 0.245, 0.128);
+          addS(new THREE.BoxGeometry(0.022, 0.022, 0.012), tCol, 0, 0.165, 0.128, 0, 0, Math.PI * 0.25);
+          // Tucked pocket square
+          addS(new THREE.BoxGeometry(0.032, 0.016, 0.010), tCol, 0.086, 0.255, 0.123);
           // Flush brass jacket buttons
           addS(new THREE.SphereGeometry(0.009, 6, 6), gCol, 0, 0.10, 0.126);
           addS(new THREE.SphereGeometry(0.009, 6, 6), gCol, 0, 0.05, 0.126);
@@ -5163,7 +5164,7 @@
       // REZA SHIRAZI + 3D دکه شربت‌فروشی (Sharbat Kiosk) on right boulevard sidewalk!
       // SOGAND & her cute 3D pet dog WALI walking on a leash on the right boulevard sidewalk!
       const sogand = createHumanSkinnedMesh('girl', { topColor: 0xec4899, pantsColor: 0x1e293b, hairColor: 0x3b1f14 });
-      sogand.root.position.set(15.6, 0, -10);
+      sogand.root.position.set(13.8, 0, 6);
       sogand.root.rotation.y = 0;
       ambientGroup.add(sogand.root);
 
@@ -5210,7 +5211,8 @@
       const dLegFL = makeDogLeg(0.14, 0.28), dLegFR = makeDogLeg(-0.14, 0.28);
       const dLegBL = makeDogLeg(0.14, -0.28), dLegBR = makeDogLeg(-0.14, -0.28);
       waliDog.add(dBody, dChest, dHead, dSnout, dNoseM, dEyeL, dEyeR, dEarL, dEarR, dColM, dTailPivot, dLegFL, dLegFR, dLegBL, dLegBR);
-      waliDog.position.set(15.6, 0, -7.8);
+      waliDog.scale.setScalar(1.28);
+      waliDog.position.set(13.8, 0, 8.2);
       ambientGroup.add(waliDog);
       const waliLeash = new THREE.Mesh(
         new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6),
@@ -5846,10 +5848,10 @@
       if (a.sogand && a.waliRig) {
         const sW = a.whippables && a.whippables.find(w => w.key === 'sogand');
         if (!sW || (sW._fleeTimer <= 0 && !sW._returning)) {
-          const sz = a.sogand.root.position.z + a.sogandDir * 1.9 * dt;
-          if (sz > -2) a.sogandDir = -1;
-          else if (sz < -16) a.sogandDir = 1;
-          a.sogand.root.position.set(15.6, Math.abs(Math.sin(time * 5.8)) * 0.03, sz);
+          const sz = a.sogand.root.position.z + a.sogandDir * 1.85 * dt;
+          if (sz > 16) a.sogandDir = -1;
+          else if (sz < 2) a.sogandDir = 1;
+          a.sogand.root.position.set(13.8, Math.abs(Math.sin(time * 5.8)) * 0.03, sz);
           a.sogand.root.rotation.set(0, a.sogandDir > 0 ? 0 : Math.PI, 0);
           setNpcAnim(a.sogand, 'walk', 0.85);
         }
@@ -7099,10 +7101,10 @@
         const br = Math.sin(t * 2.2);
         b.Torso.rotation.x = br * 0.025;
         b.Head.rotation.y = Math.sin(t * 0.85) * 0.18;
-        b.ArmL.rotation.set(-0.08, 0.06, -0.26);
-        b.ForeArmL.rotation.set(-0.22, 0.08, 0);
-        b.ArmR.rotation.set(-0.08, -0.06, 0.26);
-        b.ForeArmR.rotation.set(-0.22, -0.08, 0);
+        b.ArmL.rotation.set(-0.06, 0.04, -0.14);
+        b.ForeArmL.rotation.set(-0.18, 0.05, 0);
+        b.ArmR.rotation.set(-0.06, -0.04, 0.14);
+        b.ForeArmR.rotation.set(-0.18, -0.05, 0);
         b.Cloak.rotation.x = 0.10 + Math.sin(t * 2.4) * 0.05;
       } else if (mode === 'walk_kill' || mode === 'walk_torture') {
         // Smooth, grounded, heavy Doctor Doom stride (proper knee bend + opposite arm swing, ZERO clipping!)
@@ -8050,7 +8052,10 @@
           { obj: a.mohammadehsan && a.mohammadehsan.root, col: '#38bdf8', r: 1.8 },
           { obj: a.yashar && a.yashar.root, col: '#38bdf8', r: 1.8 },
           { obj: a.mamal && a.mamal.root, col: '#38bdf8', r: 2.0 },
-          { obj: a.ali && a.ali.root, col: '#60a5fa', r: 1.8 }
+          { obj: a.ali && a.ali.root, col: '#60a5fa', r: 1.8 },
+          { obj: a.sogand && a.sogand.root, col: '#f472b6', r: 2.6 },
+          { obj: a.ghava && a.ghava.root, col: '#2dd4bf', r: 2.4 },
+          { obj: a.rezaShirazi && a.rezaShirazi.root, col: '#fb7185', r: 2.4 }
         ];
         for (let i = 0; i < npcDots.length; i++) {
           const nd = npcDots[i];
