@@ -1363,19 +1363,19 @@
         this._voiceDuckUntil = 0;
         this._voiceComp = null;
         this._doomVoiceUrls = {
-          iamdoom: 'assets/voices/doom-iamdoom.mp3?v=20261220v6',
-          hell: 'assets/voices/doom-hell.mp3?v=20261220v6'
+          iamdoom: 'assets/voices/doom-iamdoom.mp3?v=20261220v7',
+          hell: 'assets/voices/doom-hell.mp3?v=20261220v7'
         };
         this._sfxUrls = {
-          punch_1: 'assets/sfx/punch-1.mp3?v=20261220v6',
-          punch_2: 'assets/sfx/punch-2.mp3?v=20261220v6',
-          punch_3: 'assets/sfx/punch-3.mp3?v=20261220v6',
-          punch_heavy: 'assets/sfx/punch-heavy.mp3?v=20261220v6',
-          boxer_hit: 'assets/sfx/boxer-hit.mp3?v=20261220v6',
-          door_slam: 'assets/sfx/car-door-slam.mp3?v=20261220v6',
-          ignition: 'assets/sfx/car-ignition.mp3?v=20261220v6',
-          ignition_hotrod: 'assets/sfx/car-ignition-hotrod.mp3?v=20261220v6',
-          coin_bling: 'assets/sfx/coin-bling.mp3?v=20261220v6'
+          punch_1: 'assets/sfx/punch-1.mp3?v=20261220v7',
+          punch_2: 'assets/sfx/punch-2.mp3?v=20261220v7',
+          punch_3: 'assets/sfx/punch-3.mp3?v=20261220v7',
+          punch_heavy: 'assets/sfx/punch-heavy.mp3?v=20261220v7',
+          boxer_hit: 'assets/sfx/boxer-hit.mp3?v=20261220v7',
+          door_slam: 'assets/sfx/car-door-slam.mp3?v=20261220v7',
+          ignition: 'assets/sfx/car-ignition.mp3?v=20261220v7',
+          ignition_hotrod: 'assets/sfx/car-ignition-hotrod.mp3?v=20261220v7',
+          coin_bling: 'assets/sfx/coin-bling.mp3?v=20261220v7'
         };
       }
       init() {
@@ -1393,11 +1393,59 @@
         this.preloadDoomVoices();
         this.preloadCoreSfx();
       }
-      playPunch(heavy = false) {
+      computeSpatial(worldPos, maxDist = 32) {
+        if (!worldPos) return { gain: 1.0, pan: 0.0, distRatio: 0.0, lpf: 18000 };
+        const listenerPos = (typeof state !== 'undefined' && state && state.activeCar && state.activeCar.pos)
+          ? state.activeCar.pos
+          : ((typeof player !== 'undefined' && player && player.pos) ? player.pos
+            : ((typeof camera !== 'undefined' && camera) ? camera.position : null));
+        if (!listenerPos) return { gain: 1.0, pan: 0.0, distRatio: 0.0, lpf: 18000 };
+        const dx = worldPos.x - listenerPos.x;
+        const dy = (worldPos.y || 0) - (listenerPos.y || 0);
+        const dz = worldPos.z - listenerPos.z;
+        const dist = Math.hypot(dx, dy * 0.5, dz);
+        if (dist >= maxDist) return { gain: 0.0, pan: 0.0, distRatio: 1.0, lpf: 900 };
+        const distRatio = dist / maxDist;
+        const gain = Math.pow(Math.max(0, 1 - distRatio), 1.7);
+        const lpf = Math.round(1100 + Math.pow(1 - distRatio, 2.0) * 15000);
+        let pan = 0.0;
+        const horiz = Math.hypot(dx, dz);
+        if (horiz > 0.35 && typeof camera !== 'undefined' && camera && camera.matrixWorld) {
+          const e = camera.matrixWorld.elements;
+          const rx = e[0], rz = e[2];
+          const rLen = Math.hypot(rx, rz) || 1;
+          pan = Math.max(-0.9, Math.min(0.9, ((dx * rx + dz * rz) / (horiz * rLen))));
+        }
+        return { gain, pan, distRatio, lpf };
+      }
+      _spatialOut(worldPos, maxDist = 32, baseGain = 1.0, dest = null) {
+        if (!this.ctx) return null;
+        const sp = this.computeSpatial(worldPos, maxDist);
+        if (sp.gain <= 0.025) return null;
+        const target = dest || this.ctx.destination;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(sp.gain * baseGain, this.ctx.currentTime);
+        let tail = g;
+        if (sp.distRatio > 0.22 && typeof this.ctx.createBiquadFilter === 'function') {
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(sp.lpf, this.ctx.currentTime);
+          flt.Q.value = 0.7;
+          tail.connect(flt);
+          tail = flt;
+        }
+        this._connectWithPan(tail, sp.pan, target);
+        return g;
+      }
+      playPunch(heavy = false, worldPos = null) {
         if (this.muted) return;
+        const sp = this.computeSpatial(worldPos, 28);
+        if (sp.gain <= 0.03) return;
         const sfxKey = heavy ? 'punch_heavy' : ('punch_' + (1 + Math.floor(Math.random() * 3)));
-        if (this.playSfxClip(sfxKey, heavy ? 0.95 : 0.80)) return;
+        if (this.playSfxClip(sfxKey, (heavy ? 0.95 : 0.80) * sp.gain, sp.pan, sp.lpf, sp.distRatio)) return;
         if (!this.ctx) return;
+        const out = this._spatialOut(worldPos, 28, 1.0);
+        if (!out) return;
         const t = this.ctx.currentTime;
         // Layer 1: Deep sub-bass body thump
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
@@ -1406,7 +1454,7 @@
         o.frequency.exponentialRampToValueAtTime(34, t + (heavy ? 0.21 : 0.12));
         g.gain.setValueAtTime(heavy ? 0.38 : 0.26, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.22 : 0.13));
-        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.23);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.23);
         // Layer 2: Crisp filtered noise impact snap
         const sz = Math.floor(this.ctx.sampleRate * (heavy ? 0.09 : 0.055));
         const nb = this.ctx.createBuffer(1, sz, this.ctx.sampleRate), nd = nb.getChannelData(0);
@@ -1414,7 +1462,7 @@
         const ns = this.ctx.createBufferSource(); ns.buffer = nb;
         const nf = this.ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = heavy ? 950 : 1450; nf.Q.value = 1.2;
         const ng = this.ctx.createGain(); ng.gain.setValueAtTime(heavy ? 0.26 : 0.16, t); ng.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.09 : 0.055));
-        ns.connect(nf); nf.connect(ng); ng.connect(this.ctx.destination); ns.start(t);
+        ns.connect(nf); nf.connect(ng); ng.connect(out); ns.start(t);
       }
       playHorn() {
         if (this.muted || !this.ctx) return;
@@ -1475,8 +1523,9 @@
       stopBGM() {
         if (this._bgmTimer) { clearInterval(this._bgmTimer); this._bgmTimer = null; }
       }
-      playWhipWhoosh() {
+      playWhipWhoosh(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 30); if (!out) return;
         const t = this.ctx.currentTime, sz = Math.floor(this.ctx.sampleRate * 0.36);
         const buf = this.ctx.createBuffer(1, sz, this.ctx.sampleRate), d = buf.getChannelData(0);
         for (let i = 0; i < sz; i++) {
@@ -1487,41 +1536,45 @@
         const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.6;
         f.frequency.setValueAtTime(480, t); f.frequency.exponentialRampToValueAtTime(5200, t + 0.19); f.frequency.exponentialRampToValueAtTime(1100, t + 0.35);
         const g = this.ctx.createGain(); g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.01, t + 0.36);
-        s.connect(f); f.connect(g); g.connect(this.ctx.destination); s.start(t);
+        s.connect(f); f.connect(g); g.connect(out); s.start(t);
       }
-      playCage() {
+      playCage(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 32); if (!out) return;
         const t = this.ctx.currentTime;
         [290, 460, 710, 1080].forEach((freq, idx) => {
           const o = this.ctx.createOscillator(), g = this.ctx.createGain();
           o.type = idx % 2 === 0 ? 'square' : 'sawtooth';
           o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.85, t + 0.4);
           g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
-          o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.44);
+          o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.44);
         });
       }
-      playPrison() {
+      playPrison(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 34); if (!out) return;
         const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'sawtooth'; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.5);
         g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
-        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.54);
-        this.playCage();
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.54);
+        this.playCage(worldPos);
       }
-      playDash() {
+      playDash(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 24); if (!out) return;
         const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(120, t + 0.14);
         g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.16);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.16);
       }
-      playCarRev() {
+      playCarRev(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 36); if (!out) return;
         const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'sawtooth'; o.frequency.setValueAtTime(68, t);
         o.frequency.exponentialRampToValueAtTime(195, t + 0.42); o.frequency.exponentialRampToValueAtTime(150, t + 0.72);
         g.gain.setValueAtTime(0.08, t); g.gain.linearRampToValueAtTime(0.14, t + 0.35); g.gain.exponentialRampToValueAtTime(0.001, t + 0.78);
-        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.8);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.8);
       }
       playDoorOpen() {
         if (this.muted || !this.ctx) return;
@@ -1539,7 +1592,7 @@
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'triangle'; o.frequency.setValueAtTime(125, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.14);
         g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.17);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.17);
         const sz = Math.floor(this.ctx.sampleRate * 0.06);
         const nb = this.ctx.createBuffer(1, sz, this.ctx.sampleRate), nd = nb.getChannelData(0);
         for (let i = 0; i < sz; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / sz);
@@ -1616,38 +1669,41 @@
         this._engFilter.frequency.setTargetAtTime(220 + r * 420, t, 0.08);
         this._engGain.gain.setTargetAtTime(0.025 + r * 0.04, t, 0.08);
       }
-      playDoomSummon() {
+      playDoomSummon(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 60); if (!out) return;
         const t = this.ctx.currentTime;
         // Deep ominous sub-bass drop + dark Latverian brass/organ minor chord (D2, A2, F3, C#4)
         const sub = this.ctx.createOscillator(), sg = this.ctx.createGain();
         sub.type = 'sine'; sub.frequency.setValueAtTime(115, t); sub.frequency.exponentialRampToValueAtTime(34, t + 1.15);
         sg.gain.setValueAtTime(0.32, t); sg.gain.exponentialRampToValueAtTime(0.001, t + 1.35);
-        sub.connect(sg); sg.connect(this.ctx.destination); sub.start(t); sub.stop(t + 1.4);
+        sub.connect(sg); sg.connect(out); sub.start(t); sub.stop(t + 1.4);
         [73.42, 110.0, 174.61, 277.18].forEach((freq, i) => {
           const o = this.ctx.createOscillator(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
           o.type = 'sawtooth'; o.frequency.setValueAtTime(freq, t + i * 0.06);
           f.type = 'lowpass'; f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(1100, t + 0.55); f.frequency.exponentialRampToValueAtTime(280, t + 1.45);
           g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.065, t + 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + 1.55);
-          o.connect(f); f.connect(g); g.connect(this.ctx.destination); o.start(t + i * 0.06); o.stop(t + 1.6);
+          o.connect(f); f.connect(g); g.connect(out); o.start(t + i * 0.06); o.stop(t + 1.6);
         });
       }
-      playDoomLand() {
+      playDoomLand(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 55); if (!out) return;
         const t = this.ctx.currentTime;
         // Massive armored hero landing slam + metallic resonance
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'triangle'; o.frequency.setValueAtTime(98, t); o.frequency.exponentialRampToValueAtTime(26, t + 0.42);
         g.gain.setValueAtTime(0.38, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
-        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.5);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.5);
         // Metallic armor ring
         const m = this.ctx.createOscillator(), mg = this.ctx.createGain();
         m.type = 'square'; m.frequency.setValueAtTime(420, t); m.frequency.exponentialRampToValueAtTime(165, t + 0.28);
         mg.gain.setValueAtTime(0.08, t); mg.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
-        m.connect(mg); mg.connect(this.ctx.destination); m.start(t); m.stop(t + 0.32);
+        m.connect(mg); mg.connect(out); m.start(t); m.stop(t + 0.32);
       }
-      playDoomStep() {
+      playDoomStep(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 32); if (!out) return;
         const t = this.ctx.currentTime;
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(72, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.14);
@@ -1656,41 +1712,44 @@
         const cl = this.ctx.createOscillator(), cg = this.ctx.createGain();
         cl.type = 'triangle'; cl.frequency.setValueAtTime(290, t); cl.frequency.exponentialRampToValueAtTime(140, t + 0.08);
         cg.gain.setValueAtTime(0.045, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-        cl.connect(cg); cg.connect(this.ctx.destination); cl.start(t); cl.stop(t + 0.1);
+        cl.connect(cg); cg.connect(out); cl.start(t); cl.stop(t + 0.1);
       }
-      playDoomRevive() {
+      playDoomRevive(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 48); if (!out) return;
         const t = this.ctx.currentTime;
         [293.66, 369.99, 440.0, 587.33, 739.99].forEach((freq, i) => {
           const o = this.ctx.createOscillator(), g = this.ctx.createGain();
           o.type = 'sine'; o.frequency.setValueAtTime(freq, t + i * 0.09);
           g.gain.setValueAtTime(0.001, t + i * 0.09); g.gain.linearRampToValueAtTime(0.11, t + i * 0.09 + 0.06);
           g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.65);
-          o.connect(g); g.connect(this.ctx.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.7);
+          o.connect(g); g.connect(out); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.7);
         });
       }
-      playDoomBlast() {
+      playDoomBlast(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 60); if (!out) return;
         const t = this.ctx.currentTime;
         // Arcane plasma charge -> devastating emerald beam explosion
         const ch = this.ctx.createOscillator(), cg = this.ctx.createGain();
         ch.type = 'sawtooth'; ch.frequency.setValueAtTime(170, t); ch.frequency.exponentialRampToValueAtTime(860, t + 0.28);
         cg.gain.setValueAtTime(0.08, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
-        ch.connect(cg); cg.connect(this.ctx.destination); ch.start(t); ch.stop(t + 0.32);
+        ch.connect(cg); cg.connect(out); ch.start(t); ch.stop(t + 0.32);
         const bm = this.ctx.createOscillator(), bg = this.ctx.createGain();
         bm.type = 'sawtooth'; bm.frequency.setValueAtTime(140, t + 0.25); bm.frequency.exponentialRampToValueAtTime(28, t + 0.85);
         bg.gain.setValueAtTime(0.32, t + 0.25); bg.gain.exponentialRampToValueAtTime(0.001, t + 0.92);
-        bm.connect(bg); bg.connect(this.ctx.destination); bm.start(t + 0.25); bm.stop(t + 0.95);
+        bm.connect(bg); bg.connect(out); bm.start(t + 0.25); bm.stop(t + 0.95);
       }
-      playDoomTortureZap() {
+      playDoomTortureZap(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 42); if (!out) return;
         const t = this.ctx.currentTime;
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'square';
         o.frequency.setValueAtTime(520 + Math.random() * 260, t);
         o.frequency.exponentialRampToValueAtTime(130, t + 0.16);
         g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.19);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.19);
       }
       preloadDoomVoices() {
         if (!this._doomVoiceUrls) return;
@@ -1755,8 +1814,18 @@
         this._voiceLoading[key] = p;
         return p;
       }
-      _playSfxBuffer(buf, volume = 0.85) {
-        if (!this.ctx || this.muted || !buf) return false;
+      _connectWithPan(node, pan, dest) {
+        if (Math.abs(pan) > 0.02 && typeof this.ctx.createStereoPanner === 'function') {
+          const pn = this.ctx.createStereoPanner();
+          pn.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), this.ctx.currentTime);
+          node.connect(pn);
+          pn.connect(dest);
+        } else {
+          node.connect(dest);
+        }
+      }
+      _playSfxBuffer(buf, volume = 0.85, pan = 0.0, lpf = 18000, distRatio = 0.0) {
+        if (!this.ctx || this.muted || !buf || volume <= 0.02) return false;
         const launch = () => {
           if (this.muted || !this.ctx) return;
           const src = this.ctx.createBufferSource();
@@ -1764,7 +1833,16 @@
           src.buffer = buf;
           gain.gain.setValueAtTime(volume, this.ctx.currentTime);
           src.connect(gain);
-          gain.connect(this.ctx.destination);
+          let tail = gain;
+          if (distRatio > 0.22 && typeof this.ctx.createBiquadFilter === 'function') {
+            const flt = this.ctx.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(lpf, this.ctx.currentTime);
+            flt.Q.value = 0.7;
+            tail.connect(flt);
+            tail = flt;
+          }
+          this._connectWithPan(tail, pan, this.ctx.destination);
           src.start(this.ctx.currentTime);
         };
         if (this.ctx.state === 'suspended') {
@@ -1774,19 +1852,21 @@
         }
         return true;
       }
-      playSfxClip(sfxKey, volume = 0.85) {
-        if (this.muted) return false;
+      playSfxClip(sfxKey, volume = 0.85, pan = 0.0, lpf = 18000, distRatio = 0.0) {
+        if (this.muted || volume <= 0.02) return false;
         const url = this._sfxUrls && this._sfxUrls[sfxKey];
         if (!url) return false;
         const k = 'sfx_' + sfxKey;
         const buf = this._voiceBuffers[k];
-        if (buf && this.ctx) return this._playSfxBuffer(buf, volume);
+        if (buf && this.ctx) return this._playSfxBuffer(buf, volume, pan, lpf, distRatio);
         if (this.ctx) this._loadVoiceBuffer(k, url);
         return false;
       }
-      playHitGrunt() {
+      playHitGrunt(worldPos = null) {
         if (this.muted) return;
-        this.playSfxClip('boxer_hit', 0.78);
+        const sp = this.computeSpatial(worldPos, 24);
+        if (sp.gain <= 0.04) return;
+        this.playSfxClip('boxer_hit', 0.82 * sp.gain, sp.pan, sp.lpf, sp.distRatio);
       }
       playCoinBling() {
         if (this.muted) return;
@@ -1811,8 +1891,8 @@
         this._voiceExpireAt = 0;
         this._voiceDuckUntil = 0;
       }
-      _startBufferVoice(buf, volume) {
-        if (!this.ctx || this.muted || !buf) return false;
+      _startBufferVoice(buf, volume, pan = 0.0) {
+        if (!this.ctx || this.muted || !buf || volume <= 0.02) return false;
         const launch = () => {
           if (this.muted || !this.ctx) return;
           const src = this.ctx.createBufferSource();
@@ -1820,7 +1900,7 @@
           src.buffer = buf;
           gain.gain.setValueAtTime(volume, this.ctx.currentTime);
           src.connect(gain);
-          gain.connect(this._voiceComp || this.ctx.destination);
+          this._connectWithPan(gain, pan, this._voiceComp || this.ctx.destination);
           this._activeVoice = src;
           this._voiceExpireAt = performance.now() + Math.ceil((buf.duration + 0.6) * 1000);
           this._voiceDuckUntil = this.ctx.currentTime + buf.duration + 0.15;
@@ -1839,13 +1919,13 @@
         }
         return true;
       }
-      playVoiceClip(key, url, volume = 1.4, fallbackFn = null) {
-        if (this.muted) return;
+      playVoiceClip(key, url, volume = 1.4, fallbackFn = null, pan = 0.0) {
+        if (this.muted || volume <= 0.02) return;
         this.init();
         this.stopVoice();
         const buf = this._voiceBuffers[key];
         if (buf && this.ctx) {
-          this._startBufferVoice(buf, volume);
+          this._startBufferVoice(buf, volume, pan);
           return;
         }
         const el = this._getAudioEl(key, url);
@@ -1875,7 +1955,7 @@
                 clearEl();
                 this._loadVoiceBuffer(key, url).then((loadedBuf) => {
                   if (this.muted) return;
-                  if (loadedBuf) this._startBufferVoice(loadedBuf, volume);
+                  if (loadedBuf) this._startBufferVoice(loadedBuf, volume, pan);
                   else if (typeof fallbackFn === 'function') fallbackFn();
                 });
               });
@@ -1885,31 +1965,36 @@
         }
         this._loadVoiceBuffer(key, url).then((loadedBuf) => {
           if (this.muted) return;
-          if (loadedBuf) this._startBufferVoice(loadedBuf, volume);
+          if (loadedBuf) this._startBufferVoice(loadedBuf, volume, pan);
           else if (typeof fallbackFn === 'function') fallbackFn();
         });
       }
-      playNpcVoice(key, url, volume = 1.35) {
+      playNpcVoice(key, url, volume = 1.35, worldPos = null) {
         if (this.muted || this.isVoicePlaying()) return false;
-        this.playVoiceClip('npc_' + key, url, volume, null);
+        const sp = this.computeSpatial(worldPos, 18);
+        if (sp.gain <= 0.05) return false;
+        this.playVoiceClip('npc_' + key, url, volume * Math.max(0.45, sp.gain), null, sp.pan);
         return true;
       }
-      playDoomSynthVoice() {
+      playDoomSynthVoice(worldPos = null) {
         if (this.muted || !this.ctx) return;
+        const out = this._spatialOut(worldPos, 45); if (!out) return;
         const t = this.ctx.currentTime;
         [92, 138].forEach((f0, idx) => {
           const o = this.ctx.createOscillator(), fl = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
           o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * 0.84, t + 0.42);
           fl.type = 'bandpass'; fl.frequency.setValueAtTime(idx === 0 ? 340 : 680, t); fl.Q.value = 3.2;
           g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-          o.connect(fl); fl.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.48);
+          o.connect(fl); fl.connect(g); g.connect(out); o.start(t); o.stop(t + 0.48);
         });
       }
-      playDoomVoice(clipKey = 'synth') {
+      playDoomVoice(clipKey = 'synth', worldPos = null) {
         if (this.muted) return;
+        const sp = this.computeSpatial(worldPos, 58);
+        if (sp.gain <= 0.04) return;
         const url = this._doomVoiceUrls && this._doomVoiceUrls[clipKey];
         if (url) {
-          this.playVoiceClip('doom_' + clipKey, url, 1.45, () => this.playDoomSynthVoice());
+          this.playVoiceClip('doom_' + clipKey, url, 1.45 * Math.max(0.35, sp.gain), () => this.playDoomSynthVoice(), sp.pan);
           return;
         }
         this.playDoomSynthVoice();
@@ -4406,13 +4491,14 @@
         car.body.rotation.z = 0;
         car.body.position.y = 0;
         player.root.visible = false;
-        if (k > 0.82 && !a.doorClosed) {
+        if (k > 0.55 && !a.doorClosed) {
           a.doorClosed = true;
           sfx.playDoorClose();
         }
       } else {
         // Stage 5: Ignition crank (no ugly daytime headlight cones!)
         const k = (t - 0.92) / 0.08;
+        if (!a.doorClosed) { a.doorClosed = true; sfx.playDoorClose(); }
         if (!a.ignited) {
           a.ignited = true;
           car.doorPivot.rotation.y = 0;
@@ -4519,7 +4605,7 @@
                 f._ramCd = 0.65;
                 damageTarget(player, f, Math.min(50, Math.round(Math.abs(c.speedCur) * 1.4)), 24, 11, 'تصادف!', '#fb7185');
                 addScreenShake(0.4, 0.16);
-                sfx.playPunch(true);
+                sfx.playPunch(true, c.pos);
               }
             }
           }
@@ -5952,7 +6038,7 @@
           a.raminMode = 'pride';
           a.raminTimer = 6.0;
           a.pride.visible = true;
-          sfx.playCarRev();
+          sfx.playCarRev(a.pride.position);
         }
       } else {
         a.raminAngle += dt * 1.45;
@@ -6089,11 +6175,11 @@
         const dSg = player.pos.distanceTo(a.sogand.root.position);
         if (dSg < 18 && !a._sogandVoicePreloaded) {
           a._sogandVoicePreloaded = true;
-          sfx.preloadNpcVoice('sogand_wali', 'assets/voices/sogand-wali.mp3?v=20261220v6');
+          sfx.preloadNpcVoice('sogand_wali', 'assets/voices/sogand-wali.mp3?v=20261220v7');
         }
         if (dSg > 12.5) a._sogandVoiceInRange = false;
         else if (dSg <= 8.0 && !a._sogandVoiceInRange && time >= (a.proxCd.sogandVoice || 0)) {
-          if (sfx.playNpcVoice('sogand_wali', 'assets/voices/sogand-wali.mp3?v=20261220v6', 1.35)) {
+          if (sfx.playNpcVoice('sogand_wali', 'assets/voices/sogand-wali.mp3?v=20261220v7', 1.35, a.sogand.root.position)) {
             a._sogandVoiceInRange = true;
             a.proxCd.sogandVoice = time + 20.0;
           }
@@ -6179,16 +6265,16 @@
       const dSn = player.pos.distanceTo(a.sanaz.root.position);
       if (dSn < 18 && !a._sanazVoicePreloaded) {
         a._sanazVoicePreloaded = true;
-        sfx.preloadNpcVoice('sanaz_1', 'assets/voices/sanaz-1.mp3?v=20261220v6');
-        sfx.preloadNpcVoice('sanaz_2', 'assets/voices/sanaz-2.mp3?v=20261220v6');
+        sfx.preloadNpcVoice('sanaz_1', 'assets/voices/sanaz-1.mp3?v=20261220v7');
+        sfx.preloadNpcVoice('sanaz_2', 'assets/voices/sanaz-2.mp3?v=20261220v7');
       }
       if (dSn > 12.5) a._sanazVoiceInRange = false;
       else if (dSn <= 8.0 && !a._sanazVoiceInRange && time >= (a.proxCd.sanazVoice || 0)) {
         const isFalling = (a.sanazPhase >= 6 && a.sanazPhase < 8.4);
         const pick = isFalling ? 2 : (((a._sanazVoiceIdx || 0) % 2) + 1);
         const vKey = 'sanaz_' + pick;
-        const vUrl = `assets/voices/sanaz-${pick}.mp3?v=20261220v6`;
-        if (sfx.playNpcVoice(vKey, vUrl, 1.35)) {
+        const vUrl = `assets/voices/sanaz-${pick}.mp3?v=20261220v7`;
+        if (sfx.playNpcVoice(vKey, vUrl, 1.35, a.sanaz.root.position)) {
           a._sanazVoiceInRange = true;
           a._sanazVoiceIdx = (a._sanazVoiceIdx || 0) + 1;
           a.proxCd.sanazVoice = time + 16.0;
@@ -6209,7 +6295,7 @@
           if (player.pos.distanceTo(a.hayPickup.position) < 4.0) {
             a.hayState = 'carrying';
             a.hayPickup.visible = false;
-            sfx.playCage();
+            sfx.playCage(f.isPlayer ? null : t.pos);
             spawnParticles(a.hayPickup.position, 0xa3e635, 14, 7);
             showPopText(player.pos, 'یونجه برداشتی! ببر بده دینا!', '#a3e635');
           }
@@ -6805,7 +6891,7 @@
       const isHeavy = f.comboStep === 0;
       const near = getNearestEnemy(f, 5.4);
       if (near) f.yaw = Math.atan2(near.pos.x - f.pos.x, near.pos.z - f.pos.z);
-      sfx.playPunch(isHeavy);
+      sfx.playPunch(isHeavy, f.isPlayer ? null : f.pos);
       if (f.isPlayer && isHeavy) addScreenShake(0.28, 0.14);
 
       let hit = false;
@@ -6817,7 +6903,7 @@
           hit = true;
         }
       }
-      if (hit && (isHeavy || Math.random() < 0.42)) sfx.playHitGrunt();
+      if (hit && (isHeavy || Math.random() < 0.42)) sfx.playHitGrunt(f.isPlayer ? null : f.pos);
       if (hit && f.team === 'heroes') { f.energy = Math.min(100, f.energy + 10); if (Math.random() < 0.3) triggerDialogue(f.type, 'punch'); }
     }
 
@@ -6856,7 +6942,7 @@
               sc = screams[Math.floor(Math.random() * screams.length)];
             }
             showPopText(rp, `${sc} +25`, '#fbbf24');
-            sfx.playPunch(true);
+            sfx.playPunch(true, f.isPlayer ? null : f.pos);
             addScreenShake(0.28, 0.14);
 
             // Check active Villain Side Quests!
@@ -6909,7 +6995,7 @@
       f.cooldowns.whip = 2.8; f.whipAnim = 0.56;
       const t = getNearestEnemy(f, 15);
       if (t) f.yaw = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z);
-      sfx.playWhipWhoosh();
+      sfx.playWhipWhoosh(f.isPlayer ? null : f.pos);
       setFighterAnim(f, 'punch', 0.05, 1.35);
       activeWhip = { attacker: f, yaw: f.yaw, age: 0, duration: 0.48, cracked: false };
       if (f.isPlayer) { state.specialsUsed++; addScreenShake(0.35, 0.2); triggerDialogue(f.type, 'whip', true); scheduleAllyBanter(0.35); }
@@ -6939,7 +7025,7 @@
       const t = getNearestEnemy(f, 22, true);
       if (!t) { if (f.isPlayer) showPopText(f.pos, 'حریفی نزدیک نیست!', '#94a3b8'); return; }
       f.cooldowns.prison = f.isPlayer ? 7.5 * getSpecCdMult() : 7.5; f.yaw = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z);
-      sfx.playPrison();
+      sfx.playPrison(f.isPlayer ? null : t.pos);
       if (f.isPlayer) { state.specialsUsed++; addScreenShake(0.6, 0.32); triggerDialogue(f.type, 'prison', true); }
 
       if (t.cageMesh) { scene.remove(t.cageMesh); t.cageMesh = null; t.cagedTimer = 0; }
@@ -6964,7 +7050,7 @@
 
     function doDash(f) {
       if (f.cooldowns.dash > 0 || f.stunTimer > 0 || f.dead) return;
-      f.cooldowns.dash = f.isPlayer ? 1.8 * getDashCdMult() : 1.8; sfx.playDash();
+      f.cooldowns.dash = f.isPlayer ? 1.8 * getDashCdMult() : 1.8; sfx.playDash(f.isPlayer ? null : f.pos);
       f.vel.x += Math.sin(f.yaw) * 26; f.vel.z += Math.cos(f.yaw) * 26; f.vel.y = 4.2;
       spawnParticles(f.pos, 0x34d399, 7, 5);
     }
@@ -7223,8 +7309,8 @@
       doomState.castMaxTimer = 2.65;
       doomState.targetFighter = deadFighter;
       doomState.line = 'مرگ در برابر اراده دکتر دوم بی‌معناست!';
-      sfx.playDoomVoice('hell');
-      sfx.playDoomRevive();
+      sfx.playDoomVoice('hell', doomState.pos);
+      sfx.playDoomRevive(doomState.pos);
     }
 
     function commandDoomKill(targetF) {
@@ -7235,7 +7321,7 @@
       doomState.targetFighter = targetF;
       doomState.targetNpc = null;
       doomState.line = `حکم اعدام ${targetF.name} صادر شد...`;
-      sfx.playDoomVoice('hell');
+      sfx.playDoomVoice('hell', doomState.pos);
     }
 
     function commandDoomTorture(targetF, targetNpc) {
@@ -7247,7 +7333,7 @@
       doomState.targetNpc = targetNpc;
       const nm = targetF ? targetF.name : targetNpc.name;
       doomState.line = `وقت شکنجه ${nm} رسیده...`;
-      sfx.playDoomVoice('hell');
+      sfx.playDoomVoice('hell', doomState.pos);
     }
 
     function dismissDoom() {
@@ -7265,7 +7351,7 @@
       if (doomState.tortBeamR) doomState.tortBeamR.visible = false;
       const dtb = document.getElementById('doom-talk-btn');
       if (dtb) dtb.style.display = 'none';
-      sfx.playDoomSummon();
+      sfx.playDoomSummon(doomState.pos);
     }
 
     function doAllyCombo(f) {
@@ -7313,7 +7399,7 @@
       doomState.beam.position.set(sx, 11.2, sz);
       doomState.beam.rotation.set(0, 0, 0);
       doomState.beam.scale.set(1.6, 22.5, 1.6);
-      sfx.playDoomSummon();
+      sfx.playDoomSummon(doomState.pos);
       addScreenShake(0.45, 0.35);
       showPopText(new THREE.Vector3(sx, 3.2, sz), 'احضار دکتر دوم!', '#34d399');
     }
@@ -7440,8 +7526,8 @@
           d.mode = 'idle';
           d.idleTimeout = 28.0;
           d.line = 'For I am DOOM! — آماده فرمانم!';
-          sfx.playDoomLand();
-          setTimeout(() => { if (doomState.active) sfx.playDoomVoice('iamdoom'); }, 240);
+          sfx.playDoomLand(doomState.pos);
+          setTimeout(() => { if (doomState.active) sfx.playDoomVoice('iamdoom', doomState.pos); }, 240);
           addScreenShake(0.95, 0.42);
           spawnShockwave(d.pos, 0x10b981, 15, 0.6);
           spawnParticles(d.pos, 0x34d399, 28, 14);
@@ -7460,7 +7546,7 @@
             d.pos.set(player.pos.x - Math.sin(player.yaw) * 6.5, 0, player.pos.z - Math.cos(player.yaw) * 6.5);
             resolveNpcObstacles(d.pos, 0.9);
             spawnShockwave(d.pos, 0x10b981, 7, 0.4);
-            sfx.playDoomSummon();
+            sfx.playDoomSummon(doomState.pos);
           } else if (distP > 7.2) {
             isFollowing = true;
             const spd = 11.5;
@@ -7469,7 +7555,7 @@
             resolveNpcObstacles(d.pos, 0.9);
             d.stepAccum += dt * 5.6;
             if (Math.floor(d.stepAccum / Math.PI) !== Math.floor((d.stepAccum - dt * 5.6) / Math.PI)) {
-              sfx.playDoomStep();
+              sfx.playDoomStep(doomState.pos);
             }
             d.root.position.set(d.pos.x, Math.abs(Math.sin(d.stepAccum)) * 0.045, d.pos.z);
             d.root.rotation.set(0, d.yaw, 0);
@@ -7534,7 +7620,7 @@
           resolveNpcObstacles(d.pos, 0.9);
           d.root.position.copy(d.pos);
           spawnShockwave(d.pos, 0x10b981, 9, 0.45);
-          sfx.playDoomSummon();
+          sfx.playDoomSummon(doomState.pos);
         } else if (dist > stopDist) {
           const spd = 16.5;
           d.pos.x += (dx / dist) * spd * dt;
@@ -7542,7 +7628,7 @@
           resolveNpcObstacles(d.pos, 0.9);
           d.stepAccum += dt * 6.2;
           if (Math.floor(d.stepAccum / Math.PI) !== Math.floor((d.stepAccum - dt * 6.2) / Math.PI)) {
-            sfx.playDoomStep();
+            sfx.playDoomStep(doomState.pos);
           }
           d.root.position.set(d.pos.x, Math.abs(Math.sin(d.stepAccum)) * 0.055, d.pos.z);
           poseDoomBones(d.mode, time, d.stepAccum);
@@ -7558,7 +7644,7 @@
               d.groundRune.position.set(d.pos.x, 0.08, d.pos.z);
               d.groundRune.scale.setScalar(0.8);
             }
-            sfx.playDoomSynthVoice();
+            sfx.playDoomSynthVoice(doomState.pos);
           } else {
             d.mode = 'cast_torture';
             d.timer = 4.6;
@@ -7566,7 +7652,7 @@
             d.zapAccum = 0;
             d.targetOrigY = tPos.y;
             d.line = 'بذار کمی زجر بکشه... هاهاها!';
-            sfx.playDoomTortureZap();
+            sfx.playDoomTortureZap(doomState.pos);
           }
         }
       } else if (d.mode === 'cast_kill') {
@@ -7587,7 +7673,7 @@
         tf.stunTimer = Math.max(tf.stunTimer, 0.5);
         if (kProg >= 0.40 && !d._killBlastPlayed) {
           d._killBlastPlayed = true;
-          sfx.playDoomBlast();
+          sfx.playDoomBlast(doomState.pos);
           addScreenShake(0.45, 0.25);
         }
         if (kProg >= 0.40) {
@@ -7656,7 +7742,7 @@
         d.zapAccum -= dt;
         if (d.zapAccum <= 0) {
           d.zapAccum = 0.52;
-          sfx.playDoomTortureZap();
+          sfx.playDoomTortureZap(doomState.pos);
           spawnParticles(new THREE.Vector3(tPos.x, liftY + 1.0, tPos.z), 0x34d399, 10, 7);
           const screams = ['آااای دکتر دوم غلط کردم!!', 'یا ابوالفضل برق گرفتم!!', 'منو بذار زمین گوه خوردم!!', 'آخ آخ جزغاله شدم!!'];
           showPopText(new THREE.Vector3(tPos.x, liftY + 2.4, tPos.z), screams[Math.floor(Math.random() * screams.length)], '#c084fc');
@@ -7672,7 +7758,7 @@
             tn.obj.root.position.y = 0;
             tn._fleeTimer = 5.0;
           }
-          sfx.playDoomLand();
+          sfx.playDoomLand(doomState.pos);
           spawnShockwave(new THREE.Vector3(tPos.x, 0.1, tPos.z), 0xc084fc, 11, 0.45);
           dismissDoom();
         }
