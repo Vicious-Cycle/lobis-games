@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>نبرد اهواز، جیرفت، شیراز و بابل | جهان‌باز سه‌بعدی بهینه</title>
+  <title>شهر رفقای بامرام | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+  <script src="dialogs-data.js?v=20261220"></script>
   <style>
     :root {
       --bg-dark: #0b0f19;
@@ -697,6 +698,128 @@
     #btn-car    { width: 54px; height: 54px; right: 10px;  bottom: 150px; background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7); border-color: #bae6fd; transition: opacity 0.2s ease, transform 0.15s ease; }
     #btn-car.driving { background: radial-gradient(circle at 30% 30%, #f43f5e, #be123c); border-color: #fecdd3; }
     #btn-car.dimmed { opacity: 0.45; }
+    #btn-talk   { width: 54px; height: 54px; right: 72px;  bottom: 150px; background: radial-gradient(circle at 30% 30%, #22c55e, #15803d); border-color: #bbf7d0; transition: opacity 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease; }
+    #btn-talk.dimmed { opacity: 0.36; }
+    #btn-talk.ready { opacity: 1; box-shadow: 0 0 18px rgba(34, 197, 94, 0.72), 0 6px 16px rgba(0, 0, 0, 0.48); animation: talkPulse 1.4s ease-in-out infinite; }
+    @keyframes talkPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+    /* Interactive Talk Panel */
+    #talk-panel {
+      position: absolute;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(420px, 92vw);
+      background: linear-gradient(165deg, rgba(15, 23, 42, 0.97), rgba(9, 13, 26, 0.98));
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 18px;
+      padding: 12px 14px;
+      z-index: 30;
+      pointer-events: auto;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+    #talk-panel.hidden { display: none !important; }
+    .talk-head { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+    .talk-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 0.92rem; color: #fff; border: 2px solid rgba(255,255,255,0.85); flex-shrink: 0;
+    }
+    .talk-meta { flex: 1; min-width: 0; }
+    .talk-name { font-size: 0.86rem; font-weight: 900; color: #f8fafc; }
+    .talk-badge {
+      display: inline-block; margin-top: 2px; font-size: 0.62rem; font-weight: 800;
+      color: #4ade80; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 1px 7px; border-radius: 99px;
+    }
+    .talk-close {
+      background: rgba(148, 163, 184, 0.16); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
+      width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-weight: 900; font-size: 0.8rem;
+    }
+    .talk-msg {
+      font-size: 0.80rem; line-height: 1.55; color: #f1f5f9;
+      background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 11px; padding: 8px 10px; margin-bottom: 9px;
+    }
+    .talk-choices { display: flex; flex-direction: column; gap: 6px; }
+    .talk-choice-btn {
+      width: 100%; text-align: right; font-family: inherit; font-size: 0.76rem; font-weight: 700;
+      color: #f8fafc; background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38); border-radius: 10px;
+      padding: 8px 11px; cursor: pointer; transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .talk-choice-btn:hover, .talk-choice-btn:active { background: rgba(56, 189, 248, 0.28); transform: translateY(-1px); }
+    .talk-prompt-tag {
+      position: absolute; top: 0; left: 0; will-change: transform;
+      transform: translate3d(-999px, -999px, 0);
+      background: rgba(21, 128, 61, 0.94); color: #ecfdf5;
+      border: 1.5px solid #86efac; border-radius: 99px;
+      padding: 3px 9px; font-size: 0.65rem; font-weight: 900; white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); pointer-events: none; display: none;
+    }
+    .stat-debug.hidden { display: none !important; }
+
+    /* ==================== PHASE 3 & 4: COMBO, QUESTS & UPGRADES ==================== */
+    #combo-hud {
+      position: absolute;
+      top: 112px;
+      right: 12px;
+      background: linear-gradient(135deg, rgba(234, 88, 12, 0.94), rgba(185, 28, 28, 0.94));
+      border: 1.5px solid #fde047;
+      border-radius: 13px;
+      padding: 5px 11px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.45);
+    }
+    #combo-hud.show { opacity: 1; transform: scale(1); }
+    #combo-hud .c-num { display: block; font-size: 1.15rem; font-weight: 900; color: #fef08a; line-height: 1; }
+    #combo-hud .c-lbl { display: block; font-size: 0.56rem; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
+
+    #quest-hud {
+      margin-top: 4px;
+      background: rgba(127, 29, 29, 0.88);
+      border: 1px solid rgba(251, 146, 60, 0.72);
+      border-radius: 99px;
+      padding: 3px 10px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: #fef3c7;
+      white-space: nowrap;
+      max-width: min(280px, 68vw);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    #quest-hud.show { display: inline-block; }
+
+    .upg-list { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
+    .upg-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 13px; padding: 10px 12px;
+    }
+    .upg-info { min-width: 0; flex: 1; }
+    .upg-title { font-size: 0.84rem; font-weight: 900; color: #f8fafc; }
+    .upg-desc { font-size: 0.68rem; color: #94a3b8; margin-top: 2px; }
+    .upg-pips { display: flex; gap: 4px; margin-top: 5px; }
+    .upg-pip { width: 16px; height: 5px; border-radius: 99px; background: rgba(148, 163, 184, 0.25); }
+    .upg-pip.on { background: linear-gradient(90deg, #facc15, #f97316); }
+    .upg-buy-btn {
+      background: linear-gradient(135deg, #facc15, #f97316); color: #0f172a;
+      border: none; border-radius: 10px; padding: 8px 11px; font-family: inherit;
+      font-size: 0.72rem; font-weight: 900; cursor: pointer; white-space: nowrap;
+    }
+    .upg-buy-btn:disabled { background: rgba(148, 163, 184, 0.2); color: #94a3b8; cursor: not-allowed; }
+    .wallet-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(250, 204, 21, 0.12); border: 1px solid rgba(250, 204, 21, 0.38);
+      border-radius: 12px; padding: 8px 12px; font-size: 0.82rem; font-weight: 800; color: #fef08a;
+    }
     #speedometer {
       position: absolute; bottom: max(136px, calc(env(safe-area-inset-bottom) + 132px)); left: 18px; transform: none;
       background: rgba(12, 18, 32, 0.90); border: 1.5px solid rgba(56, 189, 248, 0.65); border-radius: 12px;
@@ -714,6 +837,12 @@
       .kb-hint { display: none; }
       .hero-grid { grid-template-columns: 1fr; }
       .lobby-card { padding: 12px; }
+    }
+    @media (max-width: 420px) {
+      #action-pad { transform: scale(0.90); transform-origin: bottom right; }
+      #joystick-zone { transform: scale(0.90); transform-origin: bottom left; }
+      #combo-hud { top: 102px; right: 8px; padding: 4px 8px; }
+      #dialogue-box { top: 108px; }
     }
 
     /* ==================== MODAL ==================== */
@@ -760,6 +889,7 @@
       <symbol id="ico-car" viewBox="0 0 24 24"><path d="M5 13l2-5h10l2 5"/><rect x="3" y="13" width="18" height="6" rx="2"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/><path d="M6 15.5h2M16 15.5h2"/></symbol>
       <symbol id="ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+      <symbol id="ico-talk" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></symbol>
     </defs>
   </svg>
 
@@ -777,13 +907,13 @@
             <span class="profile-best" id="profile-best-display">رکورد: 0</span>
           </div>
         </button>
-        <div class="ver-badge">v2.0 · 3D</div>
+        <div class="ver-badge">v3.2 · 3D</div>
       </div>
 
       <div class="gta-hero-logo">
         <span class="gta-kicker">OPEN WORLD · 3D ACTION</span>
-        <h1 class="gta-title">اهواز · جیرفت</h1>
-        <p class="gta-sub">نبرد خیابان‌های جنوب</p>
+        <h1 class="gta-title">شهر رفقای بامرام</h1>
+        <p class="gta-sub">اهواز · جیرفت · شیراز — نبرد و کل‌کل خیابان‌ها</p>
       </div>
     </div>
 
@@ -805,6 +935,10 @@
         <button type="button" class="gta-nav-btn" id="btn-open-loadout">
           <svg class="svg-ico"><use href="#ico-fist"/></svg>
           <span>قهرمان و شهر</span>
+        </button>
+        <button type="button" class="gta-nav-btn" id="btn-open-upgrades">
+          <svg class="svg-ico"><use href="#ico-flame"/></svg>
+          <span>ارتقا</span>
         </button>
         <button type="button" class="gta-nav-btn" id="btn-open-settings">
           <svg class="svg-ico"><use href="#ico-bolt"/></svg>
@@ -911,6 +1045,22 @@
     </div>
   </div>
 
+  <!-- Drawer: Upgrades & Wallet -->
+  <div id="sheet-upgrades" class="drawer-backdrop hidden">
+    <div class="drawer-sheet">
+      <div class="drawer-handle"></div>
+      <div class="drawer-head">
+        <h3>ارتقای قدرت و تجهیزات</h3>
+        <button type="button" class="drawer-close" data-close-drawer="sheet-upgrades">✕</button>
+      </div>
+      <div class="wallet-bar">
+        <span>💰 موجودی جیب شاهرخ و یاسین</span>
+        <strong id="upg-wallet-val">0 تومان</strong>
+      </div>
+      <div class="upg-list" id="upg-list"></div>
+    </div>
+  </div>
+
   <!-- Drawer: Settings & Player Entry Profile -->
   <div id="sheet-settings" class="drawer-backdrop hidden">
     <div class="drawer-sheet">
@@ -952,10 +1102,30 @@
 
       <div class="setting-row">
         <div class="setting-label">
+          <strong>موزیک پس‌زمینه (BGM)</strong>
+          <small>بیت ریتمیک داخل شهر (قابل قطع جداگانه)</small>
+        </div>
+        <button type="button" class="small-toggle" id="btn-bgm-lobby">
+          <span>موزیک: روشن</span>
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
           <strong>حساسیت چرخش دوربین</strong>
           <small>سرعت درگ روی صفحه</small>
         </div>
         <input type="range" id="input-cam-sens" min="40" max="160" value="100" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <strong>نمایش آمار فنی (FPS / DC)</strong>
+          <small>نمایش نرخ فریم و Draw Call در صفحه بازی</small>
+        </div>
+        <button type="button" class="small-toggle" id="btn-toggle-stats">
+          <span>آمار فنی: مخفی</span>
+        </button>
       </div>
 
       <div class="setting-row">
@@ -978,10 +1148,11 @@
       </div>
       <div class="guide-grid">
         <div class="guide-item"><strong>حرکت و فرمان</strong>جوی‌استیک سمت چپ (موبایل) یا کلیدهای WASD</div>
-        <div class="guide-item"><strong>سوار / پیاده ماشین</strong>دکمه آبی «سوار» کنار ماشین یا کلید F</div>
+        <div class="guide-item"><strong>سوار / پیاده و بوق</strong>دکمه «سوار» یا کلید F (کلید H برای بوق)</div>
         <div class="guide-item"><strong>مشت کومبو / ترمز</strong>دکمه نارنجی «مشت» یا Space</div>
         <div class="guide-item"><strong>شلاق، قفس و زندان</strong>دکمه‌های اختصاصی یا کلیدهای 1، 2 و 3</div>
         <div class="guide-item"><strong>داش و ضربه اتحاد</strong>دکمه‌های «داش» و «اتحاد» یا Shift و 4</div>
+        <div class="guide-item"><strong>صحبت با کاراکترها</strong>دکمه سبز «صحبت»، لمس کاراکتر یا کلید T</div>
         <div class="guide-item"><strong>چرخش دوربین</strong>انگشت را روی فضای خالی صفحه بکشید</div>
       </div>
     </div>
@@ -1016,12 +1187,14 @@
 
       <div class="hud-center">
         <div class="mission-pill" id="hud-mission">نبرد آزاد — حریفان: ۲</div>
+        <div id="quest-hud"></div>
         <div class="score-sub">
           <span class="score-item"><svg class="svg-ico svg-ico-sm" style="color:#facc15"><use href="#ico-trophy"/></svg><strong id="hud-score">0</strong></span>
+          <span class="score-item" style="color:#4ade80;">💰<strong id="hud-coins">0</strong></span>
           <span class="score-item"><svg class="svg-ico svg-ico-sm" style="color:#c084fc"><use href="#ico-prison"/></svg><strong id="hud-captured">0</strong></span>
           <span class="score-item"><svg class="svg-ico svg-ico-sm" style="color:#38bdf8"><use href="#ico-clock"/></svg><strong id="hud-time">00:00</strong></span>
-          <span class="score-item" style="color:#4ade80;"><strong id="hud-fps">60</strong>FPS</span>
-          <span class="score-item" style="color:#fbbf24;"><strong id="hud-dc">0</strong>DC</span>
+          <span class="score-item stat-debug hidden" id="hud-fps-wrap" style="color:#4ade80;"><strong id="hud-fps">60</strong>FPS</span>
+          <span class="score-item stat-debug hidden" id="hud-dc-wrap" style="color:#fbbf24;"><strong id="hud-dc">0</strong>DC</span>
         </div>
       </div>
 
@@ -1033,6 +1206,11 @@
         </div>
         <div id="minimap-wrap"><canvas id="minimap" width="84" height="84"></canvas></div>
       </div>
+    </div>
+
+    <div id="combo-hud">
+      <span class="c-num" id="combo-num">x2</span>
+      <span class="c-lbl">COMBO</span>
     </div>
 
     <div id="dialogue-box">
@@ -1055,10 +1233,24 @@
       <button type="button" class="act-btn" id="btn-dash"><svg class="svg-ico"><use href="#ico-dash"/></svg><span class="lbl">داش</span><div class="cd-mask"></div></button>
       <button type="button" class="act-btn" id="btn-combo"><svg class="svg-ico"><use href="#ico-ally"/></svg><span class="lbl">اتحاد</span><div class="cd-mask"></div></button>
       <button type="button" class="act-btn dimmed" id="btn-car"><svg class="svg-ico"><use href="#ico-car"/></svg><span class="lbl" id="btn-car-lbl">سوار</span></button>
+      <button type="button" class="act-btn dimmed" id="btn-talk"><svg class="svg-ico"><use href="#ico-talk"/></svg><span class="lbl" id="btn-talk-lbl">صحبت</span></button>
     </div>
     <div id="speedometer"><span id="speed-val">0</span> km/h</div>
 
-    <div class="kb-hint">WASD حرکت/رانندگی | F سوار/پیاده ماشین | Space مشت/ترمز | 1 شلاق | 2 قفس | 3 زندان | Shift داش | 4 اتحاد</div>
+    <div id="talk-panel" class="hidden">
+      <div class="talk-head">
+        <div class="talk-avatar" id="talk-avatar">؟</div>
+        <div class="talk-meta">
+          <div class="talk-name" id="talk-name">کاراکتر</div>
+          <span class="talk-badge hidden" id="talk-badge"></span>
+        </div>
+        <button type="button" class="talk-close" id="btn-talk-close">✕</button>
+      </div>
+      <div class="talk-msg" id="talk-msg"></div>
+      <div class="talk-choices" id="talk-choices"></div>
+    </div>
+
+    <div class="kb-hint">WASD حرکت | T صحبت | F ماشین | H بوق | Space مشت/ترمز | 1 شلاق | 2 قفس | 3 زندان | Shift داش | 4 اتحاد</div>
   </div>
 
   <!-- ==================== MODAL ==================== -->
@@ -1085,7 +1277,13 @@
 
     // ==================== AUDIO ENGINE ====================
     class SoundFX {
-      constructor() { this.ctx = null; this.muted = false; }
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmEnabled = localStorage.getItem('lobis_gta_bgm_v1') !== '0';
+        this._bgmTimer = null;
+        this._bgmStep = 0;
+      }
       init() {
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
@@ -1095,13 +1293,79 @@
       }
       playPunch(heavy = false) {
         if (this.muted || !this.ctx) return;
-        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        const t = this.ctx.currentTime;
+        // Layer 1: Deep sub-bass body thump
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'triangle';
-        o.frequency.setValueAtTime(heavy ? 155 : 215, t);
-        o.frequency.exponentialRampToValueAtTime(36, t + (heavy ? 0.19 : 0.11));
-        g.gain.setValueAtTime(heavy ? 0.35 : 0.24, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.21 : 0.12));
-        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.22);
+        o.frequency.setValueAtTime(heavy ? 165 : 225, t);
+        o.frequency.exponentialRampToValueAtTime(34, t + (heavy ? 0.21 : 0.12));
+        g.gain.setValueAtTime(heavy ? 0.38 : 0.26, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.22 : 0.13));
+        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.23);
+        // Layer 2: Crisp filtered noise impact snap
+        const sz = Math.floor(this.ctx.sampleRate * (heavy ? 0.09 : 0.055));
+        const nb = this.ctx.createBuffer(1, sz, this.ctx.sampleRate), nd = nb.getChannelData(0);
+        for (let i = 0; i < sz; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / sz);
+        const ns = this.ctx.createBufferSource(); ns.buffer = nb;
+        const nf = this.ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = heavy ? 950 : 1450; nf.Q.value = 1.2;
+        const ng = this.ctx.createGain(); ng.gain.setValueAtTime(heavy ? 0.26 : 0.16, t); ng.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.09 : 0.055));
+        ns.connect(nf); nf.connect(ng); ng.connect(this.ctx.destination); ns.start(t);
+      }
+      playHorn() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        [370, 466.16].forEach((freq) => {
+          const o = this.ctx.createOscillator(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(freq, t);
+          f.type = 'lowpass'; f.frequency.value = 1350;
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.11, t + 0.025);
+          g.gain.setValueAtTime(0.11, t + 0.22);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.30);
+          o.connect(f); f.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.31);
+        });
+      }
+      playComboMilestone() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        [587.33, 739.99, 880].forEach((freq, idx) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(freq, t + idx * 0.05);
+          g.gain.setValueAtTime(0.11, t + idx * 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.05 + 0.18);
+          o.connect(g); g.connect(this.ctx.destination); o.start(t + idx * 0.05); o.stop(t + idx * 0.05 + 0.19);
+        });
+      }
+      startBGM() {
+        if (this._bgmTimer) return;
+        const bassPattern = [110, 0, 110, 130.81, 146.83, 0, 130.81, 98, 110, 0, 164.81, 146.83, 130.81, 110, 98, 0];
+        this._bgmTimer = setInterval(() => {
+          if (this.muted || !this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+          if (typeof state !== 'undefined' && state.screen !== 'playing') return;
+          const t = this.ctx.currentTime;
+          const step = this._bgmStep % bassPattern.length;
+          this._bgmStep++;
+          const note = bassPattern[step];
+          if (note > 0) {
+            const o = this.ctx.createOscillator(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(note, t);
+            f.type = 'lowpass'; f.frequency.setValueAtTime(340, t);
+            g.gain.setValueAtTime(0.038, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+            o.connect(f); f.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.20);
+          }
+          // Subtle off-beat percussion tick
+          if (step % 4 === 0 || step % 4 === 2) {
+            const ko = this.ctx.createOscillator(), kg = this.ctx.createGain();
+            ko.type = 'sine';
+            ko.frequency.setValueAtTime(step % 4 === 0 ? 115 : 520, t);
+            ko.frequency.exponentialRampToValueAtTime(step % 4 === 0 ? 40 : 280, t + 0.06);
+            kg.gain.setValueAtTime(step % 4 === 0 ? 0.055 : 0.015, t);
+            kg.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+            ko.connect(kg); kg.connect(this.ctx.destination); ko.start(t); ko.stop(t + 0.075);
+          }
+        }, 215);
+      }
+      stopBGM() {
+        if (this._bgmTimer) { clearInterval(this._bgmTimer); this._bgmTimer = null; }
       }
       playWhipWhoosh() {
         if (this.muted || !this.ctx) return;
@@ -1154,9 +1418,25 @@
       playDoorOpen() {
         if (this.muted || !this.ctx) return;
         const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
-        o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.14);
-        g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.16);
+        o.type = 'triangle'; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.13);
+        g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.15);
+      }
+      playDoorClose() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        // Solid heavy car-door THUD!
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(125, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.14);
+        g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.17);
+        const sz = Math.floor(this.ctx.sampleRate * 0.06);
+        const nb = this.ctx.createBuffer(1, sz, this.ctx.sampleRate), nd = nb.getChannelData(0);
+        for (let i = 0; i < sz; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / sz);
+        const ns = this.ctx.createBufferSource(); ns.buffer = nb;
+        const nf = this.ctx.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 650;
+        const ng = this.ctx.createGain(); ng.gain.setValueAtTime(0.22, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+        ns.connect(nf); nf.connect(ng); ng.connect(this.ctx.destination); ns.start(t);
       }
       playIgnition() {
         if (this.muted || !this.ctx) return;
@@ -1169,6 +1449,26 @@
           o.connect(g); g.connect(this.ctx.destination); o.start(t + dt); o.stop(t + dt + 0.12);
         });
         setTimeout(() => this.playCarRev(), 240);
+      }
+      playTalkOpen() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        [440, 587.33].forEach((freq, idx) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(freq, t + idx * 0.06);
+          g.gain.setValueAtTime(0.08, t + idx * 0.06); g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.06 + 0.14);
+          o.connect(g); g.connect(this.ctx.destination); o.start(t + idx * 0.06); o.stop(t + idx * 0.06 + 0.15);
+        });
+      }
+      playTypeTick() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        [0, 0.055, 0.11].forEach((d, idx) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'square'; o.frequency.setValueAtTime(780 + idx * 90, t + d);
+          g.gain.setValueAtTime(0.03, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.035);
+          o.connect(g); g.connect(this.ctx.destination); o.start(t + d); o.stop(t + d + 0.04);
+        });
       }
       playVictory() {
         if (this.muted || !this.ctx) return;
@@ -1207,110 +1507,47 @@
     }
     const sfx = new SoundFX();
 
-    // ==================== DIALOGUES ====================
-    const DIALOGUES = {
-      shahrokh: {
-        name: 'شاهرخ (اهواز)', letter: 'ش', color: '#e85d3f',
-        start: ['اهواز و جیرفت تو کل شهر حاکمن! یاسین داداش محاصره‌شون کن!', 'پرچم اهواز بالاست! مهدی و محمدحسین، تو این شهر بزرگ هم جایی برای فرار ندارین!'],
-        punch: ['بگیر این مشت کارونی رو!', 'قدرت بدنسازی جنوب رو حس کن!', 'نلرز بابا هنوز گرم نکردم!'],
-        whip: ['بیا! صدای شلاق چرمی اهواز رو بشنو!', 'با این شلاق دیگه جرئت فرار نداری!'],
-        cage: ['قفس آهنین مستقیم افتاد رو سرت!', 'برو تو قفس تا یکم آروم بگیری!'],
-        prison: ['حکم صادر شد! قفل زندان بزرگ جنوب بسته شد!', 'مستقیم به سلول انفرادی!'],
-        combo: ['یاسین! الان وقت ضربه اتحاد اهواز و جیرفته!']
-      },
-      yasin: {
-        name: 'یاسین (جیرفت)', letter: 'ی', color: '#1fb87e',
-        start: ['جیرفت و اهواز یک تنه حریف کل شهرن! شاهرخ داداش نگهشون میدارم تو بزن!', 'بازوهای جیرفت آماده‌ست! اینا از همین الان دارن می‌لرزن!'],
-        punch: ['اینم مشت سنگین جیرفتی!', 'سیکس‌پک واقعی یعنی این!', 'شاهرخ داداش نگهش داشتم، بیا کارشو بساز!'],
-        whip: ['شلاق برق‌آسای جیرفت! بگیرش!', 'فرار نکن، نوک شلاق بهت می‌رسه!'],
-        cage: ['قفس جیرفتی قفل شد! شاهرخ بیا تحویلش بگیر!', 'رفتی تو قفس! حالا هرچی می‌خوای بلرز!'],
-        prison: ['زندانی شدی تموم! قفل و زنجیرت محکمه!', 'زندان امنیتی جیرفت، جای ترسوها همینه!'],
-        combo: ['شاهرخ داداش! دوتایی بزنیم خیابون بلرزه!']
-      },
-      mahdi: {
-        name: 'مهدی فمبوی', letter: 'م', color: '#b45ce8',
-        scared: ['وای ننه! اینا چقدر هیکلی‌ان! زانوهام داره می‌لرزه!', 'توروخدا نزن، من فقط اومده بودم فالوده شیرازی بخورم!', 'محمدحسین کجایی؟ اینا سیکس‌پکشون مثل آهنه!', 'آقا من تپلم نمیتونم سریع بدوم!'],
-        whipped: ['آی! آخ! صدای شلاقش دلمو ریخت!', 'وای سوختم! دیگه با اهواز و جیرفت درنمیفتم!'],
-        caged: ['قفس نه! من تپلم اینجا جا نمیشم، کمک!', 'در این قفس رو باز کنین قول میدم برگردم شیراز!'],
-        imprisoned: ['زندانی شدم! محمدحسین منو تنها نذار!', 'غلط کردم آقا شاهرخ، آقا یاسین، آزادم کنین!']
-      },
-      mohammadhossein: {
-        name: 'محمدحسین (بابل)', letter: 'ح', color: '#3aa0f5',
-        scared: ['یا ابوالفضل! چقدر عضله دارن! دارم مثل بید می‌لرزم!', 'موهای زردم خراب شد نامردا! ولم کنین برم بابل!', 'مهدی صبر کن منم باهات فرار کنم!'],
-        whipped: ['آخ! شلاق خورد به موهای زردم!', 'وای نزن! من ترسوام طاقت ندارم!'],
-        caged: ['توی قفس گیر افتادم! میله‌هاش باز نمیشه!', 'توروخدا قفس رو بردارین، قول میدم پسر خوبی باشم!'],
-        imprisoned: ['زندان نه! من تحمل قفل و زنجیر ندارم!', 'تسلیم! اهواز و جیرفت قهرمانن، فقط آزادم کنین!']
-      },
-      ramin: { name: 'رامین', letter: 'ر', color: '#f97316', pride: ['دارم با سرعت ۱۶۰ تا میرم اصلاً مهم نیستتت! اونا منو مسخره کردننن!', 'پراید من بوگاتیه! کنار برین!'] },
-      viana: { name: 'ویانا', letter: 'و', color: '#ec4899', idle: ['رامین انقدر دنبالم نیا! با پرایدت برو کنار!', 'خسته شدم از دست این پسره، همش گاز میده!'] },
-      babak: { name: 'بابک (پشت دیوار)', letter: 'ب', color: '#eab308', peek: ['رامین پسرم نقطه اتصال می‌زنی؟', 'رامین! اینترنت من تموم شد بیا!'] },
-      javad: { name: 'جواد (پشت دیوار)', letter: 'ج', color: '#22d3ee', peek: ['محمدحسین پسر گلم نگران نباش الان پول می‌زنم حسابش دیگه کتکت نزنه!', 'پسرم زنگ بزن هرچی لازم داری بفرستم!'] },
-      khodakhast: { name: 'خداخواست (پشت دیوار)', letter: 'خ', color: '#a3e635', peek: ['خداخواست من اونجا نبودم!', 'قسم می‌خورم اصلاً رد نشدم از اونجا!'] },
-      sanaz: { name: 'ساناز', letter: 'س', color: '#f472b6', idle: ['ولی فندک دادنش...', 'سیگارم تموم شد فندک داری؟'], fall: ['آخ! خوردم زمین!'] },
-      delara: { name: 'دلارا بوشهری', letter: 'د', color: '#2dd4bf', idle: ['دلارا بوشهری روی دوچرخه', 'بوشهر بادش خنک‌تره از این خیابون!'] },
-      zara: { name: 'زارا کرجی', letter: 'ز', color: '#a78bfa', idle: ['آخ آخ کاش بودی... دارم پرتره می‌کشم...', 'دلم تنگ شده... هیق هیق...'] },
-      mahdi_elev: {
-        name: 'مهدی آسانسور', letter: 'م', color: '#f59e0b',
-        idle: ['حاجی خوبه ایران خر تو خره وگرنه بابت دیویست نفری از اسانسورای ما مردن ده بار اعدام میشدیم'],
-        broke: ['داری دو تومن دستی بدی بدجوری جیبم خالیه']
-      },
-      yashar: {
-        name: 'یاشار', letter: 'ی', color: '#14b8a6',
-        idle: ['بذار دراز بکشم سر پیکنیک، اصلاً حوصله ندارم...', 'پیک‌نیک روشن شد، کسی مزاحمم نشه!']
-      },
-      mohammadehsan: {
-        name: 'محمداحسان', letter: 'م', color: '#78716c',
-        idle: ['این ماشینو دارم ردیف می‌کنم!', 'آچار فرانسه کجاست؟ الان این موتورو می‌ترکونم!']
-      },
-      dina: {
-        name: 'دینا', letter: 'د', color: '#fb7185',
-        idle: ['یکی از شرکتای بابام واسه تو', 'یونجه تازه نداری؟ خیلی گشنمه!'],
-        thanks: ['مرسی! کجا بریم یه شرکت از بابامو بزنم به حسابت']
-      },
-      farhad: {
-        name: 'فرهاد قدکوتاه', letter: 'ف', color: '#06b6d4',
-        idle: ['قد من کوتاهه ولی اراده‌م بلنده! نگو کوچولو!', 'لا لا لا! خواننده و بلاگر مردمی اومد!', 'بیاین لایو بچه‌ها! سابسکرایب یادتون نره!']
-      },
-      shima: {
-        name: 'شیما میمون', letter: 'ش', color: '#a16207',
-        idle: ['او او آ آ! موز داری بدی؟', 'من دارم رو این خیابون ورزش می‌کنم، نگاه نکن!', 'هو هو! بیاین بپریم بالا!']
-      },
-      mobina: {
-        name: 'مبینا کفتار', letter: 'م', color: '#a8a29e',
-        idle: ['هاهاها! هی‌هی‌هی! چی می‌گی تو؟!', 'دندونامو ببین، نزدیک نشو هی‌هی!', 'امشب جشن خنده‌ست! هاهاهاها!']
-      },
-      seyed: {
-        name: 'سید', letter: 'س', color: '#ef4444',
-        idle: ['بابا حمزه کجایی؟! باباااا!', 'کسی بابام حمزه رو ندیده؟!'],
-        scream: ['آااای جیغغغغ! بابا حمزه کمککک!', 'واااای منو نگیرین! باباااا!']
-      },
-      hamza: {
-        name: 'حمزه نیگر', letter: 'ح', color: '#475569',
-        idle: ['شیشش! آروم باش! به سید نگین اینجام!', 'یه لحظه قایم شدم نفس بکشم، لو ندی ها!']
-      }
-    };
+    // ==================== DIALOGUES (SINGLE SOURCE + ROTATION ENGINE) ====================
+    const DIALOGUES = (typeof window.LOBIS_BUILD_DIALOGUES === 'function') ? window.LOBIS_BUILD_DIALOGUES() : {};
+    const INTERACTIVE_CHATS = window.LOBIS_INTERACTIVE_CHATS || {};
 
-    // Load user-edited custom dialogues saved from /dialogs panel (same-origin localStorage!)
-    (function loadCustomDialogs() {
-      try {
-        const raw = localStorage.getItem('lobis_custom_dialogs_v1');
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        Object.keys(parsed).forEach((k) => {
-          if (!DIALOGUES[k] || typeof parsed[k] !== 'object') return;
-          Object.keys(parsed[k]).forEach((field) => {
-            const val = parsed[k][field];
-            if (Array.isArray(val) && val.length > 0) DIALOGUES[k][field] = val.filter(Boolean);
-            else if (typeof val === 'string' && val.trim()) DIALOGUES[k][field] = val.trim();
-          });
-        });
-      } catch (e) {}
-    })();
+    const _dlgCycleState = {};
+    const _npcBubbleLock = {};
+
     function getDlgLine(key, field, fallback = '', randomPick = false) {
       const entry = DIALOGUES[key];
       const v = entry && entry[field];
       if (Array.isArray(v) && v.length) {
-        return randomPick ? v[Math.floor(Math.random() * v.length)] : v[0];
+        if (!randomPick) return v[0];
+        const stKey = `${key}:${field}`;
+        const prev = _dlgCycleState[stKey];
+        if (v.length === 1) return v[0];
+        let idx = Math.floor(Math.random() * v.length);
+        if (idx === prev) idx = (idx + 1) % v.length;
+        _dlgCycleState[stKey] = idx;
+        return v[idx];
+      }
+      if (typeof v === 'string' && v) return v;
+      return fallback;
+    }
+
+    function lockNpcBubble(key, text, durationSec = 4.6) {
+      if (!key || !text) return;
+      _npcBubbleLock[key] = { text, until: clock.elapsedTime + durationSec };
+    }
+
+    function getRotatingDlgLine(key, field, fallback = '', intervalSec = 5.5, nowSec = 0) {
+      const lock = _npcBubbleLock[key];
+      if (lock && nowSec < lock.until) return lock.text;
+      const entry = DIALOGUES[key];
+      const v = entry && entry[field];
+      if (Array.isArray(v) && v.length) {
+        if (v.length === 1) return v[0];
+        // Deterministic per-character phase offset so all NPCs don't switch in unison
+        let seed = 0;
+        for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) % 997;
+        const idx = Math.floor((nowSec + (seed % 11) * 0.7) / intervalSec) % v.length;
+        return v[idx];
       }
       if (typeof v === 'string' && v) return v;
       return fallback;
@@ -1326,6 +1563,20 @@
       selectedMap: 'ahvaz',
       selectedMode: 'brawl',
       highQuality: true,
+      showDebugStats: localStorage.getItem('lobis_gta_show_stats_v1') === '1',
+      activeTalk: null,
+      nearestTalkNpc: null,
+      comboCount: 0,
+      comboTimer: 0,
+      coins: Number(localStorage.getItem('lobis_gta_coins_v1') || 0),
+      upgrades: (() => {
+        try {
+          const u = JSON.parse(localStorage.getItem('lobis_gta_upgrades_v1') || '{}') || {};
+          return { power: u.power || 0, speed: u.speed || 0, car: u.car || 0, energy: u.energy || 0 };
+        } catch { return { power: 0, speed: 0, car: 0, energy: 0 }; }
+      })(),
+      activeQuest: null,
+      completedQuests: {},
       cameraMode: 0,
       cameraYaw: 0,
       camManualCooldown: 0,
@@ -1345,6 +1596,156 @@
       fpsAccum: 0
     };
 
+    // ==================== PROGRESSION (COINS, UPGRADES) & VILLAIN SIDE QUESTS ====================
+    const LS_COINS = 'lobis_gta_coins_v1';
+    const LS_UPG = 'lobis_gta_upgrades_v1';
+    const UPG_DEFS = [
+      { key: 'power',  title: 'قدرت مشت و شلاق',   desc: '+۱۴٪ دمیج مشت و شلاق در هر سطح', baseCost: 120 },
+      { key: 'speed',  title: 'سرعت دویدن و داش',  desc: '+۷٪ سرعت حرکت و کاهش کول‌داون داش', baseCost: 120 },
+      { key: 'car',    title: 'تیونینگ موتور ماشین', desc: '+۱۰٪ حداکثر سرعت ماشین‌های شهر', baseCost: 150 },
+      { key: 'energy', title: 'شارژ انرژی و قفس',  desc: '+۱۸٪ شارژ انرژی و کول‌داون کمتر قفس/زندان', baseCost: 140 }
+    ];
+
+    function addCoins(amount) {
+      if (!amount || amount <= 0) return;
+      state.coins += Math.round(amount);
+      try { localStorage.setItem(LS_COINS, String(state.coins)); } catch {}
+      const hc = document.getElementById('hud-coins');
+      if (hc) hc.textContent = state.coins;
+    }
+
+    function getPowerMult()  { return 1 + (state.upgrades.power || 0) * 0.14; }
+    function getSpeedMult()  { return 1 + (state.upgrades.speed || 0) * 0.07; }
+    function getDashCdMult() { return Math.max(0.55, 1 - (state.upgrades.speed || 0) * 0.09); }
+    function getCarMult()    { return 1 + (state.upgrades.car || 0) * 0.10; }
+    function getEnergyMult() { return 1 + (state.upgrades.energy || 0) * 0.18; }
+    function getSpecCdMult() { return Math.max(0.60, 1 - (state.upgrades.energy || 0) * 0.08); }
+
+    function renderUpgradesDrawer() {
+      const wEl = document.getElementById('upg-wallet-val');
+      if (wEl) wEl.textContent = `${state.coins.toLocaleString('en-US')} تومان`;
+      const list = document.getElementById('upg-list');
+      if (!list) return;
+      list.innerHTML = '';
+      UPG_DEFS.forEach((u) => {
+        const lvl = state.upgrades[u.key] || 0;
+        const maxLvl = 5;
+        const cost = u.baseCost * (lvl + 1);
+        const card = document.createElement('div');
+        card.className = 'upg-card';
+        const pips = Array.from({ length: maxLvl }, (_, i) => `<span class="upg-pip ${i < lvl ? 'on' : ''}"></span>`).join('');
+        card.innerHTML = `
+          <div class="upg-info">
+            <div class="upg-title">${u.title} <span style="color:#facc15;font-size:0.72rem;">(${lvl}/${maxLvl})</span></div>
+            <div class="upg-desc">${u.desc}</div>
+            <div class="upg-pips">${pips}</div>
+          </div>`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'upg-buy-btn';
+        if (lvl >= maxLvl) {
+          btn.textContent = 'حداکثر ✓';
+          btn.disabled = true;
+        } else {
+          btn.textContent = `ارتقا (${cost})`;
+          btn.disabled = state.coins < cost;
+          btn.addEventListener('click', () => {
+            if (state.coins < cost || (state.upgrades[u.key] || 0) >= maxLvl) return;
+            state.coins -= cost;
+            state.upgrades[u.key] = lvl + 1;
+            try {
+              localStorage.setItem(LS_COINS, String(state.coins));
+              localStorage.setItem(LS_UPG, JSON.stringify(state.upgrades));
+            } catch {}
+            sfx.playVictory();
+            renderUpgradesDrawer();
+            refreshMenuProfileAndSummary();
+          });
+        }
+        card.appendChild(btn);
+        list.appendChild(card);
+      });
+    }
+
+    function updateQuestHud() {
+      const qEl = document.getElementById('quest-hud');
+      if (!qEl) return;
+      const q = state.activeQuest;
+      if (!q) { qEl.classList.remove('show'); qEl.textContent = ''; return; }
+      qEl.textContent = q.label;
+      qEl.classList.add('show');
+    }
+
+    function startVillainQuest(qId) {
+      if (state.completedQuests[qId]) {
+        if (player) showPopText(player.pos, 'این مأموریت رو قبلاً ترکوندی! 😈', '#facc15');
+        return;
+      }
+      if (qId === 'hamza_seyed') {
+        state.activeQuest = {
+          id: 'hamza_seyed',
+          stage: 'chase_seyed',
+          label: '😈 با حمزه دنبال سید بدو و شلاقش بزن!'
+        };
+        lockNpcBubble('hamza', 'بزن بریم سراغ سید! الان تا ما رو ببینه فرار می‌کنه!', 5.0);
+        lockNpcBubble('seyed', 'بابا حمزه تو هم با اینا همدست شدی؟! کمککک!', 5.0);
+      } else if (qId === 'farhad_live') {
+        state.activeQuest = {
+          id: 'farhad_live',
+          stage: 'whip_farhad',
+          label: '😈 فرهاد در حال فراره! بگیرش و شلاق بزن!'
+        };
+        lockNpcBubble('farhad', 'بچه‌ها لایو قطع نشه کمککک! دارن میزنن!', 5.0);
+      } else if (qId === 'alireza_expose') {
+        state.activeQuest = {
+          id: 'alireza_expose',
+          stage: 'whip_alireza',
+          label: '😈 علیرضا هیدن فرار کرد! شلاق بزن عکسش بیفته!'
+        };
+        lockNpcBubble('alireza_hidden', 'یا علی گوشیتو بیار پایین! لو رفتممم!', 5.0);
+      } else if (qId === 'shima_mobina') {
+        state.activeQuest = {
+          id: 'shima_mobina',
+          stage: 'whip_both',
+          hitShima: false,
+          hitMobina: false,
+          label: '😈 شیما و مبینا دارن فرار می‌کنن! هر دو رو شلاق بزن (۰/۲)'
+        };
+        lockNpcBubble('shima', 'او او آ آ! فرار کن مبینا اومدن!', 5.0);
+        lockNpcBubble('mobina', 'هی‌هی‌هی! وای شلاق دارن بدو!', 5.0);
+      }
+      updateQuestHud();
+    }
+
+    function completeVillainQuest(scoreBonus, coinBonus, msg, pos) {
+      const q = state.activeQuest;
+      if (!q) return;
+      state.completedQuests[q.id] = true;
+      state.activeQuest = null;
+      state.score += scoreBonus;
+      addCoins(coinBonus);
+      updateQuestHud();
+      sfx.playVictory();
+      if (pos) {
+        spawnParticles(pos, 0xfacc15, 24, 11);
+        showPopText(pos, `${msg} +${coinBonus}💰`, '#facc15');
+      }
+      addScreenShake(0.45, 0.22);
+    }
+
+    function registerPlayerComboHit() {
+      state.comboCount = Math.min(99, state.comboCount + 1);
+      state.comboTimer = 3.6;
+      const cHud = document.getElementById('combo-hud');
+      const cNum = document.getElementById('combo-num');
+      if (cHud && cNum && state.comboCount >= 2) {
+        cNum.textContent = `x${state.comboCount}`;
+        cHud.classList.add('show');
+        if (state.comboCount % 5 === 0) sfx.playComboMilestone();
+      }
+      if (player) player.energy = Math.min(100, player.energy + Math.min(6, state.comboCount));
+    }
+
     function lerpAngle(a, b, t) {
       let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
       if (diff < -Math.PI) diff += Math.PI * 2;
@@ -1362,11 +1763,12 @@
       const dpr = window.devicePixelRatio || 1;
       const w = Math.max(1, window.innerWidth || 390);
       if (isTouchMobile) {
-        // Target crisp 720p horizontal resolution on portrait mobile!
-        const pr720 = Math.min(2.0, Math.max(1.0, 720 / w));
-        renderer.setPixelRatio(Math.min(dpr, pr720));
+        const targetW = state.highQuality ? 720 : 500;
+        const maxPr = state.highQuality ? 2.0 : 1.15;
+        const prTarget = Math.min(maxPr, Math.max(0.85, targetW / w));
+        renderer.setPixelRatio(Math.min(dpr, prTarget));
       } else {
-        renderer.setPixelRatio(Math.min(dpr, 1.5));
+        renderer.setPixelRatio(Math.min(dpr, state.highQuality ? 1.5 : 1.0));
       }
       renderer.setSize(window.innerWidth, window.innerHeight);
     }
@@ -1506,7 +1908,7 @@
       skinning: true
     });
     const sharedStaticMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const sharedGlossMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 65, specular: 0x555555 });
+    const sharedGlossMat = markSharedResource(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 65, specular: 0x555555 }));
 
     function makeTaperedLimbGeo(rTop, rMid, rBot, len, segs = 9) {
       // Smooth anatomical Lathe profile for human-like calves, thighs, biceps, forearms & torsos!
@@ -1820,7 +2222,7 @@
         const a = (i / 12) * Math.PI * 2;
         p.push({ geo: new THREE.CylinderGeometry(0.075, 0.075, 3.75, 6), color: i % 2 === 0 ? 0x38bdf8 : 0x334155, matrix: m4(Math.cos(a) * 1.72, 1.95, Math.sin(a) * 1.72) });
       }
-      return mergePartList(p, false);
+      return markSharedResource(mergePartList(p, false));
     })();
 
     const sharedPrisonGeo = (() => {
@@ -1833,7 +2235,7 @@
       }
       p.push({ geo: new THREE.BoxGeometry(0.8, 0.72, 0.26), color: 0xfacc15, matrix: m4(0, 2.2, 2.18) });
       p.push({ geo: new THREE.TorusGeometry(0.26, 0.08, 6, 12, Math.PI), color: 0xfacc15, matrix: m4(0, 2.56, 2.18) });
-      return mergePartList(p, false);
+      return markSharedResource(mergePartList(p, false));
     })();
 
     // ==================== HUGE OPEN-WORLD CITY BUILDER (UNDER 12 DRAW CALLS!) ====================
@@ -1849,72 +2251,96 @@
       const toPx = (w) => ((w + WORLD_HALF) / (WORLD_HALF * 2)) * S;
       const pxLen = (len) => (len / (WORLD_HALF * 2)) * S;
 
-      // Realistic urban concrete sidewalk base (NOT flat pastel orange!)
-      g.fillStyle = '#c9c5bb';
+      // Realistic warm urban concrete sidewalk base
+      g.fillStyle = '#c8c3b8';
       g.fillRect(0, 0, S, S);
 
-      // Concrete sidewalk tile grid + realistic expansion joints + subtle curb shading
-      g.strokeStyle = 'rgba(0,0,0,0.09)';
+      // Concrete sidewalk tile grid + subtle mineral speckle
+      g.strokeStyle = 'rgba(0,0,0,0.085)';
       g.lineWidth = 2;
       for (let i = 0; i <= S; i += 24) {
         g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.stroke();
         g.beginPath(); g.moveTo(0, i); g.lineTo(S, i); g.stroke();
       }
-      g.fillStyle = 'rgba(65,60,52,0.045)';
-      for (let di = 0; di < 4800; di++) {
+      g.fillStyle = 'rgba(65,60,52,0.05)';
+      for (let di = 0; di < 5200; di++) {
         g.fillRect((di * 7919) % S, (di * 104729) % S, 2, 2);
       }
 
-      // Lush green urban parks & boulevard lawns with crisscross footpaths + grass tufts
-      [[-56, -56], [56, -56], [-56, 56], [56, 56]].forEach(([gx, gz]) => {
-        const s = pxLen(38);
+      // 4 Clean Inner Urban Parks (centered at ±52, ±52, size 34x34 -> strictly inside [35..69], clear of all roads & walls!)
+      [[-52, -52], [52, -52], [-52, 52], [52, 52]].forEach(([gx, gz]) => {
+        const s = pxLen(34);
         const cx = toPx(gx), cz = toPx(gz);
-        g.fillStyle = '#6b7280'; g.fillRect(cx - s / 2 - 4, cz - s / 2 - 4, s + 8, s + 8);
-        g.fillStyle = '#477a33'; g.fillRect(cx - s / 2, cz - s / 2, s, s);
-        // Subtle park stone walking cross-path
-        g.fillStyle = '#b9b4aa';
-        g.fillRect(cx - pxLen(1.8), cz - s / 2, pxLen(3.6), s);
-        g.fillRect(cx - s / 2, cz - pxLen(1.8), s, pxLen(3.6));
-      });
-      g.fillStyle = 'rgba(134, 239, 172, 0.16)';
-      [[-56, -56], [56, -56], [-56, 56], [56, 56]].forEach(([gx, gz]) => {
-        const s = pxLen(36);
-        for (let gi = 0; gi < 84; gi++) {
+        // Stone border curb
+        g.fillStyle = '#78716c';
+        g.fillRect(cx - s / 2 - 5, cz - s / 2 - 5, s + 10, s + 10);
+        // Natural muted olive-green park turf (not neon cartoon green!)
+        g.fillStyle = '#4e6e3a';
+        g.fillRect(cx - s / 2, cz - s / 2, s, s);
+        // Natural mottled turf texture
+        for (let gi = 0; gi < 96; gi++) {
           const ox = ((gi * 53) % 100) / 100 - 0.5;
           const oz = ((gi * 97) % 100) / 100 - 0.5;
-          g.fillRect(toPx(gx) + ox * s, toPx(gz) + oz * s, 5, 3);
+          g.fillStyle = gi % 3 === 0 ? 'rgba(104, 132, 72, 0.35)' : 'rgba(55, 82, 42, 0.32)';
+          g.fillRect(cx + ox * s * 0.92, cz + oz * s * 0.92, 6, 4);
         }
-      });
-      // Outer district park pads
-      g.fillStyle = 'rgba(71, 122, 51, 0.62)';
-      [[-134, -134], [134, -134], [-134, 134], [134, 134]].forEach(([gx, gz]) => {
-        const s = pxLen(62);
-        g.fillRect(toPx(gx) - s / 2, toPx(gz) - s / 2, s, s);
+        // Paved stone cross-path + central circular plaza
+        g.fillStyle = '#bdb7ac';
+        g.fillRect(cx - pxLen(1.6), cz - s / 2, pxLen(3.2), s);
+        g.fillRect(cx - s / 2, cz - pxLen(1.6), s, pxLen(3.2));
+        g.beginPath();
+        g.arc(cx, cz, pxLen(4.2), 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = '#928c80';
+        g.lineWidth = 3;
+        g.stroke();
       });
 
-      // Central Plaza removed: ONE clean straight boulevard runs uninterrupted from z=-220 to z=+220!
+      // Road definitions: [cx, cz, width, depth, isHorizontal]
+      const roads = [
+        // Main Cross Grand Boulevards (width 22, running cleanly to Outer Loop ±178)
+        [0,    0,   376, 22, true],
+        [0,    0,    22, 376, false],
+        // Inner Ring Boulevard (at ±90, width 22)
+        [0,  -90,   202, 22, true],
+        [0,   90,   202, 22, true],
+        [-90,  0,    22, 202, false],
+        [ 90,  0,    22, 202, false],
+        // Outer Loop Avenue (at ±178, width 20)
+        [0, -178,   376, 20, true],
+        [0,  178,   376, 20, true],
+        [-178, 0,    20, 376, false],
+        [ 178, 0,    20, 376, false],
+      ];
 
-      const drawRoad = (wx, wz, wWidth, wDepth, horiz) => {
-        const x = toPx(wx) - pxLen(wWidth) / 2;
-        const y = toPx(wz) - pxLen(wDepth) / 2;
-        const w = pxLen(wWidth);
-        const h = pxLen(wDepth);
-        // Raised concrete curb border
-        g.fillStyle = '#8e96a3';
-        g.fillRect(x - 10, y - 10, w + 20, h + 20);
-        // Deep realistic charcoal asphalt
+      // PASS 1: Raised concrete curbs under all roads
+      roads.forEach(([wx, wz, ww, wd]) => {
+        const x = toPx(wx) - pxLen(ww) / 2;
+        const y = toPx(wz) - pxLen(wd) / 2;
+        const w = pxLen(ww), h = pxLen(wd);
+        g.fillStyle = '#8b93a0';
+        g.fillRect(x - 9, y - 9, w + 18, h + 18);
+        g.fillStyle = '#646c78';
+        g.fillRect(x - 3, y - 3, w + 6, h + 6);
+      });
+
+      // PASS 2: Unified deep charcoal asphalt + mineral aggregate + subtle tire wear
+      roads.forEach(([wx, wz, ww, wd, horiz]) => {
+        const x = toPx(wx) - pxLen(ww) / 2;
+        const y = toPx(wz) - pxLen(wd) / 2;
+        const w = pxLen(ww), h = pxLen(wd);
         g.fillStyle = '#242933';
         g.fillRect(x, y, w, h);
-        // Realistic asphalt aggregate grain (subtle speckle kills flat plastic look!)
-        g.fillStyle = 'rgba(255,255,255,0.035)';
-        const dots = Math.min(260, Math.floor((w * h) / 480));
+        // Mineral grain speckle
+        g.fillStyle = 'rgba(255,255,255,0.04)';
+        const dots = Math.min(420, Math.floor((w * h) / 360));
         for (let di = 0; di < dots; di++) {
           const rx = x + ((di * 7919) % Math.max(1, Math.floor(w)));
           const ry = y + ((di * 104729) % Math.max(1, Math.floor(h)));
           g.fillRect(rx, ry, 2, 2);
         }
-        // Subtle tire lane wear bands
-        g.fillStyle = 'rgba(255,255,255,0.03)';
+        // Subtle tire wear bands
+        g.fillStyle = 'rgba(12,15,22,0.18)';
         if (horiz) {
           g.fillRect(x, y + h * 0.18, w, h * 0.22);
           g.fillRect(x, y + h * 0.60, w, h * 0.22);
@@ -1922,60 +2348,92 @@
           g.fillRect(x + w * 0.18, y, w * 0.22, h);
           g.fillRect(x + w * 0.60, y, w * 0.22, h);
         }
-        // Double yellow center line
-        g.strokeStyle = '#eab308';
-        g.lineWidth = 3;
+      });
+
+      // PASS 3: Crisp lane markings (double yellow centerline + dashed white lane dividers + solid edge lines)
+      roads.forEach(([wx, wz, ww, wd, horiz]) => {
+        const x = toPx(wx) - pxLen(ww) / 2;
+        const y = toPx(wz) - pxLen(wd) / 2;
+        const w = pxLen(ww), h = pxLen(wd);
+        // Solid white shoulder lines
+        g.strokeStyle = 'rgba(241,245,249,0.72)';
+        g.lineWidth = 2.5;
+        g.setLineDash([]);
         g.beginPath();
         if (horiz) {
-          g.moveTo(x, y + h / 2 - 4); g.lineTo(x + w, y + h / 2 - 4);
-          g.moveTo(x, y + h / 2 + 4); g.lineTo(x + w, y + h / 2 + 4);
+          g.moveTo(x, y + h * 0.06); g.lineTo(x + w, y + h * 0.06);
+          g.moveTo(x, y + h * 0.94); g.lineTo(x + w, y + h * 0.94);
         } else {
-          g.moveTo(x + w / 2 - 4, y); g.lineTo(x + w / 2 - 4, y + h);
-          g.moveTo(x + w / 2 + 4, y); g.lineTo(x + w / 2 + 4, y + h);
+          g.moveTo(x + w * 0.06, y); g.lineTo(x + w * 0.06, y + h);
+          g.moveTo(x + w * 0.94, y); g.lineTo(x + w * 0.94, y + h);
         }
         g.stroke();
-        // Crisp white dashed edge lines
+        // Dashed white mid-lane dividers
         g.strokeStyle = 'rgba(248,250,252,0.55)';
         g.lineWidth = 2;
-        g.setLineDash([22, 24]);
+        g.setLineDash([18, 22]);
         g.beginPath();
         if (horiz) {
-          g.moveTo(x, y + h * 0.08); g.lineTo(x + w, y + h * 0.08);
-          g.moveTo(x, y + h * 0.92); g.lineTo(x + w, y + h * 0.92);
+          g.moveTo(x, y + h * 0.28); g.lineTo(x + w, y + h * 0.28);
+          g.moveTo(x, y + h * 0.72); g.lineTo(x + w, y + h * 0.72);
         } else {
-          g.moveTo(x + w * 0.08, y); g.lineTo(x + w * 0.08, y + h);
-          g.moveTo(x + w * 0.92, y); g.lineTo(x + w * 0.92, y + h);
+          g.moveTo(x + w * 0.28, y); g.lineTo(x + w * 0.28, y + h);
+          g.moveTo(x + w * 0.72, y); g.lineTo(x + w * 0.72, y + h);
         }
         g.stroke();
         g.setLineDash([]);
-      };
+        // Double yellow center line
+        g.strokeStyle = '#facc15';
+        g.lineWidth = 2.8;
+        g.beginPath();
+        if (horiz) {
+          g.moveTo(x, y + h / 2 - 3.5); g.lineTo(x + w, y + h / 2 - 3.5);
+          g.moveTo(x, y + h / 2 + 3.5); g.lineTo(x + w, y + h / 2 + 3.5);
+        } else {
+          g.moveTo(x + w / 2 - 3.5, y); g.lineTo(x + w / 2 - 3.5, y + h);
+          g.moveTo(x + w / 2 + 3.5, y); g.lineTo(x + w / 2 + 3.5, y + h);
+        }
+        g.stroke();
+      });
 
-      // Main Cross Grand Boulevard running STRAIGHT through the city (East-West & North-South!)
-      drawRoad(0, 0, 380, 22, true);
-      drawRoad(0, 0, 22, 380, false);
+      // PASS 4: Clean asphalt intersection boxes + 4-way zebra crosswalks (ZERO double-yellow lines cutting across intersections!)
+      const intersections = [
+        [0, 0, 22, 22],
+        [0, -90, 22, 22], [0, 90, 22, 22], [-90, 0, 22, 22], [90, 0, 22, 22],
+        [-90, -90, 22, 22], [90, -90, 22, 22], [-90, 90, 22, 22], [90, 90, 22, 22],
+        [0, -178, 22, 20], [0, 178, 22, 20], [-178, 0, 20, 22], [178, 0, 20, 22],
+        [-178, -178, 20, 20], [178, -178, 20, 20], [-178, 178, 20, 20], [178, 178, 20, 20],
+      ];
+      intersections.forEach(([ix, iz, iw, id]) => {
+        const cx = toPx(ix), cz = toPx(iz);
+        const pw = pxLen(iw), pd = pxLen(id);
+        // Clean dark intersection box clears any overlapping lane lines
+        g.fillStyle = '#222730';
+        g.fillRect(cx - pw / 2 - 1, cz - pd / 2 - 1, pw + 2, pd + 2);
+        // Subtle intersection asphalt box outline
+        g.strokeStyle = 'rgba(255,255,255,0.06)';
+        g.lineWidth = 2;
+        g.strokeRect(cx - pw / 2 + 4, cz - pd / 2 + 4, pw - 8, pd - 8);
 
-      // Wide Inner Ring Boulevard (at ±90, width 22)
-      drawRoad(0, -90, 202, 22, true);
-      drawRoad(0,  90, 202, 22, true);
-      drawRoad(-90, 0, 22, 202, false);
-      drawRoad( 90, 0, 22, 202, false);
-
-      // Wide Outer Loop Avenue (at ±178, width 20)
-      drawRoad(0, -178, 376, 20, true);
-      drawRoad(0,  178, 376, 20, true);
-      drawRoad(-178, 0, 20, 376, false);
-      drawRoad( 178, 0, 20, 376, false);
-
-      // Pedestrian crosswalks cleanly spaced along the straight boulevard
-      g.fillStyle = 'rgba(248, 250, 252, 0.85)';
-      [115, 72, 34, -4, -46, -88, -130].forEach(p => {
-        for (let i = -3; i <= 3; i++) {
-          g.fillRect(toPx(i * 2.6) - 4, toPx(p) - 10, 8, 20);
+        // Zebra crosswalks on arms that actually exist at this intersection
+        g.fillStyle = 'rgba(248, 250, 252, 0.84)';
+        const hasN = iz > -178 && (ix === 0 || Math.abs(ix) === 178 || (Math.abs(ix) === 90 && iz > -90));
+        const hasS = iz <  178 && (ix === 0 || Math.abs(ix) === 178 || (Math.abs(ix) === 90 && iz <  90));
+        const hasW = ix > -178 && (iz === 0 || Math.abs(iz) === 178 || (Math.abs(iz) === 90 && ix > -90));
+        const hasE = ix <  178 && (iz === 0 || Math.abs(iz) === 178 || (Math.abs(iz) === 90 && ix <  90));
+        const stripeLen = pxLen(3.2);
+        const stripeW = pxLen(1.15);
+        for (let s = -3; s <= 3; s++) {
+          const off = pxLen(s * 2.5);
+          if (hasN) g.fillRect(cx + off - stripeW / 2, cz - pd / 2 - stripeLen - 3, stripeW, stripeLen);
+          if (hasS) g.fillRect(cx + off - stripeW / 2, cz + pd / 2 + 3,             stripeW, stripeLen);
+          if (hasW) g.fillRect(cx - pw / 2 - stripeLen - 3, cz + off - stripeW / 2, stripeLen, stripeW);
+          if (hasE) g.fillRect(cx + pw / 2 + 3,             cz + off - stripeW / 2, stripeLen, stripeW);
         }
       });
 
       const tex = new THREE.CanvasTexture(c);
-      tex.anisotropy = 4;
+      tex.anisotropy = 8;
       return tex;
     }
 
@@ -2041,7 +2499,42 @@
       return { group: grp, body, wheels };
     }
 
-    function clearGroup(grp) { while (grp.children.length > 0) grp.remove(grp.children[0]); }
+    function markSharedResource(res) {
+      if (res) {
+        if (!res.userData) res.userData = {};
+        res.userData.shared = true;
+      }
+      return res;
+    }
+
+    function disposeObject3D(root) {
+      if (!root) return;
+      root.traverse((obj) => {
+        if (obj.userData && obj.userData.shared) return;
+        if (obj.geometry && !(obj.geometry.userData && obj.geometry.userData.shared)) {
+          obj.geometry.dispose();
+        }
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (let i = 0; i < mats.length; i++) {
+            const m = mats[i];
+            if (!m || (m.userData && m.userData.shared)) continue;
+            if (m.map && !(m.map.userData && m.map.userData.shared) && m.map.isCanvasTexture) {
+              m.map.dispose();
+            }
+            m.dispose();
+          }
+        }
+      });
+    }
+
+    function clearGroup(grp) {
+      while (grp.children.length > 0) {
+        const ch = grp.children[0];
+        grp.remove(ch);
+        disposeObject3D(ch);
+      }
+    }
 
     function buildOpenWorldCity(mapKey) {
       clearGroup(worldGroup);
@@ -2053,21 +2546,45 @@
       state.activeCar = null;
 
       const themes = {
-        ahvaz:  { sky: 0x38bdf8, fog: 0xcbeafe, sun: 0xfffdf5, ground: '#d2aa7d', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm' },
-        jiroft: { sky: 0x38bdf8, fog: 0xd0eeff, sun: 0xfffef7, ground: '#dab67a', acc: '#1fb87e', bldg: [0xd9a76c, 0xc2874c, 0xb57b45], tree: 'palm' },
-        shiraz: { sky: 0x2563eb, fog: 0xc7e6ff, sun: 0xffffff, ground: '#d3c2aa', acc: '#b45ce8', bldg: [0xd6c2a8, 0xb88b68, 0xc9a88a], tree: 'cypress' }
+        ahvaz: {
+          sky: 0xf59e0b, fog: 0xfde6c4, fogNear: 145, fogFar: 465,
+          sun: 0xffcf87, sunInt: 1.32, sunPos: [-55, 38, 45],
+          hemiSky: 0xffdfc2, hemiGnd: 0x4c2d4b, hemiInt: 0.88,
+          rimCol: 0x818cf8, rimInt: 0.55, exposure: 1.12,
+          skyTop: '#1e3a5f', skyMid: '#c2410c', skyLow: '#f59e0b', skyHor: '#fde68a',
+          ground: '#d2aa7d', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm'
+        },
+        jiroft: {
+          sky: 0x22d3ee, fog: 0xeef8d8, fogNear: 165, fogFar: 500,
+          sun: 0xfff7cc, sunInt: 1.38, sunPos: [25, 85, 20],
+          hemiSky: 0xfef9c3, hemiGnd: 0x3f4a2e, hemiInt: 0.86,
+          rimCol: 0xfbbf24, rimInt: 0.45, exposure: 1.10,
+          skyTop: '#0284c7', skyMid: '#0ea5e9', skyLow: '#67e8f9', skyHor: '#fef9c3',
+          ground: '#dab67a', acc: '#1fb87e', bldg: [0xd9a76c, 0xc2874c, 0xb57b45], tree: 'palm'
+        },
+        shiraz: {
+          sky: 0x38bdf8, fog: 0xd8f1ff, fogNear: 175, fogFar: 525,
+          sun: 0xfffef5, sunInt: 1.18, sunPos: [45, 72, 35],
+          hemiSky: 0xe0f2fe, hemiGnd: 0x365314, hemiInt: 0.86,
+          rimCol: 0x38bdf8, rimInt: 0.42, exposure: 1.06,
+          skyTop: '#0369a1', skyMid: '#2563eb', skyLow: '#93c5fd', skyHor: '#e0f2fe',
+          ground: '#d3c2aa', acc: '#b45ce8', bldg: [0xd6c2a8, 0xb88b68, 0xc9a88a], tree: 'cypress'
+        }
       };
       const th = themes[mapKey] || themes.ahvaz;
       scene.background = new THREE.Color(th.sky);
-      scene.fog = new THREE.Fog(th.fog, 180, 540);
+      scene.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       sunLight.color.setHex(th.sun);
+      sunLight.intensity = th.sunInt;
+      sunLight.position.set(th.sunPos[0], th.sunPos[1], th.sunPos[2]);
+      hemiLight.color.setHex(th.hemiSky);
+      hemiLight.groundColor.setHex(th.hemiGnd);
+      hemiLight.intensity = th.hemiInt;
+      rimLight.color.setHex(th.rimCol);
+      rimLight.intensity = th.rimInt;
+      renderer.toneMappingExposure = th.exposure;
 
-      // Bright cheerful sunny blue sky dome with soft clouds
-      const skyTop = mapKey === 'shiraz' ? '#0369a1' : mapKey === 'jiroft' ? '#0284c7' : '#0284c7';
-      const skyMid = mapKey === 'shiraz' ? '#2563eb' : mapKey === 'jiroft' ? '#38bdf8' : '#38bdf8';
-      const skyLow = mapKey === 'shiraz' ? '#93c5fd' : mapKey === 'jiroft' ? '#7dd3fc' : '#7dd3fc';
-      const skyHor = mapKey === 'shiraz' ? '#e0f2fe' : mapKey === 'jiroft' ? '#e0f7ff' : '#e0f2fe';
-      scene.fog = new THREE.Fog(mapKey === 'shiraz' ? 0xc7e6ff : mapKey === 'jiroft' ? 0xd0eeff : 0xcbeafe, 180, 540);
+      const skyTop = th.skyTop, skyMid = th.skyMid, skyLow = th.skyLow, skyHor = th.skyHor;
       const skyCan = document.createElement('canvas'); skyCan.width = 256; skyCan.height = 256;
       const sg = skyCan.getContext('2d');
       const sgrad = sg.createLinearGradient(0, 0, 0, 256);
@@ -2075,7 +2592,7 @@
       sgrad.addColorStop(0.24, skyMid);
       sgrad.addColorStop(0.42, skyLow);
       sgrad.addColorStop(0.50, skyHor);
-      sgrad.addColorStop(1.00, '#4d7c0f');
+      sgrad.addColorStop(1.00, mapKey === 'shiraz' ? '#5e6b46' : mapKey === 'jiroft' ? '#7d7448' : '#8c724d');
       sg.fillStyle = sgrad; sg.fillRect(0, 0, 256, 256);
       // Soft bright white clouds floating across the upper sky
       sg.fillStyle = 'rgba(255,255,255,0.42)';
@@ -2088,23 +2605,31 @@
       );
       worldGroup.add(skyDome);
 
-      // 0. OUTER LUSH GREEN GRASS SKIRT (980x980 rich multi-tone grass texture -> ZERO flat green or white void!)
+      // 0. NATURAL EARTHY OUTER TERRAIN SKIRT (city-matched desert/scrub/meadow tones — ZERO cartoon green!)
+      const terrainPalettes = {
+        ahvaz:  { base: '#9b8159', tones: ['#876e49', '#ad9369', '#735e3f', '#6b7044', '#947a52'], rock: [0x8c6d4d, 0x7a5c40, 0x9e7d5a], bushA: 0x4b5d34, bushB: 0x677a47, tuft: 0x7c864b },
+        jiroft: { base: '#8d8353', tones: ['#7a7144', '#a09562', '#68623b', '#5e6d3a', '#867c4d'], rock: [0x7d724e, 0x6b6142, 0x8f825b], bushA: 0x3f5e31, bushB: 0x5c7c42, tuft: 0x6f8245 },
+        shiraz: { base: '#6e7b4c', tones: ['#5c693e', '#808b5a', '#4f5c35', '#7d7a58', '#667346'], rock: [0x6f7466, 0x5f6658, 0x828474], bushA: 0x355c30, bushB: 0x4f7841, tuft: 0x5e7c44 },
+      };
+      const tp = terrainPalettes[mapKey] || terrainPalettes.ahvaz;
       const grassCan = document.createElement('canvas'); grassCan.width = 256; grassCan.height = 256;
       const gCtx = grassCan.getContext('2d');
-      gCtx.fillStyle = '#3b7328'; gCtx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 4200; i++) {
-        const gx = Math.random() * 256, gy = Math.random() * 256;
-        gCtx.fillStyle = i % 5 === 0 ? '#559c38' : i % 5 === 1 ? '#2d5c1d' : i % 5 === 2 ? '#46822f' : i % 5 === 3 ? '#62ab40' : '#356623';
-        gCtx.fillRect(gx, gy, 1.5 + Math.random() * 2.5, 2 + Math.random() * 4);
+      gCtx.fillStyle = tp.base; gCtx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 4800; i++) {
+        const gx = ((i * 7919) % 256), gy = ((i * 104729) % 256);
+        gCtx.fillStyle = tp.tones[i % tp.tones.length];
+        gCtx.fillRect(gx, gy, 1.5 + (i % 3), 2 + (i % 4));
       }
-      // Subtle wildflower & dirt patch accents so outer terrain looks alive
-      for (let i = 0; i < 45; i++) {
-        gCtx.fillStyle = i % 2 === 0 ? 'rgba(133, 108, 66, 0.25)' : 'rgba(250, 204, 21, 0.30)';
-        gCtx.beginPath(); gCtx.arc(Math.random() * 256, Math.random() * 256, 1.5 + Math.random() * 2.5, 0, Math.PI * 2); gCtx.fill();
+      // Natural dry soil & scrub patches
+      for (let i = 0; i < 54; i++) {
+        gCtx.fillStyle = i % 2 === 0 ? 'rgba(92, 76, 52, 0.22)' : 'rgba(68, 86, 46, 0.22)';
+        gCtx.beginPath();
+        gCtx.ellipse((i * 47) % 256, (i * 83) % 256, 5 + (i % 7), 3 + (i % 5), (i % 5) * 0.5, 0, Math.PI * 2);
+        gCtx.fill();
       }
       const grassTex = new THREE.CanvasTexture(grassCan);
       grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping;
-      grassTex.repeat.set(42, 42);
+      grassTex.repeat.set(36, 36);
       const outerGrass = new THREE.Mesh(
         new THREE.PlaneGeometry(980, 980),
         new THREE.MeshLambertMaterial({ map: grassTex })
@@ -2113,9 +2638,9 @@
       outerGrass.position.y = -0.06;
       worldGroup.add(outerGrass);
 
-      // 1. HUGE 440x440 OPEN-WORLD CITY GROUND (NO full-screen transparent gritPlane overdraw -> 2x faster mobile GPU!)
+      // 1. HUGE 440x440 OPEN-WORLD CITY GROUND (unified multi-pass asphalt roads + clean intersections!)
       const cityTex = makeOpenWorldCityTexture(th.ground, th.acc);
-      cityTex.anisotropy = 2;
+      cityTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2),
         new THREE.MeshLambertMaterial({ map: cityTex })
@@ -2123,49 +2648,9 @@
       ground.rotation.x = -Math.PI / 2;
       worldGroup.add(ground);
 
-      // 1A. RAZOR-SHARP REPEATING 3D ASPHALT ROADS (10x sharper lane lines & stone grain, ONLY 2 Draw Calls!)
-      const rCan = document.createElement('canvas'); rCan.width = 512; rCan.height = 512;
-      const rg = rCan.getContext('2d');
-      rg.fillStyle = '#262b35'; rg.fillRect(0, 0, 512, 512);
-      // High-density sharp asphalt mineral aggregate
-      for (let i = 0; i < 16000; i++) {
-        const s = 26 + Math.floor(Math.random() * 44);
-        rg.fillStyle = `rgba(${s},${s + 2},${s + 6},0.55)`;
-        rg.fillRect(Math.random() * 512, Math.random() * 512, 1.5, 1.5);
-      }
-      // Subtle dark tire wear tracks in each lane
-      rg.fillStyle = 'rgba(10,12,16,0.22)';
-      rg.fillRect(92, 0, 56, 512); rg.fillRect(168, 0, 44, 512);
-      rg.fillRect(300, 0, 44, 512); rg.fillRect(364, 0, 56, 512);
-      // Crisp white edge shoulder lines
-      rg.fillStyle = '#e2e8f0';
-      rg.fillRect(18, 0, 8, 512); rg.fillRect(486, 0, 8, 512);
-      // Crisp dashed white lane dividers
-      rg.fillStyle = '#f1f5f9';
-      for (let y = 20; y < 512; y += 128) {
-        rg.fillRect(132, y, 8, 64);
-        rg.fillRect(372, y, 8, 64);
-      }
-      // Razor-sharp double yellow centerline
-      rg.fillStyle = '#facc15';
-      rg.fillRect(244, 0, 8, 512); rg.fillRect(260, 0, 8, 512);
-
-      const roadTex = new THREE.CanvasTexture(rCan);
-      roadTex.wrapS = THREE.ClampToEdgeWrapping;
-      roadTex.wrapT = THREE.RepeatWrapping;
-      roadTex.repeat.set(1, 30);
-      roadTex.anisotropy = 2;
-      const roadMat = new THREE.MeshLambertMaterial({ map: roadTex });
-      // ONE continuous straight grand boulevard running end-to-end (NO roundabout!)
-      const mainRoad = new THREE.Mesh(new THREE.PlaneGeometry(22, WORLD_HALF * 2), roadMat);
-      mainRoad.rotation.x = -Math.PI / 2;
-      mainRoad.position.set(0, 0.025, 0);
-      worldGroup.add(mainRoad);
-
-      // 1B. ENCLOSING HIGHWAY GUARDRAIL + ROLLING GREEN HILLS around the entire perimeter!
+      // 1B. ENCLOSING HIGHWAY GUARDRAIL + JAGGED LOW-POLY MOUNTAIN RIDGES (1 merged draw call!)
       const railParts = [];
       const edge = WORLD_HALF - 3;
-      // 4 continuous horizontal silver-steel guardrails + dark steel posts + reflective warning stripes
       railParts.push({ geo: new THREE.BoxGeometry(edge * 2, 0.42, 0.28), color: 0xcbd5e1, matrix: m4(0, 0.92, -edge) });
       railParts.push({ geo: new THREE.BoxGeometry(edge * 2, 0.42, 0.28), color: 0xcbd5e1, matrix: m4(0, 0.92,  edge) });
       railParts.push({ geo: new THREE.BoxGeometry(0.28, 0.42, edge * 2), color: 0xcbd5e1, matrix: m4(-edge, 0.92, 0) });
@@ -2181,68 +2666,154 @@
           railParts.push({ geo: new THREE.BoxGeometry(0.38, 0.20, 0.38), color: refl, matrix: m4(px, 1.25, pz) });
         });
       }
-      // Rolling green hills enclosing the distant horizon (1 merged draw call!)
-      for (let i = 0; i < 24; i++) {
-        const ang = (i / 24) * Math.PI * 2;
-        const rad = WORLD_HALF + 65 + (i % 3) * 28;
+      // Natural faceted low-poly mountain ridges around the distant horizon (replaces smooth green half-spheres!)
+      const mtnGeoA = new THREE.ConeGeometry(1, 1, 6);
+      const mtnGeoB = new THREE.ConeGeometry(1, 1, 5);
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2 + (i % 2) * 0.05;
+        const rad = WORLD_HALF + 85 + (i % 4) * 32;
         const hx = Math.cos(ang) * rad, hz = Math.sin(ang) * rad;
-        const hRad = 48 + (i % 4) * 14;
-        const hCol = i % 2 === 0 ? 0x3f7a2c : 0x4d8b35;
+        const baseR = 38 + (i % 5) * 14;
+        const peakH = 26 + (i % 4) * 16 + (i % 3 === 0 ? 14 : 0);
+        const hCol = tp.rock[i % tp.rock.length];
         railParts.push({
-          geo: new THREE.SphereGeometry(hRad, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.5),
+          geo: i % 2 === 0 ? mtnGeoA : mtnGeoB,
           color: hCol,
           matrix: new THREE.Matrix4().compose(
-            new THREE.Vector3(hx, -2, hz),
-            new THREE.Quaternion(),
-            new THREE.Vector3(1.4, 0.38 + (i % 3) * 0.14, 1.4)
+            new THREE.Vector3(hx, peakH * 0.45 - 2, hz),
+            new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang + i * 0.7, 0)),
+            new THREE.Vector3(baseR * 1.35, peakH, baseR * 0.95)
           )
         });
       }
       worldGroup.add(new THREE.Mesh(mergePartList(railParts, false), sharedStaticMat));
 
-      // 2. MERGED REALISTIC CITY BUILDINGS, SHOPFRONTS, FOUNTAIN & ARCHES (1 DRAW CALL!)
+      // 2. MERGED COHESIVE PROCEDURAL IRANIAN CITY BUILDINGS (replaces decimated GLBs — 1 DRAW CALL, ZERO road overlap!)
       const bParts = [];
       const addB = (geo, col, mat) => bParts.push({ geo, color: col, matrix: mat });
 
-      // Roundabout fountain & arch REMOVED for a clean, wide straight boulevard!
-
-      // Low side garden walls (clear of the main North-South & East-West avenues!)
+      // Low side garden walls for Babak, Javad & Khodakhast (strictly clear of all roads!)
       addB(new THREE.BoxGeometry(18, 2.8, 1.6), 0xb07c59, m4(-28, 1.4, -44));
       obstacles.push({ x: -28, z: -44, halfW: 9.2, halfD: 1.0 });
       addB(new THREE.BoxGeometry(18, 2.8, 1.6), 0xb07c59, m4( 28, 1.4, -44));
       obstacles.push({ x:  28, z: -44, halfW: 9.2, halfD: 1.0 });
 
-      // Detailed Multi-Story City Buildings filling EVERY urban block around the avenues!
-      const awningCols = [0xdc2626, 0x0284c7, 0x059669, 0xd97706, 0x7c3aed];
+      // Grid-aligned city blocks — EVERY building verified >= 5m clear of all roads, intersections, parks & NPCs!
+      const awningCols = [0xdc2626, 0x0284c7, 0x059669, 0xd97706, 0x7c3aed, 0x0f766e];
+      const signCols   = [0x1e3a8a, 0x991b1b, 0x065f46, 0x92400e, 0x3b0764, 0x1e293b];
       const cityBlocks = [
-        // Mid-ring apartment/shop blocks flanking the main avenues
-        [-52, -134], [-28, -134], [28, -134], [52, -134],
-        [-52,  134], [-28,  134], [28,  134], [52,  134],
-        [-134, -26], [-134, 26],  [134, -26], [134, 26],
-        // Outer skyline skyscrapers (framing the entire horizon!)
-        [-202, -142], [-202, -74], [-202, -26], [-202, 26], [-202, 74], [-202, 142],
-        [ 202, -142], [ 202, -74], [ 202, -26], [ 202, 26], [ 202, 74], [ 202, 142],
-        [-142, -202], [-74, -202], [-26, -202], [26, -202], [74, -202], [142, -202],
-        [-142,  202], [-74,  202], [-26,  202], [26,  202], [74,  202], [142,  202],
+        // Inner quadrant corner buildings (neatly framing the ±52 parks without touching ±11 or ±79 roads!)
+        { x: -64, z: -24, w: 16, d: 14, h: 13, style: 'mid' },
+        { x:  64, z: -24, w: 16, d: 14, h: 15, style: 'mid' },
+        { x: -64, z:  24, w: 16, d: 14, h: 14, style: 'mid' },
+        { x:  64, z:  24, w: 16, d: 14, h: 12, style: 'mid' },
+        { x: -26, z:  64, w: 14, d: 14, h: 12, style: 'mid' },
+        { x:  26, z:  64, w: 14, d: 14, h: 14, style: 'mid' },
+
+        // Mid-ring apartment & commercial blocks (strictly inside [106..162] between inner ring ±90 and outer loop ±178!)
+        { x: -144, z: -142, w: 22, d: 20, h: 22, style: 'tower' },
+        { x: -118, z: -142, w: 18, d: 18, h: 15, style: 'mid'   },
+        { x: -144, z: -116, w: 20, d: 18, h: 17, style: 'mid'   },
+        { x:  144, z: -142, w: 22, d: 20, h: 24, style: 'tower' },
+        { x:  118, z: -142, w: 18, d: 18, h: 14, style: 'mid'   },
+        { x:  144, z: -116, w: 20, d: 18, h: 18, style: 'mid'   },
+        { x: -144, z:  142, w: 22, d: 20, h: 21, style: 'tower' },
+        { x: -118, z:  142, w: 18, d: 18, h: 15, style: 'mid'   },
+        { x: -144, z:  116, w: 20, d: 18, h: 16, style: 'mid'   },
+        { x:  144, z:  142, w: 22, d: 20, h: 23, style: 'tower' },
+        { x:  118, z:  142, w: 18, d: 18, h: 16, style: 'mid'   },
+        { x:  144, z:  116, w: 20, d: 18, h: 17, style: 'mid'   },
+
+        // North & South mid-ring blocks flanking main boulevard
+        { x: -62, z: -134, w: 20, d: 20, h: 16, style: 'mid'   },
+        { x: -32, z: -134, w: 18, d: 18, h: 13, style: 'mid'   },
+        { x:  32, z: -134, w: 18, d: 18, h: 15, style: 'mid'   },
+        { x:  62, z: -134, w: 20, d: 20, h: 18, style: 'tower' },
+        { x: -62, z:  134, w: 20, d: 20, h: 15, style: 'mid'   },
+        { x: -32, z:  134, w: 18, d: 18, h: 13, style: 'mid'   },
+        { x:  32, z:  134, w: 18, d: 18, h: 14, style: 'mid'   },
+        { x:  62, z:  134, w: 20, d: 20, h: 17, style: 'tower' },
+
+        // East & West mid-ring blocks flanking East-West boulevard
+        { x: -134, z: -56, w: 20, d: 18, h: 19, style: 'tower' },
+        { x: -134, z: -26, w: 18, d: 16, h: 14, style: 'mid'   },
+        { x: -134, z:  26, w: 18, d: 16, h: 15, style: 'mid'   },
+        { x: -134, z:  56, w: 20, d: 18, h: 20, style: 'tower' },
+        { x:  134, z: -56, w: 20, d: 18, h: 21, style: 'tower' },
+        { x:  134, z: -26, w: 18, d: 16, h: 13, style: 'mid'   },
+        { x:  134, z:  26, w: 18, d: 16, h: 16, style: 'mid'   },
+        { x:  134, z:  56, w: 20, d: 18, h: 18, style: 'tower' },
+
+        // Outer skyline towers framing the entire horizon (outside ±188 outer loop)
+        { x: -202, z: -142, w: 22, d: 22, h: 32, style: 'tower' },
+        { x: -202, z:  -74, w: 20, d: 22, h: 24, style: 'tower' },
+        { x: -202, z:  -26, w: 22, d: 20, h: 28, style: 'tower' },
+        { x: -202, z:   26, w: 20, d: 22, h: 25, style: 'tower' },
+        { x: -202, z:   74, w: 22, d: 20, h: 30, style: 'tower' },
+        { x: -202, z:  142, w: 22, d: 22, h: 27, style: 'tower' },
+        { x:  202, z: -142, w: 22, d: 22, h: 30, style: 'tower' },
+        { x:  202, z:  -74, w: 20, d: 22, h: 26, style: 'tower' },
+        { x:  202, z:  -26, w: 22, d: 20, h: 34, style: 'tower' },
+        { x:  202, z:   26, w: 20, d: 22, h: 24, style: 'tower' },
+        { x:  202, z:   74, w: 22, d: 20, h: 29, style: 'tower' },
+        { x:  202, z:  142, w: 22, d: 22, h: 31, style: 'tower' },
+        { x: -142, z: -202, w: 22, d: 22, h: 28, style: 'tower' },
+        { x:  -74, z: -202, w: 22, d: 20, h: 24, style: 'tower' },
+        { x:  -26, z: -202, w: 20, d: 22, h: 32, style: 'tower' },
+        { x:   26, z: -202, w: 22, d: 20, h: 27, style: 'tower' },
+        { x:   74, z: -202, w: 20, d: 22, h: 30, style: 'tower' },
+        { x:  142, z: -202, w: 22, d: 22, h: 25, style: 'tower' },
+        { x: -142, z:  202, w: 22, d: 22, h: 29, style: 'tower' },
+        { x:  -74, z:  202, w: 22, d: 20, h: 23, style: 'tower' },
+        { x:  -26, z:  202, w: 20, d: 22, h: 31, style: 'tower' },
+        { x:   26, z:  202, w: 22, d: 20, h: 26, style: 'tower' },
+        { x:   74, z:  202, w: 20, d: 22, h: 28, style: 'tower' },
+        { x:  142, z:  202, w: 22, d: 22, h: 33, style: 'tower' },
       ];
-      cityBlocks.forEach(([bx, bz], idx) => {
-        const isOuter = Math.abs(bx) > 180 || Math.abs(bz) > 180;
-        const w = isOuter ? 20 + (idx % 3) * 5 : 15 + (idx % 2) * 3;
-        const d = isOuter ? 20 + ((idx + 1) % 3) * 5 : 15 + ((idx + 1) % 2) * 3;
-        const h = isOuter ? 22 + (idx % 4) * 9 : 11 + (idx % 3) * 5;
+
+      cityBlocks.forEach(({ x: bx, z: bz, w, d, h, style }, idx) => {
         const col = th.bldg[idx % th.bldg.length];
+        const trimCol = 0xe7dfd3;
+        const darkGlass = 0x1e293b;
+        const warmShop = idx % 2 === 0 ? 0xfef3c7 : 0xfde68a;
+
         // Main building tower
         addB(new THREE.BoxGeometry(w, h, d), col, m4(bx, h / 2, bz));
-        // Roof parapet + rooftop AC/tank detail
-        addB(new THREE.BoxGeometry(w + 0.8, 0.9, d + 0.8), 0x475569, m4(bx, h + 0.45, bz));
-        addB(new THREE.BoxGeometry(w * 0.25, 2.2, d * 0.25), 0x64748b, m4(bx + w * 0.18, h + 1.4, bz));
-        // Ground-floor shopfront band & colorful awning
-        addB(new THREE.BoxGeometry(w + 0.35, 3.4, d + 0.35), 0x334155, m4(bx, 1.7, bz));
-        addB(new THREE.BoxGeometry(w + 1.4, 0.35, d + 1.4), awningCols[idx % awningCols.length], m4(bx, 3.5, bz));
-        // Recessed window rows
-        for (let wy = 5.4; wy < h - 1.6; wy += 4.0) {
-          addB(new THREE.BoxGeometry(w + 0.25, 1.5, d * 0.72), 0x1e293b, m4(bx, wy, bz));
-          addB(new THREE.BoxGeometry(w * 0.72, 1.5, d + 0.25), 0x1e293b, m4(bx, wy, bz));
+        // Concrete stone plinth & dark ground-floor shopfront
+        addB(new THREE.BoxGeometry(w + 0.5, 0.55, d + 0.5), 0x64748b, m4(bx, 0.28, bz));
+        addB(new THREE.BoxGeometry(w + 0.25, 3.2, d + 0.25), 0x2c3545, m4(bx, 1.9, bz));
+        // Warm illuminated shop display windows on ground floor
+        addB(new THREE.BoxGeometry(w + 0.34, 1.8, d * 0.62), warmShop, m4(bx, 1.75, bz));
+        addB(new THREE.BoxGeometry(w * 0.62, 1.8, d + 0.34), warmShop, m4(bx, 1.75, bz));
+        // Colorful Persian shop awning + signboard fascia
+        addB(new THREE.BoxGeometry(w + 1.5, 0.36, d + 1.5), awningCols[idx % awningCols.length], m4(bx, 3.62, bz));
+        addB(new THREE.BoxGeometry(w + 0.55, 0.72, d + 0.55), signCols[idx % signCols.length], m4(bx, 4.18, bz));
+
+        // Upper story recessed window bands + architectural floor cornices & balconies
+        let floorIdx = 0;
+        for (let wy = 6.2; wy < h - 1.5; wy += 3.8) {
+          addB(new THREE.BoxGeometry(w + 0.24, 1.45, d * 0.74), darkGlass, m4(bx, wy, bz));
+          addB(new THREE.BoxGeometry(w * 0.74, 1.45, d + 0.24), darkGlass, m4(bx, wy, bz));
+          // Subtle horizontal concrete floor ledge
+          addB(new THREE.BoxGeometry(w + 0.55, 0.26, d + 0.55), trimCol, m4(bx, wy - 1.25, bz));
+          // Protruding balconies on mid-rise residential buildings
+          if (style === 'mid' && floorIdx % 2 === 0) {
+            addB(new THREE.BoxGeometry(w * 0.34, 0.95, d + 1.35), trimCol, m4(bx, wy - 0.65, bz));
+            addB(new THREE.BoxGeometry(w + 1.35, 0.95, d * 0.34), trimCol, m4(bx, wy - 0.65, bz));
+          }
+          floorIdx++;
+        }
+
+        // Stepped upper crown for tall towers + rooftop parapet & Iranian rooftop details (stairwell + cooler/tank)
+        addB(new THREE.BoxGeometry(w + 0.85, 0.85, d + 0.85), 0x475569, m4(bx, h + 0.42, bz));
+        if (style === 'tower') {
+          addB(new THREE.BoxGeometry(w * 0.68, 3.2, d * 0.68), col, m4(bx, h + 2.0, bz));
+          addB(new THREE.BoxGeometry(w * 0.72, 0.5, d * 0.72), 0x475569, m4(bx, h + 3.8, bz));
+          addB(new THREE.BoxGeometry(w * 0.22, 1.8, d * 0.22), 0x64748b, m4(bx + w * 0.14, h + 4.6, bz));
+        } else {
+          // Elevator/stairwell penthouse + metallic evaporative cooler (کولر آبی)
+          addB(new THREE.BoxGeometry(w * 0.28, 2.4, d * 0.26), 0x94a3b8, m4(bx + w * 0.16, h + 1.6, bz - d * 0.12));
+          addB(new THREE.BoxGeometry(1.5, 1.15, 1.5), 0xcbd5e1, m4(bx - w * 0.2, h + 1.2, bz + d * 0.15));
         }
         obstacles.push({ x: bx, z: bz, halfW: w / 2 + 0.6, halfD: d / 2 + 0.6 });
       });
@@ -2250,7 +2821,7 @@
       const cityMesh = new THREE.Mesh(mergePartList(bParts, false), sharedStaticMat);
       worldGroup.add(cityMesh);
 
-      // 3. INSTANCED STREETLIGHTS lining ALL grand avenues (only 2 draw calls!)
+      // 3. INSTANCED STREETLIGHTS lining ALL grand avenues (clear of intersections, 2 draw calls!)
       const lampSpots = [];
       for (let i = -160; i <= 160; i += 40) {
         if (Math.abs(i) < 38 || Math.abs(Math.abs(i) - 90) < 16) continue;
@@ -2272,77 +2843,111 @@
       });
       worldGroup.add(poleInst, bulbInst);
 
-      // 4. INSTANCED TREES along sidewalks & parks (clear of asphalt roads!)
+      // 4. INSTANCED TREES along sidewalks & inside the 4 inner parks (strictly clear of roads!)
       const treePositions = [];
       for (let i = -60; i <= 60; i += 30) {
         if (Math.abs(i) < 18) continue;
-        treePositions.push([i, -72], [i, 72], [-72, i], [72, i]);
+        treePositions.push([i, -73], [i, 73], [-73, i], [73, i]);
       }
       for (let i = -150; i <= 150; i += 50) {
-        if (Math.abs(i) < 22) continue;
-        treePositions.push([i, -162], [i, 162], [-162, i], [162, i]);
+        if (Math.abs(i) < 22 || Math.abs(Math.abs(i) - 90) < 18) continue;
+        treePositions.push([i, -163], [i, 163], [-163, i], [163, i]);
       }
+      // Park corner trees inside each of the 4 inner parks (±52, ±52)
+      [[-52, -52], [52, -52], [-52, 52], [52, 52]].forEach(([px, pz]) => {
+        treePositions.push([px - 11, pz - 11], [px + 11, pz - 11], [px - 11, pz + 11], [px + 11, pz + 11]);
+      });
       const tCount = treePositions.length;
       const trunkInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.42, 6.2, 8), new THREE.MeshLambertMaterial({ color: 0x5c3a21 }), tCount);
-      // Lush rounded multi-segment foliage crowns (much cleaner than flat hex boxes!)
-      const crownGeo = new THREE.IcosahedronGeometry(2.6, 1);
-      const crownInst = new THREE.InstancedMesh(crownGeo, new THREE.MeshLambertMaterial({ color: 0x2d7a31 }), tCount);
-      const crownTopInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.9, 1), new THREE.MeshLambertMaterial({ color: 0x3ea03d }), tCount);
+      const crownGeo = new THREE.IcosahedronGeometry(2.5, 1);
+      const crownInst = new THREE.InstancedMesh(crownGeo, new THREE.MeshLambertMaterial({ color: tp.bushA }), tCount);
+      const crownTopInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.8, 1), new THREE.MeshLambertMaterial({ color: tp.bushB }), tCount);
       const dummy = new THREE.Object3D();
       treePositions.forEach(([tx, tz], i) => {
         dummy.position.set(tx, 3.1, tz); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, i * 0.7, 0); dummy.updateMatrix();
         trunkInst.setMatrixAt(i, dummy.matrix);
         dummy.position.set(tx, 6.2, tz);
-        dummy.scale.set(1.18, 0.92, 1.18); dummy.updateMatrix();
+        dummy.scale.set(1.15, 0.92, 1.15); dummy.updateMatrix();
         crownInst.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(tx + Math.sin(i) * 0.5, 7.7, tz + Math.cos(i) * 0.5);
-        dummy.scale.set(1.0, 0.85, 1.0); dummy.updateMatrix();
+        dummy.position.set(tx + Math.sin(i) * 0.45, 7.6, tz + Math.cos(i) * 0.45);
+        dummy.scale.set(0.95, 0.85, 0.95); dummy.updateMatrix();
         crownTopInst.setMatrixAt(i, dummy.matrix);
         obstacles.push({ x: tx, z: tz, r: 0.9 });
       });
       worldGroup.add(trunkInst, crownInst, crownTopInst);
 
-      // 4B. INSTANCED LUSH BUSHES, SHRUBS & FLOWER PLANTERS (rich GTA street & park greenery, only 3 Draw Calls!)
+      // 4B. INSTANCED REALISTIC SHRUBS, PARK BUSHES & 3D WILD GRASS TUFTS (natural tones, ZERO intersection overlap!)
       const bushSpots = [];
-      // Sidewalk hedges & shrubs along the straight boulevard (NO roundabout ring!)
-      for (let i = -180; i <= 180; i += 22) {
-        if (Math.abs(i) < 20) continue;
-        bushSpots.push([i, -14.5, 0.75], [i, 14.5, 0.75], [-14.5, i, 0.75], [14.5, i, 0.75]);
+      // Sidewalk shrubs strictly between intersections
+      for (let i = -156; i <= 156; i += 24) {
+        if (Math.abs(i) < 22 || Math.abs(Math.abs(i) - 90) < 18) continue;
+        bushSpots.push([i, -14.5, 0.72], [i, 14.5, 0.72], [-14.5, i, 0.72], [14.5, i, 0.72]);
       }
-      // Dense green hedgerow shrubs right behind the perimeter guardrail!
-      const gEdge = WORLD_HALF + 5;
-      for (let i = -210; i <= 210; i += 18) {
-        bushSpots.push([i, -gEdge, 1.85], [i, gEdge, 1.85], [-gEdge, i, 1.85], [gEdge, i, 1.85]);
+      // Lush bushes inside the 4 inner parks
+      [[-52, -52], [52, -52], [-52, 52], [52, 52]].forEach(([px, pz]) => {
+        [[-8, -5], [8, -5], [-8, 5], [8, 5], [0, -12], [0, 12], [-12, 0], [12, 0]].forEach(([ox, oz]) => {
+          bushSpots.push([px + ox, pz + oz, 0.88]);
+        });
+      });
+      // Natural desert/scrub hedgerow shrubs behind perimeter guardrail
+      const gEdge = WORLD_HALF + 6;
+      for (let i = -210; i <= 210; i += 16) {
+        bushSpots.push([i, -gEdge, 1.65], [i, gEdge, 1.65], [-gEdge, i, 1.65], [gEdge, i, 1.65]);
       }
-      // Extra bush clusters on the outer green lawn
-      for (let i = 0; i < 40; i++) {
-        const a = (i / 40) * Math.PI * 2;
-        const r = WORLD_HALF + 18 + (i % 4) * 10;
-        bushSpots.push([Math.cos(a) * r, Math.sin(a) * r, 2.2 + (i % 3) * 0.7]);
+      // Scattered wild scrub bushes across the outer terrain so distant ground feels alive & natural!
+      for (let i = 0; i < 95; i++) {
+        const a = (i / 95) * Math.PI * 2 + (i % 3) * 0.12;
+        const r = WORLD_HALF + 16 + ((i * 17) % 62);
+        bushSpots.push([Math.cos(a) * r, Math.sin(a) * r, 1.45 + (i % 4) * 0.55]);
       }
       const bCount = bushSpots.length;
-      const bushBaseInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.15, 1), new THREE.MeshLambertMaterial({ color: 0x266b28 }), bCount);
-      const bushTopInst  = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.75, 1), new THREE.MeshLambertMaterial({ color: 0x4ca63c }), bCount);
-      const flowerInst   = new THREE.InstancedMesh(new THREE.SphereGeometry(0.18, 6, 5), new THREE.MeshBasicMaterial({ color: 0xf43f5e }), Math.min(80, bCount));
+      const bushBaseInst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.12, 1), new THREE.MeshLambertMaterial({ color: tp.bushA }), bCount);
+      const bushTopInst  = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.72, 1), new THREE.MeshLambertMaterial({ color: tp.bushB }), bCount);
+      const flowerInst   = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 6, 5), new THREE.MeshBasicMaterial({ color: 0xf43f5e }), Math.min(64, bCount));
       const bDummy = new THREE.Object3D();
       bushSpots.forEach(([bx, bz, bs], i) => {
-        bDummy.position.set(bx, 0.52 * bs, bz);
+        bDummy.position.set(bx, 0.48 * bs, bz);
         bDummy.rotation.set(0, i * 1.1, 0);
-        bDummy.scale.set(bs * 1.25, bs * 0.72, bs * 1.05);
+        bDummy.scale.set(bs * 1.25, bs * 0.68, bs * 1.05);
         bDummy.updateMatrix();
         bushBaseInst.setMatrixAt(i, bDummy.matrix);
-        bDummy.position.set(bx + Math.sin(i) * 0.25 * bs, 0.85 * bs, bz + Math.cos(i) * 0.25 * bs);
-        bDummy.scale.set(bs * 0.9, bs * 0.62, bs * 0.9);
+        bDummy.position.set(bx + Math.sin(i) * 0.25 * bs, 0.80 * bs, bz + Math.cos(i) * 0.25 * bs);
+        bDummy.scale.set(bs * 0.88, bs * 0.58, bs * 0.88);
         bDummy.updateMatrix();
         bushTopInst.setMatrixAt(i, bDummy.matrix);
-        if (i < 80) {
-          bDummy.position.set(bx + Math.cos(i * 2) * 0.45 * bs, 1.05 * bs, bz + Math.sin(i * 2) * 0.45 * bs);
-          bDummy.scale.setScalar(0.95);
+        if (i < 64) {
+          bDummy.position.set(bx + Math.cos(i * 2) * 0.42 * bs, 0.96 * bs, bz + Math.sin(i * 2) * 0.42 * bs);
+          bDummy.scale.setScalar(0.9);
           bDummy.updateMatrix();
           flowerInst.setMatrixAt(i, bDummy.matrix);
         }
       });
-      worldGroup.add(bushBaseInst, bushTopInst, flowerInst);
+
+      // 4C. INSTANCED 3D GRASS TUFTS / WILD REEDS (crossed blade clusters around parks & outer scrub — 1 draw call!)
+      const tuftSpots = [];
+      [[-52, -52], [52, -52], [-52, 52], [52, 52]].forEach(([px, pz]) => {
+        for (let k = 0; k < 18; k++) {
+          const ox = ((k * 37) % 28) - 14;
+          const oz = ((k * 59) % 28) - 14;
+          if (Math.abs(ox) < 2.8 || Math.abs(oz) < 2.8) continue;
+          tuftSpots.push([px + ox, pz + oz, 0.75 + (k % 3) * 0.2]);
+        }
+      });
+      for (let i = 0; i < 160; i++) {
+        const a = (i / 160) * Math.PI * 2 + (i % 5) * 0.08;
+        const r = WORLD_HALF + 10 + ((i * 23) % 78);
+        tuftSpots.push([Math.cos(a) * r, Math.sin(a) * r, 1.0 + (i % 4) * 0.38]);
+      }
+      const tuftGeo = new THREE.ConeGeometry(0.45, 1.35, 4);
+      const tuftInst = new THREE.InstancedMesh(tuftGeo, new THREE.MeshLambertMaterial({ color: tp.tuft }), tuftSpots.length);
+      tuftSpots.forEach(([tx, tz, ts], i) => {
+        bDummy.position.set(tx, 0.55 * ts, tz);
+        bDummy.rotation.set((i % 3 - 1) * 0.14, i * 1.3, ((i + 1) % 3 - 1) * 0.14);
+        bDummy.scale.set(ts * 1.15, ts, ts * 0.65);
+        bDummy.updateMatrix();
+        tuftInst.setMatrixAt(i, bDummy.matrix);
+      });
+      worldGroup.add(bushBaseInst, bushTopInst, flowerInst, tuftInst);
 
       // 5. REAL GLB CARS (car-sedan.glb + car-hotrod.glb) in multiple painted variants!
       const carDefs = [
@@ -2422,8 +3027,7 @@
       addMissingBillboards();
       addVideoBillboard();
 
-      // 6. INTACT OPTIMIZED GLB BUILDINGS (neatly aligned on city blocks, ZERO road overlap!)
-      attachOptimizedCityGLBs();
+      // 6. Legacy decimated building GLBs removed in v3.2 — replaced with cohesive procedural Iranian buildings above!
     }
 
     // ==================== MISSING PERSON BILLBOARDS (2 PHOTOS + PERSIAN CAPTION) ====================
@@ -2441,7 +3045,7 @@
       const tex = new THREE.CanvasTexture(canvas);
       tex.encoding = THREE.sRGBEncoding;
       tex.anisotropy = 4;
-      _billboardTexCache[photoUrl] = tex;
+      _billboardTexCache[photoUrl] = markSharedResource(tex);
 
       const drawPoster = (img) => {
         // Background
@@ -2516,7 +3120,7 @@
       }
 
       const mat = new THREE.MeshBasicMaterial({ map: tex });
-      _billboardMatCache[photoUrl] = mat;
+      _billboardMatCache[photoUrl] = markSharedResource(mat);
       return mat;
     }
 
@@ -2525,13 +3129,13 @@
       const frameMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
       const trimMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
       const placements = [
-        // Towering street billboards cleanly spaced along both sides of the straight boulevard!
-        { x: -20, z:  104, photo: 'assets/missing-1.jpg', scale: 1.0 },
-        { x:  20, z:   70, photo: 'assets/missing-2.jpg', scale: 1.0 },
+        // Towering street billboards strictly on sidewalks — 100% clear of 0 and ±90 roads!
+        { x: -20, z:  114, photo: 'assets/missing-1.jpg', scale: 1.0 },
+        { x:  20, z:   68, photo: 'assets/missing-2.jpg', scale: 1.0 },
         { x: -20, z:   30, photo: 'assets/missing-2.jpg', scale: 1.0 },
-        { x:  20, z:  -12, photo: 'assets/missing-1.jpg', scale: 1.0 },
-        { x: -20, z:  -54, photo: 'assets/missing-1.jpg', scale: 0.95 },
-        { x:  20, z:  -96, photo: 'assets/missing-2.jpg', scale: 0.95 },
+        { x:  20, z:  -24, photo: 'assets/missing-1.jpg', scale: 1.0 },
+        { x: -20, z:  -58, photo: 'assets/missing-1.jpg', scale: 0.95 },
+        { x:  20, z: -116, photo: 'assets/missing-2.jpg', scale: 0.95 },
       ];
 
       const boardW = 7.4, boardH = 9.25;
@@ -2589,6 +3193,59 @@
 
     // ==================== ANIMATED VIDEO BILLBOARD (assets/billboard-video.mp4) ====================
     let _billboardVideoEl = null;
+    let _videoCaptionMat = null;
+
+    function getVideoBillboardCaptionMaterial() {
+      if (_videoCaptionMat) return _videoCaptionMat;
+      const W = 768, H = 192;
+      const can = document.createElement('canvas');
+      can.width = W; can.height = H;
+      const g = can.getContext('2d');
+      const tex = new THREE.CanvasTexture(can);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 4;
+      markSharedResource(tex);
+
+      const drawCaption = () => {
+        g.fillStyle = '#090f1d';
+        g.fillRect(0, 0, W, H);
+        // Gold & amber double border
+        g.strokeStyle = '#facc15';
+        g.lineWidth = 8;
+        g.strokeRect(6, 6, W - 12, H - 12);
+        g.strokeStyle = 'rgba(249, 115, 22, 0.7)';
+        g.lineWidth = 3;
+        g.strokeRect(16, 16, W - 32, H - 32);
+
+        // Live badge pill
+        g.fillStyle = '#dc2626';
+        g.fillRect(W - 148, 28, 112, 42);
+        g.fillStyle = '#ffffff';
+        g.font = '900 24px Vazirmatn, Tahoma, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.direction = 'rtl';
+        g.fillText('● زنده', W - 92, 49);
+
+        // Main Persian title
+        g.fillStyle = '#fde047';
+        g.font = '900 48px Vazirmatn, Tahoma, sans-serif';
+        g.fillText('شهر رفقای بامرام', W / 2 - 26, 68);
+
+        // Subtitle
+        g.fillStyle = '#f8fafc';
+        g.font = '800 30px Vazirmatn, Tahoma, sans-serif';
+        g.fillText('بیلبورد ویژه میدان اصلی — هوای رفقا رو داشته باش!', W / 2, 136);
+        tex.needsUpdate = true;
+      };
+      drawCaption();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(drawCaption);
+      }
+      _videoCaptionMat = markSharedResource(new THREE.MeshBasicMaterial({ map: tex }));
+      return _videoCaptionMat;
+    }
+
     function addVideoBillboard() {
       if (!_billboardVideoEl) {
         const v = document.createElement('video');
@@ -2609,41 +3266,55 @@
       vTex.magFilter = THREE.LinearFilter;
       vTex.encoding = THREE.sRGBEncoding;
 
+      const bx = 20, bz = 114;
       const grp = new THREE.Group();
-      // Placed right beside the straight boulevard near spawn so players see it immediately!
-      grp.position.set(19, 0, 92);
-      grp.rotation.y = Math.atan2(-19, 38);
+      // Placed cleanly on the right sidewalk near spawn (z=114), 100% clear of the z=90 ring road!
+      grp.position.set(bx, 0, bz);
+      grp.rotation.y = Math.atan2(-bx, 22);
 
       const poleMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
       [-2.8, 2.8].forEach((px) => {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 5.4, 8), poleMat);
-        pole.position.set(px, 2.7, 0);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 6.2, 8), poleMat);
+        pole.position.set(px, 3.1, 0);
         grp.add(pole);
       });
+
+      // Main video frame (elevated slightly to fit crisp Persian caption board underneath!)
       const frame = new THREE.Mesh(
-        new THREE.BoxGeometry(9.2, 9.2, 0.55),
+        new THREE.BoxGeometry(9.2, 11.4, 0.55),
         new THREE.MeshLambertMaterial({ color: 0x0f172a })
       );
-      frame.position.set(0, 9.8, 0);
+      frame.position.set(0, 10.6, 0);
       grp.add(frame);
 
       const trim = new THREE.Mesh(
-        new THREE.BoxGeometry(9.5, 9.5, 0.38),
+        new THREE.BoxGeometry(9.5, 11.7, 0.38),
         new THREE.MeshBasicMaterial({ color: 0xfacc15 })
       );
-      trim.position.set(0, 9.8, 0);
+      trim.position.set(0, 10.6, 0);
       grp.add(trim);
 
+      // Video screen (upper 8.5 x 8.5 section)
       const faceMat = new THREE.MeshBasicMaterial({ map: vTex });
       const front = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 8.5), faceMat);
-      front.position.set(0, 9.8, 0.30);
+      front.position.set(0, 11.65, 0.30);
       const back = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 8.5), faceMat);
-      back.position.set(0, 9.8, -0.30);
+      back.position.set(0, 11.65, -0.30);
       back.rotation.y = Math.PI;
       grp.add(front, back);
 
+      // Persian caption board right underneath the video screen (front & back!)
+      const capMat = getVideoBillboardCaptionMaterial();
+      const capFront = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 2.15), capMat);
+      capFront.position.set(0, 6.18, 0.30);
+      const capBack = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 2.15), capMat);
+      capBack.position.set(0, 6.18, -0.30);
+      capBack.rotation.y = Math.PI;
+      grp.add(capFront, capBack);
+
       worldGroup.add(grp);
-      obstacles.push({ x: 19, z: -18, r: 2.8 });
+      // Fixed collision coordinate matching the real billboard location (was broken at z=-18!)
+      obstacles.push({ x: bx, z: bz, r: 2.8 });
     }
 
     // ==================== ULTRA-OPTIMIZED GLB CITY MODELS LOADER ====================
@@ -2677,6 +3348,13 @@
           model.scale.setScalar(scaleFactor);
           model.position.set(-center.x * scaleFactor, -box.min.y * scaleFactor, -center.z * scaleFactor);
 
+          model.traverse((ch) => {
+            if (ch.isMesh) {
+              markSharedResource(ch.geometry);
+              if (Array.isArray(ch.material)) ch.material.forEach(markSharedResource);
+              else markSharedResource(ch.material);
+            }
+          });
           const wrapper = new THREE.Group();
           wrapper.add(model);
 
@@ -2851,8 +3529,59 @@
       });
     }
 
-    // ==================== MULTI-STAGE CAR ENTRY ANIMATION (walk -> door open -> sit -> ignition!) ====================
+    // ==================== REALISTIC BONE-DRIVEN CAR ENTRY & EXIT (ZERO SHRINK!) ====================
     let carEntryAnim = null;
+
+    function applyCarPoseBones(f, opts) {
+      // Works on real Mixamo rigBones (after mixer.update) AND procedural fallback bones!
+      const rb = f.rigBones;
+      const duck = opts.duck || 0;      // 0..1 head/torso duck under roof
+      const sit = opts.sit || 0;        // 0..1 knee/hip seated bend
+      const reach = opts.reach || 0;    // 0..1 right hand reaching to open door
+      const pull = opts.pull || 0;      // 0..1 arm pulling/pushing door
+      const steer = opts.steer || 0;    // 0..1 hands on steering wheel
+
+      if (rb) {
+        if (rb.Spine) {
+          rb.Spine.rotation.x += duck * 0.42 + sit * 0.14;
+          rb.Spine.rotation.y += reach * 0.22 - pull * 0.28;
+        }
+        if (rb.Spine1) {
+          rb.Spine1.rotation.x += duck * 0.36;
+          rb.Spine1.rotation.y += reach * 0.16 - pull * 0.18;
+        }
+        if (rb.Head) {
+          rb.Head.rotation.x += duck * 0.45;
+          rb.Head.rotation.y += reach * 0.18 - pull * 0.12;
+        }
+        if (rb.RightArm) {
+          rb.RightArm.rotation.x += -reach * 1.15 - pull * 0.85 - steer * 0.95;
+          rb.RightArm.rotation.z += reach * 0.18 - pull * 0.32;
+        }
+        if (rb.RightForeArm) {
+          rb.RightForeArm.rotation.x += -reach * 0.35 - pull * 0.95 - steer * 0.55;
+        }
+        if (rb.LeftArm) {
+          rb.LeftArm.rotation.x += -steer * 0.95 - duck * 0.35;
+          rb.LeftArm.rotation.z += -pull * 0.25;
+        }
+        if (rb.LeftForeArm) {
+          rb.LeftForeArm.rotation.x += -steer * 0.55 - duck * 0.25;
+        }
+        if (rb.RightUpLeg) rb.RightUpLeg.rotation.x += -sit * 1.28;
+        if (rb.LeftUpLeg)  rb.LeftUpLeg.rotation.x  += -sit * 1.22;
+        if (rb.RightLeg)   rb.RightLeg.rotation.x   += sit * 1.24;
+        if (rb.LeftLeg)    rb.LeftLeg.rotation.x    += sit * 1.18;
+      } else if (f.bones) {
+        const b = f.bones;
+        b.torso.rotation.x = duck * 0.55 + sit * 0.15;
+        b.torso.rotation.y = reach * 0.25 - pull * 0.25;
+        b.rightArm.rotation.x = -reach * 1.25 - pull * 0.9 - steer * 0.95;
+        b.leftArm.rotation.x = -steer * 0.95 - duck * 0.3;
+        b.rightLeg.rotation.x = -sit * 1.15;
+        b.leftLeg.rotation.x = -sit * 1.10;
+      }
+    }
 
     function toggleEnterExitCar() {
       if (!player || player.dead || carEntryAnim) return;
@@ -2860,26 +3589,32 @@
       const lbl = document.getElementById('btn-car-lbl');
       const speedo = document.getElementById('speedometer');
 
+      // Realistic animated EXIT instead of instant teleport!
       if (state.activeCar) {
         const car = state.activeCar;
         car.driven = false;
         car.cruise = false;
+        car.speedCur *= 0.1;
+        car.vx = 0; car.vz = 0;
         car.beamMat.opacity = 0.0;
         state.activeCar = null;
-        sfx.playDoorOpen();
-        car.doorPivot.visible = true;
-        car.doorPivot.rotation.y = 1.08;
-        setTimeout(() => { car.doorPivot.rotation.y = 0; car.doorPivot.visible = false; }, 480);
-        const sideX = Math.cos(car.yaw), sideZ = -Math.sin(car.yaw);
-        player.pos.set(car.pos.x + sideX * 2.8, 0, car.pos.z + sideZ * 2.8);
-        player.vel.set(0, 0, 0);
-        player.root.visible = true;
-        player.labelEl.style.display = 'block';
+        sfx.setEngine(0, false);
         btnCar.classList.remove('driving');
         lbl.textContent = 'سوار';
         speedo.style.display = 'none';
-        sfx.setEngine(0, false);
-        showPopText(player.pos, 'پیاده شدی', '#bae6fd');
+        player.vel.set(0, 0, 0);
+        player.root.scale.setScalar(1);
+        player.root.visible = true;
+        player.labelEl.style.display = 'block';
+        carEntryAnim = {
+          mode: 'exit',
+          car,
+          age: 0,
+          duration: 1.05,
+          doorOpened: false,
+          doorClosed: false
+        };
+        showPopText(car.pos, 'در حال پیاده شدن...', '#bae6fd');
         return;
       }
 
@@ -2888,19 +3623,22 @@
         showPopText(player.pos, 'نزدیک ماشینی نیستی!', '#94a3b8');
         return;
       }
-      // Start real multi-stage car entry sequence!
+      // Start realistic 5-stage bone-driven car entry sequence (ZERO scale shrinking!)
       nearCar.cruise = false;
-      nearCar.speedCur *= 0.2;
+      nearCar.speedCur *= 0.15;
+      nearCar.vx = 0; nearCar.vz = 0;
+      player.vel.set(0, 0, 0);
       carEntryAnim = {
+        mode: 'enter',
         car: nearCar,
         startPos: player.pos.clone(),
         age: 0,
-        duration: 1.45,
+        duration: 2.05,
         doorOpened: false,
         doorClosed: false,
-        ignited: false,
+        ignited: false
       };
-      showPopText(nearCar.pos, `در حال باز کردن در...`, '#38bdf8');
+      showPopText(nearCar.pos, 'باز کردن در ماشین...', '#38bdf8');
     }
 
     function updateCarEntryAnim(dt) {
@@ -2909,60 +3647,165 @@
       a.age += dt;
       const t = Math.min(1, a.age / a.duration);
       const sideX = Math.cos(car.yaw), sideZ = -Math.sin(car.yaw);
-      const doorX = car.pos.x - sideX * 2.05, doorZ = car.pos.z - sideZ * 2.05;
+      // Driver door stand point (left side of car) and driver seat point inside cabin
+      const doorX = car.pos.x - sideX * 2.15, doorZ = car.pos.z - sideZ * 2.15;
+      const seatX = car.pos.x - sideX * 0.42, seatZ = car.pos.z - sideZ * 0.42;
+      const faceDoorYaw = Math.atan2(car.pos.x - doorX, car.pos.z - doorZ);
 
-      if (t < 0.34) {
-        // Stage 1: walk smoothly to driver door
-        const k = t / 0.34;
-        player.pos.set(THREE.MathUtils.lerp(a.startPos.x, doorX, k), 0, THREE.MathUtils.lerp(a.startPos.z, doorZ, k));
-        player.yaw = Math.atan2(doorX - a.startPos.x, doorZ - a.startPos.z);
+      // Keep character 100% real-size (NEVER shrink!)
+      player.root.scale.setScalar(1);
+
+      if (a.mode === 'exit') {
+        if (t < 0.24) {
+          // Stage 1: Door swings open from inside
+          const k = t / 0.24;
+          const ease = 1 - Math.pow(1 - k, 3);
+          if (!a.doorOpened) { a.doorOpened = true; sfx.playDoorOpen(); }
+          car.doorPivot.visible = true;
+          car.doorPivot.rotation.y = 1.18 * ease;
+          player.pos.set(seatX, -0.32, seatZ);
+          player.yaw = car.yaw;
+          player.root.position.copy(player.pos);
+          player.root.rotation.y = player.yaw;
+          setFighterAnim(player, 'idle', 0.08, 1.0);
+          if (player.mixer) player.mixer.update(dt);
+          applyCarPoseBones(player, { duck: 0.55, sit: 1.0, pull: k * 0.8 });
+        } else if (t < 0.72) {
+          // Stage 2: Duck head under roof, step out onto street & stand upright!
+          const k = (t - 0.24) / 0.48;
+          const smooth = k * k * (3 - 2 * k);
+          car.doorPivot.visible = true;
+          car.doorPivot.rotation.y = 1.18;
+          player.pos.set(
+            THREE.MathUtils.lerp(seatX, doorX, smooth),
+            THREE.MathUtils.lerp(-0.32, 0, smooth),
+            THREE.MathUtils.lerp(seatZ, doorZ, smooth)
+          );
+          player.yaw = lerpAngle(car.yaw, faceDoorYaw + Math.PI, smooth);
+          player.root.position.copy(player.pos);
+          player.root.rotation.y = player.yaw;
+          car.body.rotation.z = -Math.sin(k * Math.PI) * 0.045;
+          setFighterAnim(player, 'idle', 0.1, 1.0);
+          if (player.mixer) player.mixer.update(dt);
+          const duckCurve = Math.sin(k * Math.PI) * 0.85;
+          applyCarPoseBones(player, { duck: duckCurve, sit: 1 - smooth });
+        } else {
+          // Stage 3: Turn slightly and push door shut behind you!
+          const k = (t - 0.72) / 0.28;
+          const ease = k * k;
+          car.doorPivot.visible = true;
+          car.doorPivot.rotation.y = 1.18 * (1 - ease);
+          car.body.rotation.z = 0;
+          player.pos.set(doorX, 0, doorZ);
+          player.yaw = lerpAngle(player.yaw, faceDoorYaw, dt * 8);
+          player.root.position.copy(player.pos);
+          player.root.rotation.y = player.yaw;
+          setFighterAnim(player, 'idle', 0.1, 1.0);
+          if (player.mixer) player.mixer.update(dt);
+          applyCarPoseBones(player, { reach: Math.sin(k * Math.PI) * 0.85 });
+          if (k > 0.85 && !a.doorClosed) { a.doorClosed = true; sfx.playDoorClose(); }
+        }
+        if (t >= 1) {
+          car.doorPivot.rotation.y = 0;
+          car.doorPivot.visible = false;
+          car.body.rotation.z = 0;
+          player.pos.set(doorX - sideX * 0.35, 0, doorZ - sideZ * 0.35);
+          player.root.position.copy(player.pos);
+          showPopText(player.pos, 'پیاده شدی', '#bae6fd');
+          carEntryAnim = null;
+        }
+        return;
+      }
+
+      // ===== ENTER CAR: 5 REALISTIC STAGES (ZERO SHRINK!) =====
+      if (t < 0.28) {
+        // Stage 1: Walk smoothly to driver door & turn toward it
+        const k = t / 0.28;
+        const smooth = k * (2 - k);
+        player.pos.set(THREE.MathUtils.lerp(a.startPos.x, doorX, smooth), 0, THREE.MathUtils.lerp(a.startPos.z, doorZ, smooth));
+        const walkYaw = Math.atan2(doorX - a.startPos.x, doorZ - a.startPos.z);
+        player.yaw = k > 0.72 ? lerpAngle(walkYaw, faceDoorYaw, (k - 0.72) / 0.28) : walkYaw;
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        setFighterAnim(player, 'walk', 0.12, 1.35);
+        setFighterAnim(player, 'walk', 0.1, 1.35);
         if (player.mixer) player.mixer.update(dt);
-      } else if (t < 0.54) {
-        // Stage 2: VISIBLE hinged driver door swings wide open!
-        const k = (t - 0.34) / 0.20;
-        const ease = 1 - Math.pow(1 - k, 3);
-        if (!a.doorOpened) {
-          a.doorOpened = true;
-          sfx.playDoorOpen();
-          car.doorPivot.visible = true;
-          showPopText(car.pos, 'سوار شدن...', '#38bdf8');
-        }
-        car.doorPivot.visible = true;
-        car.doorPivot.rotation.y = 1.18 * ease;
-        // Turn hero toward open door
-        player.yaw = Math.atan2(car.pos.x - doorX, car.pos.z - doorZ);
+      } else if (t < 0.50) {
+        // Stage 2: Reach right hand to door handle -> pull door wide open!
+        const k = (t - 0.28) / 0.22;
+        player.pos.set(doorX, 0, doorZ);
+        player.yaw = lerpAngle(player.yaw, faceDoorYaw, Math.min(1, dt * 14));
+        player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        setFighterAnim(player, 'idle', 0.1, 1.0);
+        setFighterAnim(player, 'idle', 0.08, 1.0);
         if (player.mixer) player.mixer.update(dt);
+
+        if (k < 0.42) {
+          // Hand reaches out to grab handle
+          const rk = k / 0.42;
+          applyCarPoseBones(player, { reach: rk });
+        } else {
+          // Pull handle back -> door swings open in exact sync with hand!
+          const pk = (k - 0.42) / 0.58;
+          const ease = 1 - Math.pow(1 - pk, 3);
+          if (!a.doorOpened) {
+            a.doorOpened = true;
+            sfx.playDoorOpen();
+            car.doorPivot.visible = true;
+          }
+          car.doorPivot.visible = true;
+          car.doorPivot.rotation.y = 1.18 * ease;
+          applyCarPoseBones(player, { reach: 1 - pk * 0.55, pull: pk });
+        }
       } else if (t < 0.78) {
-        // Stage 3: Smooth duck-and-enter into car seat (door stays wide open, suspension dips!)
-        const k = (t - 0.54) / 0.24;
+        // Stage 3: Duck head & torso under roof, bend knees, step into seat & rotate forward!
+        const k = (t - 0.50) / 0.28;
+        const smooth = k * k * (3 - 2 * k);
         car.doorPivot.visible = true;
         car.doorPivot.rotation.y = 1.18;
-        player.pos.set(THREE.MathUtils.lerp(doorX, car.pos.x, k), 0, THREE.MathUtils.lerp(doorZ, car.pos.z, k));
+        player.pos.set(
+          THREE.MathUtils.lerp(doorX, seatX, smooth),
+          THREE.MathUtils.lerp(0, -0.34, smooth),
+          THREE.MathUtils.lerp(doorZ, seatZ, smooth)
+        );
+        player.yaw = lerpAngle(faceDoorYaw, car.yaw, smooth);
         player.root.position.copy(player.pos);
-        player.root.scale.setScalar(1 - k * 0.35);
-        car.body.rotation.z = Math.sin(k * Math.PI) * 0.06;
-        car.body.position.y = -Math.sin(k * Math.PI) * 0.07;
-        if (k > 0.72) player.root.visible = false;
-      } else if (t < 0.90) {
-        // Stage 4: Door swings smoothly SHUT!
-        const k = (t - 0.78) / 0.12;
+        player.root.rotation.y = player.yaw;
+        // Suspension dips realistically with driver weight
+        car.body.rotation.z = Math.sin(k * Math.PI) * 0.065;
+        car.body.position.y = -Math.sin(k * Math.PI) * 0.075;
+        setFighterAnim(player, 'idle', 0.08, 1.0);
+        if (player.mixer) player.mixer.update(dt);
+        // Duck deepest right while clearing the roof (k ~ 0.45), sit into seat (0 -> 1)
+        const duckAmt = Math.sin(k * Math.PI) * 0.95 + smooth * 0.18;
+        applyCarPoseBones(player, { duck: duckAmt, sit: smooth, steer: Math.max(0, (k - 0.5) * 2) });
+      } else if (t < 0.91) {
+        // Stage 4: Pull door shut from inside with heavy THUD!
+        const k = (t - 0.78) / 0.13;
         const ease = k * k;
         car.doorPivot.visible = true;
         car.doorPivot.rotation.y = 1.18 * (1 - ease);
         car.body.rotation.z = 0;
         car.body.position.y = 0;
+        player.pos.set(seatX, -0.34, seatZ);
+        player.yaw = car.yaw;
+        player.root.position.copy(player.pos);
+        player.root.rotation.y = player.yaw;
+        setFighterAnim(player, 'idle', 0.08, 1.0);
+        if (player.mixer) player.mixer.update(dt);
+        applyCarPoseBones(player, { duck: 0.2, sit: 1.0, pull: 1 - k, steer: k });
+        if (k > 0.82 && !a.doorClosed) {
+          a.doorClosed = true;
+          sfx.playDoorClose();
+          player.root.visible = false;
+        }
       } else {
-        // Stage 5: IGNITION crank + headlights flash + subtle engine rumble shake!
-        const k = (t - 0.90) / 0.10;
+        // Stage 5: Ignition crank + headlights + engine rumble!
+        const k = (t - 0.91) / 0.09;
         if (!a.ignited) {
           a.ignited = true;
           car.doorPivot.rotation.y = 0;
           car.doorPivot.visible = false;
+          player.root.visible = false;
           sfx.playIgnition();
           addScreenShake(0.22, 0.18);
           car.beamMat.opacity = 0.24;
@@ -3009,9 +3852,10 @@
             fwdVel *= Math.exp(-5.5 * dt);
             latVel *= Math.exp(-2.8 * dt); // Handbrake lets the tail slide into a smooth drift!
           } else if (Math.abs(throttle) > 0.05) {
-            const torqueCurve = 1.0 - 0.35 * Math.min(1, Math.abs(fwdVel) / c.maxSpeed);
-            const accel = (throttle > 0 ? 31 : 21) * torqueCurve;
-            fwdVel = THREE.MathUtils.clamp(fwdVel + throttle * accel * dt, -16, c.maxSpeed);
+            const effMaxSpeed = c.maxSpeed * getCarMult();
+            const torqueCurve = 1.0 - 0.35 * Math.min(1, Math.abs(fwdVel) / effMaxSpeed);
+            const accel = (throttle > 0 ? 31 : 21) * torqueCurve * getCarMult();
+            fwdVel = THREE.MathUtils.clamp(fwdVel + throttle * accel * dt, -16, effMaxSpeed);
           } else {
             fwdVel *= Math.exp(-1.6 * dt);
           }
@@ -3057,9 +3901,10 @@
           // Ramming rivals sends them flying!
           if (Math.abs(c.speedCur) > 7) {
             for (const f of fighters) {
-              if (f.team !== 'rivals' || f.dead || f.imprisoned) continue;
+              if (f.team !== 'rivals' || f.dead || f.imprisoned || (f._ramCd && f._ramCd > 0)) continue;
               const d = f.pos.distanceTo(c.pos);
               if (d < 3.6) {
+                f._ramCd = 0.65;
                 damageTarget(player, f, Math.min(50, Math.round(Math.abs(c.speedCur) * 1.4)), 24, 11, 'تصادف!', '#fb7185');
                 addScreenShake(0.4, 0.16);
                 sfx.playPunch(true);
@@ -3296,6 +4141,13 @@
       loader.load(
         url,
         (gltf) => {
+          gltf.scene.traverse((ch) => {
+            if (ch.isMesh) {
+              markSharedResource(ch.geometry);
+              if (Array.isArray(ch.material)) ch.material.forEach(markSharedResource);
+              else markSharedResource(ch.material);
+            }
+          });
           slot.gltf = gltf;
           gltf.animations.forEach((clip) => {
             slot.clips[clip.name.toLowerCase()] = clip;
@@ -3396,6 +4248,31 @@
             tail.rotation.z = 0.45;
             rigBones['Hips'].add(tail);
           }
+        } else if (extraType === 'hidden' && rigBones['Head']) {
+          // Censored pixelated anonymous visor + dark hood silhouette (no photo / no voice!)
+          const hCv = document.createElement('canvas');
+          hCv.width = 128; hCv.height = 64;
+          const hCtx = hCv.getContext('2d');
+          hCtx.fillStyle = '#020617'; hCtx.fillRect(0, 0, 128, 64);
+          for (let px = 0; px < 128; px += 16) {
+            for (let py = 0; py < 64; py += 16) {
+              hCtx.fillStyle = ((px + py) / 16) % 2 === 0 ? '#0f172a' : '#1e293b';
+              hCtx.fillRect(px, py, 16, 16);
+            }
+          }
+          hCtx.strokeStyle = '#22c55e'; hCtx.lineWidth = 4; hCtx.strokeRect(2, 2, 124, 60);
+          hCtx.fillStyle = '#4ade80'; hCtx.font = 'bold 34px monospace';
+          hCtx.textAlign = 'center'; hCtx.textBaseline = 'middle';
+          hCtx.fillText('???', 64, 34);
+          const hTex = new THREE.CanvasTexture(hCv);
+          const censorMat = new THREE.MeshBasicMaterial({ map: hTex });
+          const hoodMat = new THREE.MeshLambertMaterial({ color: 0x090d16 });
+          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.06), censorMat);
+          visor.position.set(0, 0.045, 0.125);
+          const hoodShell = new THREE.Mesh(new THREE.SphereGeometry(0.155, 10, 8), hoodMat);
+          hoodShell.position.set(0, 0.06, -0.02);
+          hoodShell.scale.set(1.05, 1.12, 1.08);
+          rigBones['Head'].add(hoodShell, visor);
         }
 
         const mixer = new THREE.AnimationMixer(clone);
@@ -3877,6 +4754,42 @@
       hideBush.position.set(-19.1, 0.85, 86.2); hideBush.scale.set(1.1, 0.9, 1.2);
       ambientGroup.add(hamza.root, hideCrate, hideBush);
 
+      // 13. ALIREZA HIDDEN (علیرضا هیدن — anonymous hoodie & censored face hiding behind stealth cover!)
+      const alirezaHidden = createHumanSkinnedMesh('npc', { topColor: 0x0f172a, pantsColor: 0x020617, hairColor: 0x020617 });
+      alirezaHidden.root.position.set(18.8, 0, 82);
+      alirezaHidden.root.rotation.y = -Math.PI * 0.55;
+      // Fallback censored bar on procedural head (replaced automatically once GLB rig attaches)
+      const fallbackCensor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.14), new THREE.MeshBasicMaterial({ color: 0x020617 }));
+      fallbackCensor.position.set(0, 2.38, 0.24);
+      alirezaHidden.root.add(fallbackCensor);
+      // Stealth cover wall + fake CCTV camera pole he hides from
+      const stealthGrp = new THREE.Group();
+      const sWall = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.75, 0.38), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+      sWall.position.set(16.8, 0.88, 82);
+      sWall.rotation.y = Math.PI * 0.5;
+      const sCv = document.createElement('canvas');
+      sCv.width = 256; sCv.height = 128;
+      const sCtx = sCv.getContext('2d');
+      sCtx.fillStyle = '#020617'; sCtx.fillRect(0, 0, 256, 128);
+      sCtx.strokeStyle = '#22c55e'; sCtx.lineWidth = 6; sCtx.strokeRect(4, 4, 248, 120);
+      sCtx.fillStyle = '#4ade80'; sCtx.font = 'bold 30px Tahoma, sans-serif';
+      sCtx.textAlign = 'center'; sCtx.textBaseline = 'middle';
+      sCtx.fillText('بدون عکس و ویس', 128, 48);
+      sCtx.fillStyle = '#94a3b8'; sCtx.font = 'bold 22px monospace';
+      sCtx.fillText('[ ENCRYPTED ]', 128, 92);
+      const sTex = new THREE.CanvasTexture(sCv);
+      const sSign = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.92), new THREE.MeshBasicMaterial({ map: sTex, side: THREE.DoubleSide }));
+      sSign.position.set(16.58, 1.12, 82);
+      sSign.rotation.y = -Math.PI * 0.5;
+      const cctvPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 4.2, 8), new THREE.MeshLambertMaterial({ color: 0x475569 }));
+      cctvPole.position.set(17.5, 2.1, 79.4);
+      const cctvCam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.55), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+      cctvCam.position.set(17.5, 4.1, 79.65);
+      const cctvLed = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      cctvLed.position.set(17.5, 4.14, 79.94);
+      stealthGrp.add(sWall, sSign, cctvPole, cctvCam, cctvLed);
+      ambientGroup.add(alirezaHidden.root, stealthGrp);
+
       ambientNpcs = {
         bubbles,
         viana, vianaBubble: reg('ویانا', '#ec4899'), vianaAngle: 0.4,
@@ -3895,21 +4808,22 @@
         mobina, mobinaBubble: reg('مبینا کفتار', '#a8a29e'), mobinaAct: 'laugh', mobinaActT: 2.8,
         seyed, seyedBubble: reg('سید', '#ef4444'), seyedDirX: 0, seyedDirZ: 1, seyedTimer: 2.0, seyedScreamCd: 0, seyedPanic: false,
         hamza, hamzaBubble: reg('حمزه نیگر', '#475569'),
+        alirezaHidden, alirezaHiddenBubble: reg('علیرضا هیدن', '#22c55e'), cctvCam, cctvLed,
+        _femaleRigAttached: false, _maleRigAttached: false,
         proxCd: {},
         whippables: [
-          { obj: sanaz, name: 'ساناز', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: dina, name: 'دینا', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: zara, name: 'زارا کرجی', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: mahdiElev, name: 'مهدی آسانسور', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: mohammadehsan, name: 'محمداحسان', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: yashar, name: 'یاشار', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: farhad, name: 'فرهاد قدکوتاه', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: shima, name: 'شیما میمون', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: mobina, name: 'مبینا کفتار', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: seyed, name: 'سید', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: hamza, name: 'حمزه نیگر', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: viana, name: 'ویانا', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: ramin, name: 'رامین', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: sanaz, name: 'ساناز', key: 'sanaz', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: dina, name: 'دینا', key: 'dina', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: zara, name: 'زارا کرجی', key: 'zara', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: yashar, name: 'یاشار', key: 'yashar', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: farhad, name: 'فرهاد قدکوتاه', key: 'farhad', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: shima, name: 'شیما میمون', key: 'shima', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: mobina, name: 'مبینا کفتار', key: 'mobina', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: seyed, name: 'سید', key: 'seyed', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: hamza, name: 'حمزه نیگر', key: 'hamza', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: viana, name: 'ویانا', key: 'viana', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: ramin, name: 'رامین', key: 'ramin', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
+          { obj: alirezaHidden, name: 'علیرضا هیدن', key: 'alireza_hidden', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
         ]
       };
     }
@@ -3989,9 +4903,13 @@
       }
 
       positionNpcBubble(a.raminBubble, a.ramin.root.position, 3.1,
-        a.raminMode === 'pride' ? 'دارم با سرعت ۱۶۰ تا میرم اصلاً مهم نیستتت! اونا منو مسخره کردننن!' : 'ویانا صبر کن!',
+        a.raminMode === 'pride'
+          ? getRotatingDlgLine('ramin', 'pride', 'دارم با سرعت ۱۶۰ تا میرم اصلاً مهم نیستتت!', 4.8, time)
+          : getRotatingDlgLine('ramin', 'chase', 'ویانا صبر کن!', 4.8, time),
         a.raminMode === 'pride' || player.pos.distanceTo(a.ramin.root.position) < 22);
-      positionNpcBubble(a.vianaBubble, a.viana.root.position, 2.8, 'عمراً بهم برسی!', a.raminMode === 'chase' && player.pos.distanceTo(a.viana.root.position) < 18);
+      positionNpcBubble(a.vianaBubble, a.viana.root.position, 2.8,
+        getRotatingDlgLine('viana', 'idle', 'عمراً بهم برسی!', 5.0, time),
+        a.raminMode === 'chase' && player.pos.distanceTo(a.viana.root.position) < 20);
 
       // 2. Wall Peekers
       a.peekTimer -= dt;
@@ -4005,7 +4923,7 @@
         wp.mesh.root.position.y = THREE.MathUtils.lerp(wp.mesh.root.position.y, isUp ? 3.2 : 1.0, dt * 6);
         wp.mesh.bones.leftArm.rotation.x = isUp ? -2.2 + Math.sin(time * 8) * 0.2 : 0;
         wp.mesh.bones.rightArm.rotation.x = isUp ? -2.2 - Math.sin(time * 8) * 0.2 : 0;
-        positionNpcBubble(wp.bubble, wp.mesh.root.position, 3.0, wp.line, isUp);
+        positionNpcBubble(wp.bubble, wp.mesh.root.position, 3.0, getRotatingDlgLine(wp.key, 'peek', wp.line, 5.2, time), isUp);
       });
 
       // 3. Sanaz smoking with real 3D cigarette + smoke from actual ember tip
@@ -4045,7 +4963,9 @@
         setNpcAnim(a.sanaz, 'idle', 1.0);
       }
       positionNpcBubble(a.sanazBubble, a.sanaz.root.position, 3.0,
-        (a.sanazPhase >= 6 && a.sanazPhase < 8.4) ? getDlgLine('sanaz', 'fall', 'آخ! خوردم زمین!') : getDlgLine('sanaz', 'idle', 'ولی فندک دادنش...'),
+        (a.sanazPhase >= 6 && a.sanazPhase < 8.4)
+          ? getRotatingDlgLine('sanaz', 'fall', 'آخ! خوردم زمین!', 4.0, time)
+          : getRotatingDlgLine('sanaz', 'idle', 'ولی فندک دادنش...', 5.2, time),
         player.pos.distanceTo(a.sanaz.root.position) < 22);
 
       // 3B. DINA + HAY PICKUP QUEST (pickup یونجه -> give to Dina -> company reward!)
@@ -4081,8 +5001,8 @@
         a.hayGrp.rotation.x = Math.sin(time * 6) * 0.14;
         if (a.dinaThanked) a.dina.root.position.y = Math.abs(Math.sin(time * 7)) * 0.35;
         const dLine = a.dinaThanked
-          ? getDlgLine('dina', 'thanks', 'مرسی! کجا بریم یه شرکت از بابامو بزنم به حسابت')
-          : (a.hayState === 'carrying' ? 'بده من یونجه رو!' : getDlgLine('dina', 'idle', 'یکی از شرکتای بابام واسه تو'));
+          ? getRotatingDlgLine('dina', 'thanks', 'مرسی! کجا بریم یه شرکت از بابامو بزنم به حسابت', 5.0, time)
+          : (a.hayState === 'carrying' ? 'بده من یونجه رو!' : getRotatingDlgLine('dina', 'idle', 'یکی از شرکتای بابام واسه تو', 5.4, time));
         positionNpcBubble(a.dinaBubble, a.dina.root.position, 3.2, dLine, a.dinaThanked || player.pos.distanceTo(a.dina.root.position) < 22);
       }
 
@@ -4128,8 +5048,8 @@
         a.mahdiElev.root.rotation.y += diffYaw * Math.min(1, dt * 6.5);
         a.mahdiElev.root.position.y = Math.abs(Math.sin(time * 2.2)) * 0.05;
         const mahdiLine = isNearMahdi
-          ? getDlgLine('mahdi_elev', 'broke', 'داری دو تومن دستی بدی بدجوری جیبم خالیه')
-          : getDlgLine('mahdi_elev', 'idle', 'حاجی خوبه ایران خر تو خره وگرنه بابت دیویست نفری از اسانسورای ما مردن ده بار اعدام میشدیم');
+          ? getRotatingDlgLine('mahdi_elev', 'broke', 'داری دو تومن دستی بدی بدجوری جیبم خالیه', 4.8, time)
+          : getRotatingDlgLine('mahdi_elev', 'idle', 'حاجی خوبه ایران خر تو خره وگرنه بابت دیویست نفری از اسانسورای ما مردن ده بار اعدام میشدیم', 5.8, time);
         positionNpcBubble(a.mahdiElevBubble, a.mahdiElev.root.position, 3.4, mahdiLine, dMahdi < 24);
       }
 
@@ -4140,7 +5060,7 @@
           a.fixSteamCd = 0.7;
           spawnParticles(_tmpVecA.set(-17.6, 1.4, -66), 0xe2e8f0, 1, 1.6);
         }
-        positionNpcBubble(a.gorillaBubble, a.gorillaGrp.position, 3.6, getDlgLine('mohammadehsan', 'idle', 'این ماشینو دارم ردیف می‌کنم!'), player.pos.distanceTo(a.gorillaGrp.position) < 24);
+        positionNpcBubble(a.gorillaBubble, a.gorillaGrp.position, 3.6, getRotatingDlgLine('mohammadehsan', 'idle', 'این ماشینو دارم ردیف می‌کنم!', 5.4, time), player.pos.distanceTo(a.gorillaGrp.position) < 24);
       }
 
       // 3E. YASHAR (lying on stomach smoking picnic stove / پیک‌نیک!)
@@ -4150,7 +5070,7 @@
           a.yasharSmokeCd = 0.55;
           spawnParticles(_tmpVecA.set(13.6, 1.25, -108), 0xcbd5e1, 1, 1.5);
         }
-        positionNpcBubble(a.yasharBubble, a.yashar.root.position, 2.5, getDlgLine('yashar', 'idle', 'بذار دراز بکشم سر پیکنیک، اصلاً حوصله ندارم...'), player.pos.distanceTo(a.yashar.root.position) < 24);
+        positionNpcBubble(a.yasharBubble, a.yashar.root.position, 2.5, getRotatingDlgLine('yashar', 'idle', 'بذار دراز بکشم سر پیکنیک، اصلاً حوصله ندارم...', 5.6, time), player.pos.distanceTo(a.yashar.root.position) < 24);
       }
 
       // 3F. FARHAD (half-height singer/blogger singing into the giant 3x microphone!)
@@ -4163,7 +5083,7 @@
           showPopText(_tmpVecA.set(-13.6, 3.9, 54 + (Math.random() - 0.5) * 0.6), Math.random() < 0.5 ? '♪' : '♫', '#38bdf8');
         }
         positionNpcBubble(a.farhadBubble, a.farhad.root.position, 1.9,
-          getDlgLine('farhad', 'idle', 'قد من کوتاهه ولی اراده‌م بلنده! نگو کوچولو!'),
+          getRotatingDlgLine('farhad', 'idle', 'قد من کوتاهه ولی اراده‌م بلنده! نگو کوچولو!', 5.0, time),
           dFarhad < 24);
       }
 
@@ -4187,7 +5107,7 @@
           a.shima.root.rotation.y = -Math.PI * 0.5 + Math.cos(time * 3.5) * 0.5;
         }
         positionNpcBubble(a.shimaBubble, a.shima.root.position, 3.2,
-          getDlgLine('shima', 'idle', 'او او آ آ! موز داری بدی؟'),
+          getRotatingDlgLine('shima', 'idle', 'او او آ آ! موز داری بدی؟', 5.2, time),
           player.pos.distanceTo(a.shima.root.position) < 24);
       }
 
@@ -4214,7 +5134,7 @@
           a.mobina.root.rotation.y = Math.PI * 0.5 + Math.sin(time * 6.0) * 0.4;
         }
         positionNpcBubble(a.mobinaBubble, a.mobina.root.position, 3.2,
-          getDlgLine('mobina', 'idle', 'هاهاها! هی‌هی‌هی! چی می‌گی تو؟!'),
+          getRotatingDlgLine('mobina', 'idle', 'هاهاها! هی‌هی‌هی! چی می‌گی تو؟!', 5.2, time),
           player.pos.distanceTo(a.mobina.root.position) < 24);
       }
 
@@ -4255,19 +5175,90 @@
           setNpcAnim(a.seyed, 'walk', 0.9);
         }
         const sLine = a.seyedPanic
-          ? getDlgLine('seyed', 'scream', 'آااای جیغغغغ! بابا حمزه کمککک!')
-          : getDlgLine('seyed', 'idle', 'بابا حمزه کجایی؟! باباااا!');
+          ? getRotatingDlgLine('seyed', 'scream', 'آااای جیغغغغ! بابا حمزه کمککک!', 3.6, time)
+          : getRotatingDlgLine('seyed', 'idle', 'بابا حمزه کجایی؟! باباااا!', 5.0, time);
         positionNpcBubble(a.seyedBubble, a.seyed.root.position, 3.0, sLine, dSeyed < 26);
       }
 
-      // 3J. HAMZA (hiding behind the crate & bush, peeking up occasionally!)
+      // 3J. HAMZA (hiding normally; during hamza_seyed quest runs WITH player to chase Seyed, then flees after Seyed is whipped!)
       if (a.hamza) {
-        const peekWave = Math.sin(time * 1.4);
-        a.hamza.root.position.y = peekWave > 0.2 ? 0.0 : -0.65;
-        const dHamza = player.pos.distanceTo(a.hamza.root.position);
-        positionNpcBubble(a.hamzaBubble, a.hamza.root.position, 2.75,
-          getDlgLine('hamza', 'idle', 'شیشش! آروم باش! به سید نگین اینجام!'),
-          dHamza < 22 && peekWave > -0.15);
+        const q = state.activeQuest;
+        if (q && q.id === 'hamza_seyed' && q.stage === 'chase_seyed' && a.seyed) {
+          // Hamza runs alongside player toward Seyed!
+          const hx = a.hamza.root.position.x, hz = a.hamza.root.position.z;
+          const tx = a.seyed.root.position.x, tz = a.seyed.root.position.z;
+          const dx = tx - hx, dz = tz - hz, dist = Math.hypot(dx, dz);
+          if (dist > 3.2) {
+            const spd = 10.2;
+            a.hamza.root.position.x = THREE.MathUtils.clamp(hx + (dx / dist) * spd * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
+            a.hamza.root.position.z = THREE.MathUtils.clamp(hz + (dz / dist) * spd * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
+            a.hamza.root.position.y = Math.abs(Math.sin(time * 15)) * 0.12;
+            a.hamza.root.rotation.y = Math.atan2(dx, dz);
+            setNpcAnim(a.hamza, 'run', 1.3);
+          } else {
+            a.hamza.root.position.y = 0;
+            setNpcAnim(a.hamza, 'idle', 1.0);
+          }
+          positionNpcBubble(a.hamzaBubble, a.hamza.root.position, 2.9, 'بگیرش شاهرخ/یاسین! نذار سید در بره!', true);
+        } else if (q && q.id === 'hamza_seyed' && q.stage === 'whip_hamza') {
+          // Player betrayed Hamza too — Hamza flees in panic!
+          const hx = a.hamza.root.position.x, hz = a.hamza.root.position.z;
+          const dx = hx - player.pos.x, dz = hz - player.pos.z, dist = Math.max(0.1, Math.hypot(dx, dz));
+          a.hamza.root.position.x = THREE.MathUtils.clamp(hx + (dx / dist) * 9.8 * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
+          a.hamza.root.position.z = THREE.MathUtils.clamp(hz + (dz / dist) * 9.8 * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
+          a.hamza.root.position.y = Math.abs(Math.sin(time * 16)) * 0.14;
+          a.hamza.root.rotation.y = Math.atan2(dx, dz);
+          setNpcAnim(a.hamza, 'run', 1.35);
+          positionNpcBubble(a.hamzaBubble, a.hamza.root.position, 2.9, 'ای نامرد قرار نبود منم شلاق بزنی!! کمککک!', true);
+        } else {
+          const peekWave = Math.sin(time * 1.4);
+          a.hamza.root.position.y = peekWave > 0.2 ? 0.0 : -0.65;
+          const dHamza = player.pos.distanceTo(a.hamza.root.position);
+          positionNpcBubble(a.hamzaBubble, a.hamza.root.position, 2.75,
+            getRotatingDlgLine('hamza', 'idle', 'شیشش! آروم باش! به سید نگین اینجام!', 5.4, time),
+            dHamza < 22 && peekWave > -0.15);
+        }
+      }
+
+      // 3J2. ALIREZA HIDDEN (cautiously scanning CCTV & ducking behind cover; silent encrypted text only!)
+      if (a.alirezaHidden) {
+        if (a.cctvCam) a.cctvCam.rotation.y = Math.sin(time * 0.9) * 0.65;
+        if (a.cctvLed) a.cctvLed.visible = Math.floor(time * 2.5) % 2 === 0;
+        const dAli = player.pos.distanceTo(a.alirezaHidden.root.position);
+        const fastNear = dAli < 7.5 && Math.hypot(player.vel.x, player.vel.z) > 8.5;
+        const targetY = fastNear ? -0.52 : (Math.sin(time * 1.6) > -0.3 ? 0.0 : -0.35);
+        a.alirezaHidden.root.position.y = THREE.MathUtils.lerp(a.alirezaHidden.root.position.y, targetY, dt * 6);
+        a.alirezaHidden.root.rotation.y = -Math.PI * 0.55 + Math.sin(time * 1.3) * 0.35;
+        positionNpcBubble(a.alirezaHiddenBubble, a.alirezaHidden.root.position, 2.95,
+          getRotatingDlgLine('alireza_hidden', 'idle', '[متن رمزنگاری‌شده]: حاجی از من عکس نگیر، ویسم نمیدم!', 5.0, time),
+          dAli < 24);
+      }
+
+      // 3J3. Active Villain Quest Flee AI (Farhad, Alireza Hidden, Shima, Mobina)
+      if (state.activeQuest) {
+        const q = state.activeQuest;
+        const fleeFromPlayer = (npc, spd, bubble, msg, bOff) => {
+          if (!npc) return;
+          const rx = npc.root.position.x, rz = npc.root.position.z;
+          let dx = rx - player.pos.x, dz = rz - player.pos.z;
+          if (Math.abs(rx) > 65) dx -= Math.sign(rx) * 18;
+          if (Math.abs(rz) > 105) dz -= Math.sign(rz) * 18;
+          const dist = Math.max(0.1, Math.hypot(dx, dz));
+          npc.root.position.x = THREE.MathUtils.clamp(rx + (dx / dist) * spd * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
+          npc.root.position.z = THREE.MathUtils.clamp(rz + (dz / dist) * spd * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
+          npc.root.position.y = Math.abs(Math.sin(time * 16)) * 0.14;
+          npc.root.rotation.y = Math.atan2(dx, dz);
+          setNpcAnim(npc, 'run', 1.3);
+          if (bubble) positionNpcBubble(bubble, npc.root.position, bOff, msg, true);
+        };
+        if (q.id === 'farhad_live' && a.farhad) {
+          fleeFromPlayer(a.farhad, 9.2, a.farhadBubble, 'بچه‌ها دارن لایو رو می‌بندن! کمککک!', 2.0);
+        } else if (q.id === 'alireza_expose' && a.alirezaHidden) {
+          fleeFromPlayer(a.alirezaHidden, 10.4, a.alirezaHiddenBubble, 'یا علی عکس نگیر! ویسم نمیدم فراررر!', 3.0);
+        } else if (q.id === 'shima_mobina') {
+          if (!q.hitShima && a.shima) fleeFromPlayer(a.shima, 9.4, a.shimaBubble, 'او او آ آ! شلاق دارن بدو!', 3.2);
+          if (!q.hitMobina && a.mobina) fleeFromPlayer(a.mobina, 9.4, a.mobinaBubble, 'هی‌هی‌هی! ولمون کنین نامردا!', 3.2);
+        }
       }
 
       // 3K. Random proximity dialogue trigger when walking close to NPCs
@@ -4280,6 +5271,7 @@
           { key: 'zara', cat: 'idle', pos: a.zara && a.zara.root.position },
           { key: 'sanaz', cat: 'idle', pos: a.sanaz && a.sanaz.root.position },
           { key: 'yashar', cat: 'idle', pos: a.yashar && a.yashar.root.position },
+          { key: 'alireza_hidden', cat: 'idle', pos: a.alirezaHidden && a.alirezaHidden.root.position },
         ];
         for (let pi = 0; pi < proxList.length; pi++) {
           const item = proxList[pi];
@@ -4301,7 +5293,7 @@
       a.delaraBike.rotation.y = Math.atan2(Math.sin(a.delaraAngle), -Math.cos(a.delaraAngle));
       const ped = Math.sin(time * 11) * 0.7;
       a.delara.bones.leftLeg.rotation.x = -0.6 + ped; a.delara.bones.rightLeg.rotation.x = -0.6 - ped;
-      positionNpcBubble(a.delaraBubble, a.delaraBike.position, 3.0, getDlgLine('delara', 'idle', 'دلارا بوشهری روی دوچرخه'), player.pos.distanceTo(a.delaraBike.position) < 24);
+      positionNpcBubble(a.delaraBubble, a.delaraBike.position, 3.0, getRotatingDlgLine('delara', 'idle', 'دلارا بوشهری روی دوچرخه', 5.2, time), player.pos.distanceTo(a.delaraBike.position) < 24);
 
       // 5. Zara Karaji facing the portrait board (-X) & sobbing/crying animation
       a.zara.root.rotation.y = -Math.PI * 0.5;
@@ -4313,7 +5305,7 @@
         const side = Math.random() < 0.5 ? -0.10 : 0.10;
         spawnParticles(_tmpVecA.set(a.zara.root.position.x - 0.22, 2.24, a.zara.root.position.z + side), 0x38bdf8, 1, 1.3);
       }
-      positionNpcBubble(a.zaraBubble, a.zara.root.position, 2.8, getDlgLine('zara', 'idle', 'آخ آخ کاش بودی...'), player.pos.distanceTo(a.zara.root.position) < 28);
+      positionNpcBubble(a.zaraBubble, a.zara.root.position, 2.8, getRotatingDlgLine('zara', 'idle', 'آخ آخ کاش بودی...', 5.4, time), player.pos.distanceTo(a.zara.root.position) < 28);
     }
 
     // ==================== FIGHTER SPAWN & COMBAT ====================
@@ -4339,7 +5331,8 @@
         labelEl, hpFillEl: labelEl.querySelector('.float-hp-fill'), txtEl: labelEl.querySelector('.ft-txt'),
         pos: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(), yaw: 0,
         radius: type === 'mahdi' ? 1.18 : 0.96, hp: maxHp, maxHp, energy: 100,
-        speed: isHero ? 13.5 : (type === 'mahdi' ? 7.8 : 9.6),
+        speed: isHero ? (isPlayer ? 13.5 * getSpeedMult() : 13.5) : (type === 'mahdi' ? 7.8 : 9.6),
+        panicMode: false, dodgeCd: 0,
         walkPhase: 0, attackAnim: 0, whipAnim: 0, hitFlash: 0, stunTimer: 0, tumble: 0,
         cagedTimer: 0, cageCenter: new THREE.Vector3(), cageMesh: null,
         imprisoned: false, prisonTimer: 0, prisonMesh: null, dead: false,
@@ -4359,7 +5352,7 @@
         if (f.labelEl && f.labelEl.parentNode) f.labelEl.parentNode.removeChild(f.labelEl);
       });
       fighters = []; cages = []; activeWhip = null; whipInst.visible = false;
-      activeEffects.forEach(e => fxGroup.remove(e.mesh)); activeEffects = [];
+      activeEffects.forEach(e => { fxGroup.remove(e.mesh); if (e.mesh.material) e.mesh.material.dispose(); }); activeEffects = [];
       for (let i = 0; i < MAX_PARTICLES; i++) {
         particlePool[i].active = false; pDummy.position.set(0, -99, 0); pDummy.scale.setScalar(0.0001); pDummy.updateMatrix();
         pInstMesh.setMatrixAt(i, pDummy.matrix);
@@ -4368,9 +5361,10 @@
       clearAmbientCast();
     }
 
+    const sharedShockwaveGeo = markSharedResource(new THREE.RingGeometry(0.4, 0.9, 24));
     function spawnShockwave(pos, colorHex, maxRadius = 7, duration = 0.4) {
       const mesh = new THREE.Mesh(
-        new THREE.RingGeometry(0.4, 0.9, 24),
+        sharedShockwaveGeo,
         new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
       );
       mesh.rotation.x = -Math.PI / 2; mesh.position.set(pos.x, 0.16, pos.z);
@@ -4395,11 +5389,20 @@
       if (!force && state.dialogueCooldown > 0) return;
       const bank = DIALOGUES[charType];
       if (!bank || !bank[category] || !bank[category].length) return;
-      const line = bank[category][Math.floor(Math.random() * bank[category].length)];
+      const line = getDlgLine(charType, category, bank[category][0], true);
       dlgAvatar.textContent = bank.letter; dlgAvatar.style.background = bank.color;
       dlgSpeaker.textContent = bank.name; dlgSpeaker.style.color = bank.color;
       dlgText.textContent = line; dlgBox.classList.add('show');
-      state.dialogueTimer = 3.0; state.dialogueCooldown = force ? 1.4 : 2.6;
+      state.dialogueTimer = 3.2; state.dialogueCooldown = force ? 1.4 : 2.6;
+    }
+
+    function scheduleAllyBanter(chance = 0.35) {
+      if (!ally || ally.dead || Math.random() > chance) return;
+      setTimeout(() => {
+        if (state.screen === 'playing' && ally && !ally.dead && !state.activeTalk) {
+          triggerDialogue(ally.type, 'banter', false);
+        }
+      }, 1750);
     }
 
     function addScreenShake(intensity = 0.4, duration = 0.2) {
@@ -4438,8 +5441,24 @@
         if (liftForce >= 7) target.tumble = Math.min(1.4, target.tumble + 0.9);
       }
       if (attacker.isPlayer && (dmg >= 30 || knockForce >= 14)) state.hitStop = 0.03;
-      if (dmg > 0 || tagText) { spawnParticles(target.pos, tagColor, 9, 8); showPopText(target.pos, tagText || `-${Math.round(dmg)}`, tagColor); }
-      if (attacker.isPlayer) state.score += Math.round(dmg * 2);
+      if (attacker.isPlayer && dmg > 0) {
+        registerPlayerComboHit();
+        const comboMult = Math.min(2.5, 1 + Math.max(0, state.comboCount - 1) * 0.15);
+        state.score += Math.round(dmg * 2 * comboMult);
+        addCoins(Math.max(2, Math.round(dmg * 0.35)));
+      }
+      if (dmg > 0 || tagText) {
+        spawnParticles(target.pos, tagColor, dmg >= 30 ? 15 : 9, dmg >= 30 ? 10 : 8);
+        showPopText(target.pos, tagText || `-${Math.round(dmg)}`, tagColor);
+      }
+
+      // Rival enters Panic/Rage Mode below 50% HP!
+      if (target.team === 'rivals' && !target.panicMode && target.hp > 0 && target.hp <= target.maxHp * 0.5) {
+        target.panicMode = true;
+        target.speed *= 1.22;
+        showPopText(target.pos, '⚡ فاز وحشت و عصبانیت!', '#f43f5e');
+        spawnShockwave(target.pos, 0xf43f5e, 5.5, 0.35);
+      }
 
       if (target.hp <= 0) {
         if (state.selectedMode === 'capture' && target.team === 'rivals') {
@@ -4447,7 +5466,7 @@
           showPopText(target.pos, 'ضعیف شد! زندانیش کن', '#c084fc');
         } else {
           target.dead = true; target.vel.y = 11; target.vel.x += push.x * 14; target.vel.z += push.z * 14;
-          if (target.team === 'rivals') { state.score += 200; showPopText(target.pos, 'ضربه فنی!', '#fb923c'); }
+          if (target.team === 'rivals') { state.score += 200; addCoins(80); showPopText(target.pos, 'ضربه فنی! +80💰', '#fb923c'); }
         }
       }
     }
@@ -4465,7 +5484,7 @@
       for (const t of fighters) {
         if (t.team === f.team || t.dead || t.imprisoned) continue;
         if (f.pos.distanceTo(t.pos) <= 4.4) {
-          const dmg = f.isPlayer ? (isHeavy ? 34 : 22) : (f.team === 'heroes' ? (isHeavy ? 9 : 6) : 8);
+          const dmg = f.isPlayer ? Math.round((isHeavy ? 34 : 22) * getPowerMult()) : (f.team === 'heroes' ? (isHeavy ? 9 : 6) : (f.panicMode ? 14 : 8));
           damageTarget(f, t, dmg, isHeavy ? 15 : 8, isHeavy ? 8 : 3.5, (f.isPlayer && isHeavy) ? `مشت سنگین -${dmg}` : (dmg > 0 ? `-${dmg}` : null), isHeavy ? '#fb923c' : '#fde047');
           hit = true;
         }
@@ -4480,7 +5499,7 @@
         const dx = t.pos.x - f.pos.x, dz = t.pos.z - f.pos.z, dist = Math.hypot(dx, dz);
         if (dist <= 13.0 && ((dx * fx + dz * fz) / Math.max(0.1, dist) > 0.48 || dist < 3.5)) {
           t.stunTimer = Math.max(t.stunTimer, 1.8);
-          const dmg = f.isPlayer ? 42 : 12;
+          const dmg = f.isPlayer ? Math.round(42 * getPowerMult()) : 12;
           damageTarget(f, t, dmg, 13, 8.5, `ضربه شلاق -${dmg}`, '#fbbf24');
           if (Math.random() < 0.78) setTimeout(() => triggerDialogue(t.type, 'whipped'), 320);
         }
@@ -4496,13 +5515,55 @@
             w._fleeX = dx / len; w._fleeZ = dz / len;
             w._fleeTimer = 3.2;
             state.score += 25;
+            if (f.isPlayer) { addCoins(12); registerPlayerComboHit(); }
             spawnParticles(rp, 0xfbbf24, 10, 8);
-            const sc = screams[Math.floor(Math.random() * screams.length)];
+            const sc = w.key === 'alireza_hidden' ? getDlgLine('alireza_hidden', 'flee', 'یا علی دوربینارو خاموش کنین!', true) : screams[Math.floor(Math.random() * screams.length)];
             showPopText(rp, `${sc} +25`, '#fbbf24');
             sfx.playPunch(true);
             addScreenShake(0.28, 0.14);
+
+            // Check active Villain Side Quests!
+            const q = state.activeQuest;
+            if (f.isPlayer && q) {
+              if (q.id === 'hamza_seyed' && q.stage === 'chase_seyed' && w.key === 'seyed') {
+                q.stage = 'whip_hamza';
+                q.label = '😈 سید شلاق خورد! حالا خود حمزه رو هم شلاق بزن!';
+                updateQuestHud();
+                lockNpcBubble('seyed', 'آخ بابا حمزه چطور دلت اومد منو لو بدی!', 4.5);
+                lockNpcBubble('hamza', 'ای وای نکنه الان نوبت منه؟! فراررر!', 4.5);
+                showPopText(rp, '😈 مرحله بعد: حمزه رو شلاق بزن!', '#f43f5e');
+              } else if (q.id === 'hamza_seyed' && q.stage === 'whip_hamza' && w.key === 'hamza') {
+                completeVillainQuest(400, 300, '😈 سید و حمزه هر دو شلاق خوردن!', rp);
+              } else if (q.id === 'farhad_live' && w.key === 'farhad') {
+                lockNpcBubble('farhad', 'بچه‌ها آنسابسکرایب نکنیننن! لایو قطع شد!', 5.0);
+                completeVillainQuest(350, 250, '😈 لایو فرهاد قطع شد!', rp);
+              } else if (q.id === 'alireza_expose' && w.key === 'alireza_hidden') {
+                lockNpcBubble('alireza_hidden', '[سیگنال قطع شد]: عکس شطرنجی لو رفت!!', 5.0);
+                completeVillainQuest(450, 350, '📸 عکس شطرنجی هیدن ثبت شد!', rp);
+              } else if (q.id === 'shima_mobina' && (w.key === 'shima' || w.key === 'mobina')) {
+                if (w.key === 'shima') q.hitShima = true;
+                if (w.key === 'mobina') q.hitMobina = true;
+                const cnt = (q.hitShima ? 1 : 0) + (q.hitMobina ? 1 : 0);
+                q.label = `😈 شیما و مبینا رو شلاق بزن (${cnt}/۲)`;
+                updateQuestHud();
+                if (q.hitShima && q.hitMobina) {
+                  completeVillainQuest(350, 250, '😈 شیما و مبینا ساکت شدن!', rp);
+                }
+              }
+            }
           }
         });
+        // Friendly reaction if player whips near allies Mahdi Elevator or MohammadEhsan Gorilla
+        if (f.isPlayer) {
+          [
+            { npc: ambientNpcs.mahdiElev, msg: '🤝 داداش ما خودی هستیم!' },
+            { npc: ambientNpcs.mohammadehsan, msg: '🤝 رفیقیم داداش، شلاقو ببر سمت بقیه!' }
+          ].forEach((al) => {
+            if (!al.npc) return;
+            const rp = al.npc.root.position;
+            if (rp.distanceTo(f.pos) <= 9.5) showPopText(rp, al.msg, '#34d399');
+          });
+        }
       }
     }
 
@@ -4514,14 +5575,14 @@
       sfx.playWhipWhoosh();
       setFighterAnim(f, 'punch', 0.05, 1.35);
       activeWhip = { attacker: f, yaw: f.yaw, age: 0, duration: 0.48, cracked: false };
-      if (f.isPlayer) { state.specialsUsed++; addScreenShake(0.35, 0.2); triggerDialogue(f.type, 'whip', true); }
+      if (f.isPlayer) { state.specialsUsed++; addScreenShake(0.35, 0.2); triggerDialogue(f.type, 'whip', true); scheduleAllyBanter(0.35); }
     }
 
     function doCage(f) {
       if (f.cooldowns.cage > 0 || f.stunTimer > 0 || f.dead) return;
       const t = getNearestEnemy(f, 24, false) || getNearestEnemy(f, 24, true);
       if (!t) { if (f.isPlayer) showPopText(f.pos, 'حریفی نزدیک نیست!', '#94a3b8'); return; }
-      f.cooldowns.cage = 5.8; f.yaw = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z);
+      f.cooldowns.cage = f.isPlayer ? 5.8 * getSpecCdMult() : 5.8; f.yaw = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z);
       sfx.playCage();
       if (f.isPlayer) { state.specialsUsed++; addScreenShake(0.45, 0.22); triggerDialogue(f.type, 'cage', true); }
 
@@ -4540,7 +5601,7 @@
       if (f.cooldowns.prison > 0 || f.stunTimer > 0 || f.dead) return;
       const t = getNearestEnemy(f, 22, true);
       if (!t) { if (f.isPlayer) showPopText(f.pos, 'حریفی نزدیک نیست!', '#94a3b8'); return; }
-      f.cooldowns.prison = 7.5; f.yaw = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z);
+      f.cooldowns.prison = f.isPlayer ? 7.5 * getSpecCdMult() : 7.5; f.yaw = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z);
       sfx.playPrison();
       if (f.isPlayer) { state.specialsUsed++; addScreenShake(0.6, 0.32); triggerDialogue(f.type, 'prison', true); }
 
@@ -4553,8 +5614,8 @@
 
       const capThresh = state.selectedMode === 'capture' ? 0.8 : 0.7;
       if (t.hp <= t.maxHp * capThresh) {
-        t.imprisoned = true; t.prisonTimer = 9999; state.capturedCount++; state.score += 300;
-        showPopText(t.pos, 'زندانی ابدی شد!', '#c084fc');
+        t.imprisoned = true; t.prisonTimer = 9999; state.capturedCount++; state.score += 300; addCoins(120);
+        showPopText(t.pos, 'زندانی ابدی شد! +120💰', '#c084fc');
       } else {
         t.prisonTimer = 6.0; t.stunTimer = 6.0; state.capturedCount++;
         damageTarget(f, t, 55, 0, 0, 'حبس در زندان -55', '#c084fc');
@@ -4566,7 +5627,7 @@
 
     function doDash(f) {
       if (f.cooldowns.dash > 0 || f.stunTimer > 0 || f.dead) return;
-      f.cooldowns.dash = 1.8; sfx.playDash();
+      f.cooldowns.dash = f.isPlayer ? 1.8 * getDashCdMult() : 1.8; sfx.playDash();
       f.vel.x += Math.sin(f.yaw) * 26; f.vel.z += Math.cos(f.yaw) * 26; f.vel.y = 4.2;
       spawnParticles(f.pos, 0x34d399, 7, 5);
     }
@@ -4575,7 +5636,7 @@
       if (f.cooldowns.combo > 0 || !ally || ally.dead || f.dead) return;
       if (f.energy < 40) { showPopText(f.pos, 'انرژی کافی نیست!', '#38bdf8'); return; }
       f.energy -= 40; f.cooldowns.combo = 9.5; state.specialsUsed++;
-      sfx.playPrison(); addScreenShake(0.7, 0.36); triggerDialogue(f.type, 'combo', true);
+      sfx.playPrison(); addScreenShake(0.7, 0.36); triggerDialogue(f.type, 'combo', true); scheduleAllyBanter(0.65);
       ally.pos.set(f.pos.x + 2.2, 5.5, f.pos.z + 1.5); ally.vel.set(0, -14, 0); f.vel.y = 9;
       spawnShockwave(f.pos, 0xf43f5e, 14, 0.55); spawnParticles(f.pos, 0xf97316, 20, 14);
       for (const t of fighters) {
@@ -4605,40 +5666,180 @@
     const _tapFeet = new THREE.Vector3();
     const _tapPop = new THREE.Vector3();
 
+    // ==================== INTERACTIVE TALK SYSTEM (BUTTON + TAP + CHOICES) ====================
+    const talkPanelEl = document.getElementById('talk-panel');
+    const talkAvatarEl = document.getElementById('talk-avatar');
+    const talkNameEl = document.getElementById('talk-name');
+    const talkBadgeEl = document.getElementById('talk-badge');
+    const talkMsgEl = document.getElementById('talk-msg');
+    const talkChoicesEl = document.getElementById('talk-choices');
+    const btnTalkEl = document.getElementById('btn-talk');
+    const btnTalkLblEl = document.getElementById('btn-talk-lbl');
+
+    const talkPromptEl = document.createElement('div');
+    talkPromptEl.className = 'talk-prompt-tag';
+    talkPromptEl.textContent = '💬 صحبت [T]';
+    document.getElementById('floating-layer').appendChild(talkPromptEl);
+
+    function getTalkableCandidates() {
+      const list = [];
+      if (ambientNpcs) {
+        const a = ambientNpcs;
+        if (a.alirezaHidden) list.push({ key: 'alireza_hidden', cat: 'talk', pos: a.alirezaHidden.root.position, h: 2.4, bubble: a.alirezaHiddenBubble, bOff: 2.95 });
+        if (a.viana) list.push({ key: 'viana', cat: 'idle', pos: a.viana.root.position, h: 2.35, bubble: a.vianaBubble, bOff: 3.0 });
+        if (a.sanaz) list.push({ key: 'sanaz', cat: (a.sanazPhase >= 6 && a.sanazPhase < 8.4) ? 'fall' : 'idle', pos: a.sanaz.root.position, h: 2.35, bubble: a.sanazBubble, bOff: 3.0 });
+        if (a.dina) list.push({ key: 'dina', cat: a.dinaThanked ? 'thanks' : 'idle', pos: a.dina.root.position, h: 2.35, bubble: a.dinaBubble, bOff: 3.2 });
+        if (a.zara) list.push({ key: 'zara', cat: 'idle', pos: a.zara.root.position, h: 2.35, bubble: a.zaraBubble, bOff: 2.8 });
+        if (a.mahdiElev) list.push({ key: 'mahdi_elev', cat: a.mahdiNear ? 'broke' : 'idle', pos: a.mahdiElev.root.position, h: 2.45, bubble: a.mahdiElevBubble, bOff: 3.4 });
+        if (a.mohammadehsan) list.push({ key: 'mohammadehsan', cat: 'idle', pos: a.mohammadehsan.root.position, h: 3.1, bubble: a.gorillaBubble, bOff: 3.6 });
+        if (a.yashar) list.push({ key: 'yashar', cat: 'idle', pos: a.yashar.root.position, h: 1.5, bubble: a.yasharBubble, bOff: 2.5 });
+        if (a.farhad) list.push({ key: 'farhad', cat: 'idle', pos: a.farhad.root.position, h: 1.35, bubble: a.farhadBubble, bOff: 1.9 });
+        if (a.shima) list.push({ key: 'shima', cat: 'idle', pos: a.shima.root.position, h: 2.5, bubble: a.shimaBubble, bOff: 3.2 });
+        if (a.mobina) list.push({ key: 'mobina', cat: 'idle', pos: a.mobina.root.position, h: 2.5, bubble: a.mobinaBubble, bOff: 3.2 });
+        if (a.seyed) list.push({ key: 'seyed', cat: a.seyedPanic ? 'scream' : 'idle', pos: a.seyed.root.position, h: 2.4, bubble: a.seyedBubble, bOff: 3.0 });
+        if (a.hamza) list.push({ key: 'hamza', cat: 'idle', pos: a.hamza.root.position, h: 2.4, bubble: a.hamzaBubble, bOff: 2.75 });
+        if (a.delaraBike) list.push({ key: 'delara', cat: 'idle', pos: a.delaraBike.position, h: 2.4, bubble: a.delaraBubble, bOff: 3.0 });
+        if (a.ramin) list.push({ key: 'ramin', cat: a.raminMode === 'pride' ? 'pride' : 'chase', pos: a.ramin.root.position, h: 2.35, bubble: a.raminBubble, bOff: 3.0 });
+        if (a.wallPeekers) {
+          a.wallPeekers.forEach(p => {
+            if (p.mesh && p.mesh.root.visible) list.push({ key: p.key, cat: 'peek', pos: p.mesh.root.position, h: 2.4, bubble: p.bubble, bOff: 3.0 });
+          });
+        }
+      }
+      return list;
+    }
+
+    function getNearestTalkableNpc(maxDist = 9.5) {
+      if (!player || state.activeCar) return null;
+      const list = getTalkableCandidates();
+      let best = null, bestD = maxDist;
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        const d = player.pos.distanceTo(c.pos);
+        if (d < bestD) { bestD = d; best = c; }
+      }
+      return best;
+    }
+
+    function closeTalkPanel() {
+      state.activeTalk = null;
+      if (talkPanelEl) talkPanelEl.classList.add('hidden');
+    }
+
+    function selectTalkChoice(idx) {
+      const t = state.activeTalk;
+      if (!t || !t.choices || !t.choices[idx]) { closeTalkPanel(); return; }
+      const ch = t.choices[idx];
+      const bank = DIALOGUES[t.key];
+      const replyLine = ch.reply || getDlgLine(t.key, t.cat, '', true);
+      if (t.silentType) sfx.playTypeTick();
+      else sfx.playTalkOpen();
+
+      if (ch.score) { state.score += ch.score; addCoins(Math.round(ch.score * 0.5)); }
+      if (ch.energy && player) player.energy = Math.min(100, player.energy + ch.energy);
+      if (ch.quest) startVillainQuest(ch.quest);
+
+      if (bank && replyLine) {
+        dlgAvatar.textContent = bank.letter; dlgAvatar.style.background = bank.color;
+        dlgSpeaker.textContent = bank.name; dlgSpeaker.style.color = bank.color;
+        dlgText.textContent = replyLine; dlgBox.classList.add('show');
+        state.dialogueTimer = 4.2;
+        state.dialogueCooldown = 2.2;
+        lockNpcBubble(t.key, replyLine, 5.0);
+      }
+      if (t.pos) {
+        _tapPop.set(t.pos.x, t.pos.y + (t.h || 2.3) * 0.9, t.pos.z);
+        spawnParticles(_tapPop, t.silentType ? 0x22c55e : 0xfacc15, 10, 5.0);
+        if (ch.pop) showPopText(_tapPop, ch.pop, t.silentType ? '#4ade80' : '#facc15');
+      }
+      closeTalkPanel();
+    }
+
+    function openTalkPanel(npcInfo) {
+      if (!npcInfo) return false;
+      const bank = DIALOGUES[npcInfo.key];
+      if (!bank) return false;
+      const chatCfg = INTERACTIVE_CHATS[npcInfo.key] || null;
+      const openLine = getDlgLine(npcInfo.key, npcInfo.cat, getDlgLine(npcInfo.key, 'idle', '', true), true);
+      if (!openLine) return false;
+
+      if (chatCfg && chatCfg.silentType) sfx.playTypeTick();
+      else sfx.playTalkOpen();
+
+      lockNpcBubble(npcInfo.key, openLine, 5.0);
+
+      // Build choices (custom per-character choices or smart dynamic choices for any NPC!)
+      const choices = (chatCfg && Array.isArray(chatCfg.choices) && chatCfg.choices.length)
+        ? chatCfg.choices
+        : [
+            { label: 'دیگه چه خبر از این شهر؟', reply: getDlgLine(npcInfo.key, npcInfo.cat, openLine, true), score: 20, pop: '+20 هم‌صحبتی!' },
+            { label: 'مراقب خودت باش، خدافظ!', reply: 'باشه داداش! مواظب اهواز و جیرفت باش!', score: 10, pop: '+10 ادب!' }
+          ];
+
+      state.activeTalk = {
+        key: npcInfo.key,
+        cat: npcInfo.cat,
+        pos: npcInfo.pos,
+        h: npcInfo.h,
+        silentType: !!(chatCfg && chatCfg.silentType),
+        choices
+      };
+
+      talkAvatarEl.textContent = bank.letter;
+      talkAvatarEl.style.background = bank.color;
+      talkNameEl.textContent = bank.name;
+      talkNameEl.style.color = bank.color;
+      if (chatCfg && chatCfg.badge) {
+        talkBadgeEl.textContent = chatCfg.badge;
+        talkBadgeEl.classList.remove('hidden');
+      } else {
+        talkBadgeEl.classList.add('hidden');
+      }
+      talkMsgEl.textContent = openLine;
+      talkChoicesEl.innerHTML = '';
+      choices.forEach((ch, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'talk-choice-btn';
+        b.textContent = `${idx + 1}. ${ch.label}`;
+        b.addEventListener('click', () => selectTalkChoice(idx));
+        talkChoicesEl.appendChild(b);
+      });
+      talkPanelEl.classList.remove('hidden');
+
+      _tapPop.set(npcInfo.pos.x, npcInfo.pos.y + npcInfo.h * 0.85, npcInfo.pos.z);
+      spawnParticles(_tapPop, (chatCfg && chatCfg.silentType) ? 0x22c55e : 0x38bdf8, 8, 4.0);
+      return true;
+    }
+
+    function triggerNearestTalk() {
+      if (state.screen !== 'playing' || !player) return;
+      if (state.activeTalk) { closeTalkPanel(); return; }
+      const near = getNearestTalkableNpc(10.5);
+      if (near) {
+        openTalkPanel(near);
+      } else {
+        showPopText(player.pos, 'کاراکتری نزدیک نیست!', '#94a3b8');
+      }
+    }
+
+    document.getElementById('btn-talk-close').addEventListener('click', closeTalkPanel);
+    if (talkPanelEl) talkPanelEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    const actionPadEl = document.getElementById('action-pad');
+    if (actionPadEl) actionPadEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+
     function tryTapNpcDialogue(clientX, clientY) {
       if (state.screen !== 'playing') return false;
       const rect = renderer.domElement.getBoundingClientRect();
       const px = clientX - rect.left;
       const py = clientY - rect.top;
 
-      const candidates = [];
-      if (ambientNpcs) {
-        const a = ambientNpcs;
-        if (a.viana) candidates.push({ key: 'viana', cat: 'idle', pos: a.viana.root.position, h: 2.35, bubble: a.vianaBubble, bOff: 3.0 });
-        if (a.sanaz) candidates.push({ key: 'sanaz', cat: (a.sanazPhase >= 6 && a.sanazPhase < 8.4) ? 'fall' : 'idle', pos: a.sanaz.root.position, h: 2.35, bubble: a.sanazBubble, bOff: 3.0 });
-        if (a.dina) candidates.push({ key: 'dina', cat: a.dinaThanked ? 'thanks' : 'idle', pos: a.dina.root.position, h: 2.35, bubble: a.dinaBubble, bOff: 3.2 });
-        if (a.zara) candidates.push({ key: 'zara', cat: 'idle', pos: a.zara.root.position, h: 2.35, bubble: a.zaraBubble, bOff: 2.8 });
-        if (a.mahdiElev) candidates.push({ key: 'mahdi_elev', cat: a.mahdiNear ? 'broke' : 'idle', pos: a.mahdiElev.root.position, h: 2.45, bubble: a.mahdiElevBubble, bOff: 3.4 });
-        if (a.mohammadehsan) candidates.push({ key: 'mohammadehsan', cat: 'idle', pos: a.mohammadehsan.root.position, h: 3.1, bubble: a.gorillaBubble, bOff: 3.6 });
-        if (a.yashar) candidates.push({ key: 'yashar', cat: 'idle', pos: a.yashar.root.position, h: 1.5, bubble: a.yasharBubble, bOff: 2.5 });
-        if (a.farhad) candidates.push({ key: 'farhad', cat: 'idle', pos: a.farhad.root.position, h: 1.35, bubble: a.farhadBubble, bOff: 1.9 });
-        if (a.shima) candidates.push({ key: 'shima', cat: 'idle', pos: a.shima.root.position, h: 2.5, bubble: a.shimaBubble, bOff: 3.2 });
-        if (a.mobina) candidates.push({ key: 'mobina', cat: 'idle', pos: a.mobina.root.position, h: 2.5, bubble: a.mobinaBubble, bOff: 3.2 });
-        if (a.seyed) candidates.push({ key: 'seyed', cat: a.seyedPanic ? 'scream' : 'idle', pos: a.seyed.root.position, h: 2.4, bubble: a.seyedBubble, bOff: 3.0 });
-        if (a.hamza) candidates.push({ key: 'hamza', cat: 'idle', pos: a.hamza.root.position, h: 2.4, bubble: a.hamzaBubble, bOff: 2.75 });
-        if (a.delaraBike) candidates.push({ key: 'delara', cat: 'idle', pos: a.delaraBike.position, h: 2.4, bubble: a.delaraBubble, bOff: 3.0 });
-        if (a.ramin) candidates.push({ key: 'ramin', cat: 'pride', pos: a.ramin.root.position, h: 2.35, bubble: a.raminBubble, bOff: 3.0 });
-        if (a.wallPeekers) {
-          a.wallPeekers.forEach(p => {
-            if (p.mesh && p.mesh.root.visible) candidates.push({ key: p.key, cat: 'peek', pos: p.mesh.root.position, h: 2.4, bubble: p.bubble, bOff: 3.0 });
-          });
-        }
-      }
+      const candidates = getTalkableCandidates();
       for (let i = 0; i < fighters.length; i++) {
         const f = fighters[i];
         if (!f || f.isPlayer || f.dead) continue;
-        const cat = f.team === 'heroes' ? 'start' : (f.imprisoned ? 'imprisoned' : f.cagedTimer > 0 ? 'caged' : 'scared');
-        candidates.push({ key: f.type, cat, pos: f.pos, h: 2.45 });
+        const cat = f.team === 'heroes' ? 'banter' : (f.imprisoned ? 'imprisoned' : f.cagedTimer > 0 ? 'caged' : 'scared');
+        candidates.push({ key: f.type, cat, pos: f.pos, h: 2.45, isFighter: true });
       }
 
       let best = null, bestDist = Infinity;
@@ -4670,6 +5871,9 @@
       }
 
       if (!best) return false;
+      if (!best.isFighter) {
+        return openTalkPanel(best);
+      }
       const bank = DIALOGUES[best.key];
       const line = getDlgLine(best.key, best.cat, '', true);
       if (!bank || !line) return false;
@@ -4677,11 +5881,7 @@
       dlgSpeaker.textContent = bank.name; dlgSpeaker.style.color = bank.color;
       dlgText.textContent = line; dlgBox.classList.add('show');
       state.dialogueTimer = 4.0;
-      state.dialogueCooldown = 4.2;
-      if (best.bubble) {
-        best.bubble.lastText = '';
-        positionNpcBubble(best.bubble, best.pos, best.bOff || 3.0, line, true);
-      }
+      state.dialogueCooldown = 2.4;
       _tapPop.set(best.pos.x, best.pos.y + best.h * 0.85, best.pos.z);
       spawnParticles(_tapPop, 0x38bdf8, 8, 4.0);
       showPopText(_tapPop, '💬', '#bae6fd');
@@ -4714,6 +5914,13 @@
       const k = e.code; input.keys[k] = true;
       if (state.screen !== 'playing' || !player) return;
       sfx.init();
+      if (state.activeTalk) {
+        if (k === 'Escape' || k === 'KeyT') { closeTalkPanel(); return; }
+        if (k === 'Digit1') { selectTalkChoice(0); return; }
+        if (k === 'Digit2') { selectTalkChoice(1); return; }
+        if (k === 'Digit3') { selectTalkChoice(2); return; }
+      }
+      if (k === 'KeyT') { triggerNearestTalk(); return; }
       if (k === 'Space' || k === 'KeyJ') { e.preventDefault(); doPunch(player); }
       if (k === 'Digit1' || k === 'KeyK') doWhip(player);
       if (k === 'Digit2' || k === 'KeyL') doCage(player);
@@ -4721,6 +5928,17 @@
       if (k === 'ShiftLeft' || k === 'ShiftRight') doDash(player);
       if (k === 'Digit4' || k === 'KeyE') doAllyCombo(player);
       if (k === 'KeyF') toggleEnterExitCar();
+      if (k === 'KeyH' && state.activeCar) {
+        sfx.playHorn();
+        showPopText(state.activeCar.pos, '📯 بوووق!', '#facc15');
+        if (ambientNpcs && ambientNpcs.whippables) {
+          ambientNpcs.whippables.forEach((w) => {
+            if (w.obj && w.obj.root && w.obj.root.position.distanceTo(state.activeCar.pos) < 16) {
+              showPopText(w.obj.root.position, 'بوق نزن داداش!', '#bae6fd');
+            }
+          });
+        }
+      }
       if (k === 'KeyP' || k === 'Escape') togglePause();
     });
     window.addEventListener('keyup', (e) => { input.keys[e.code] = false; });
@@ -4728,6 +5946,7 @@
     const bindBtn = (id, fn) => document.getElementById(id).addEventListener('pointerdown', (e) => { e.preventDefault(); sfx.init(); if (state.screen === 'playing' && player) fn(player); });
     bindBtn('btn-punch', doPunch); bindBtn('btn-whip', doWhip); bindBtn('btn-cage', doCage); bindBtn('btn-prison', doPrison); bindBtn('btn-dash', doDash); bindBtn('btn-combo', doAllyCombo);
     bindBtn('btn-car', toggleEnterExitCar);
+    bindBtn('btn-talk', triggerNearestTalk);
 
     // ==================== GAME FLOW ====================
     function spawnWaveEnemies() {
@@ -4740,7 +5959,7 @@
     }
 
     function startGame() {
-      try { sfx.init(); } catch (e) {}
+      try { sfx.init(); sfx.startBGM(); } catch (e) {}
       const lobbyEl = document.getElementById('lobby-screen');
       if (lobbyEl) {
         lobbyEl.classList.add('hidden');
@@ -4752,8 +5971,12 @@
       const hudEl = document.getElementById('hud');
       if (hudEl) hudEl.classList.remove('hidden');
 
-      clearEntities(); buildOpenWorldCity(state.selectedMap);
+      carEntryAnim = null; closeTalkPanel(); clearEntities(); buildOpenWorldCity(state.selectedMap);
       state.score = 0; state.capturedCount = 0; state.specialsUsed = 0; state.wave = 1; state.elapsed = 0; state.cameraYaw = 0; state.activeCar = null; state.screen = 'playing';
+      state.comboCount = 0; state.comboTimer = 0; state.activeQuest = null; state.completedQuests = {};
+      updateQuestHud();
+      const cHud0 = document.getElementById('combo-hud'); if (cHud0) cHud0.classList.remove('show');
+      const hc0 = document.getElementById('hud-coins'); if (hc0) hc0.textContent = state.coins;
       const btnCar = document.getElementById('btn-car');
       if (btnCar) { btnCar.classList.remove('driving'); btnCar.classList.add('dimmed'); }
       const carLbl = document.getElementById('btn-car-lbl');
@@ -4777,6 +6000,7 @@
     }
 
     function showEndModal(victory) {
+      closeTalkPanel();
       state.screen = 'ended';
       sfx.setEngine(0, false);
       const prevBest = Number(localStorage.getItem('lobis_gta_best_v1') || 0);
@@ -4792,6 +6016,7 @@
 
     function togglePause() {
       if (state.screen === 'playing') {
+        closeTalkPanel();
         state.screen = 'paused';
         document.getElementById('modal-title').textContent = 'توقف بازی';
         document.getElementById('modal-desc').textContent = 'نبرد به صورت موقت متوقف شده است.';
@@ -4815,6 +6040,7 @@
     const openDrawer = (id) => { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); };
     const closeDrawer = (id) => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); };
     document.getElementById('btn-open-loadout').addEventListener('click', () => openDrawer('sheet-loadout'));
+    document.getElementById('btn-open-upgrades').addEventListener('click', () => { renderUpgradesDrawer(); openDrawer('sheet-upgrades'); });
     document.getElementById('btn-open-settings').addEventListener('click', () => openDrawer('sheet-settings'));
     document.getElementById('btn-open-profile').addEventListener('click', () => openDrawer('sheet-settings'));
     document.getElementById('btn-open-guide').addEventListener('click', () => openDrawer('sheet-guide'));
@@ -4876,6 +6102,20 @@
       applyTargetResolution();
       document.querySelector('#btn-quality span').textContent = state.highQuality ? 'گرافیک: بهینه بالا' : 'گرافیک: فوق‌روان';
     });
+    const applyDebugStatsUI = () => {
+      const fpsW = document.getElementById('hud-fps-wrap');
+      const dcW = document.getElementById('hud-dc-wrap');
+      const btnT = document.querySelector('#btn-toggle-stats span');
+      if (fpsW) fpsW.classList.toggle('hidden', !state.showDebugStats);
+      if (dcW) dcW.classList.toggle('hidden', !state.showDebugStats);
+      if (btnT) btnT.textContent = state.showDebugStats ? 'آمار فنی: روشن' : 'آمار فنی: مخفی';
+    };
+    applyDebugStatsUI();
+    document.getElementById('btn-toggle-stats').addEventListener('click', () => {
+      state.showDebugStats = !state.showDebugStats;
+      localStorage.setItem('lobis_gta_show_stats_v1', state.showDebugStats ? '1' : '0');
+      applyDebugStatsUI();
+    });
     const toggleMuteUI = () => {
       sfx.muted = !sfx.muted;
       if (sfx.muted) sfx.setEngine(0, false);
@@ -4885,6 +6125,16 @@
       document.querySelector('#btn-sound-lobby span').textContent = sfx.muted ? 'صدا: قطع' : 'صدا: روشن';
     };
     document.getElementById('btn-sound-lobby').addEventListener('click', toggleMuteUI);
+    const applyBgmUI = () => {
+      const sp = document.querySelector('#btn-bgm-lobby span');
+      if (sp) sp.textContent = sfx.bgmEnabled ? 'موزیک: روشن' : 'موزیک: خاموش';
+    };
+    applyBgmUI();
+    document.getElementById('btn-bgm-lobby').addEventListener('click', () => {
+      sfx.bgmEnabled = !sfx.bgmEnabled;
+      try { localStorage.setItem('lobis_gta_bgm_v1', sfx.bgmEnabled ? '1' : '0'); } catch {}
+      applyBgmUI();
+    });
     document.getElementById('btn-mute').addEventListener('click', toggleMuteUI);
     document.getElementById('btn-pause').addEventListener('click', togglePause);
     document.getElementById('btn-cam').addEventListener('click', () => {
@@ -4894,6 +6144,7 @@
     document.getElementById('btn-start-game').addEventListener('click', startGame);
     document.getElementById('btn-modal-primary').addEventListener('click', () => { if (state.screen === 'paused') togglePause(); else startGame(); });
     document.getElementById('btn-modal-lobby').addEventListener('click', () => {
+      closeTalkPanel(); talkPromptEl.style.display = 'none';
       state.screen = 'lobby';
       sfx.setEngine(0, false);
       refreshMenuProfileAndSummary();
@@ -4919,10 +6170,74 @@
         mmCtx.fillStyle = c.driven ? '#facc15' : '#38bdf8';
         mmCtx.fillRect(40.5 + c.pos.x * scale, 40.5 + c.pos.z * scale, 3, 3);
       }
+      // Interactive NPC markers on minimap
+      if (ambientNpcs) {
+        const a = ambientNpcs;
+        const npcDots = [
+          { obj: a.dina && a.dina.root, col: a.dinaThanked ? '#38bdf8' : '#facc15', r: a.dinaThanked ? 1.8 : 2.5 },
+          { obj: a.alirezaHidden && a.alirezaHidden.root, col: '#22c55e', r: 2.5 },
+          { obj: a.mahdiElev && a.mahdiElev.root, col: '#38bdf8', r: 1.8 },
+          { obj: a.farhad && a.farhad.root, col: '#38bdf8', r: 1.8 },
+          { obj: a.hamza && a.hamza.root, col: '#94a3b8', r: 1.8 },
+          { obj: a.seyed && a.seyed.root, col: '#fb7185', r: 1.8 },
+          { obj: a.mohammadehsan && a.mohammadehsan.root, col: '#38bdf8', r: 1.8 },
+          { obj: a.yashar && a.yashar.root, col: '#38bdf8', r: 1.8 }
+        ];
+        for (let i = 0; i < npcDots.length; i++) {
+          const nd = npcDots[i];
+          if (!nd.obj) continue;
+          mmCtx.fillStyle = nd.col;
+          mmCtx.beginPath();
+          mmCtx.arc(42 + nd.obj.position.x * scale, 42 + nd.obj.position.z * scale, nd.r, 0, Math.PI * 2);
+          mmCtx.fill();
+        }
+      }
       for (const f of fighters) {
-        if (f.dead || (f.isPlayer && state.activeCar)) continue;
-        mmCtx.fillStyle = f.isPlayer ? '#facc15' : f.team === 'heroes' ? '#34d399' : f.imprisoned ? '#c084fc' : '#ef4444';
-        mmCtx.beginPath(); mmCtx.arc(42 + f.pos.x * scale, 42 + f.pos.z * scale, f.isPlayer ? 3.8 : 2.8, 0, Math.PI * 2); mmCtx.fill();
+        if (f.dead || f.isPlayer) continue;
+        mmCtx.fillStyle = f.team === 'heroes' ? '#34d399' : f.imprisoned ? '#c084fc' : '#ef4444';
+        mmCtx.beginPath(); mmCtx.arc(42 + f.pos.x * scale, 42 + f.pos.z * scale, 2.8, 0, Math.PI * 2); mmCtx.fill();
+      }
+      // Pulsing Quest Target Ring on Minimap!
+      if (state.activeQuest && ambientNpcs) {
+        const q = state.activeQuest;
+        const targets = [];
+        if (q.id === 'hamza_seyed') {
+          if (q.stage === 'chase_seyed' && ambientNpcs.seyed) targets.push(ambientNpcs.seyed.root.position);
+          if (q.stage === 'whip_hamza' && ambientNpcs.hamza) targets.push(ambientNpcs.hamza.root.position);
+        } else if (q.id === 'farhad_live' && ambientNpcs.farhad) {
+          targets.push(ambientNpcs.farhad.root.position);
+        } else if (q.id === 'alireza_expose' && ambientNpcs.alirezaHidden) {
+          targets.push(ambientNpcs.alirezaHidden.root.position);
+        } else if (q.id === 'shima_mobina') {
+          if (!q.hitShima && ambientNpcs.shima) targets.push(ambientNpcs.shima.root.position);
+          if (!q.hitMobina && ambientNpcs.mobina) targets.push(ambientNpcs.mobina.root.position);
+        }
+        const pulse = 4.5 + Math.sin(clock.elapsedTime * 8) * 1.8;
+        mmCtx.strokeStyle = '#f43f5e';
+        mmCtx.lineWidth = 1.6;
+        for (let ti = 0; ti < targets.length; ti++) {
+          mmCtx.beginPath();
+          mmCtx.arc(42 + targets[ti].x * scale, 42 + targets[ti].z * scale, pulse, 0, Math.PI * 2);
+          mmCtx.stroke();
+        }
+      }
+      // Player directional arrow (works both on foot and in car!)
+      if (player && !player.dead) {
+        const px = 42 + (state.activeCar ? state.activeCar.pos.x : player.pos.x) * scale;
+        const pz = 42 + (state.activeCar ? state.activeCar.pos.z : player.pos.z) * scale;
+        const yaw = state.activeCar ? state.activeCar.yaw : player.yaw;
+        mmCtx.save();
+        mmCtx.translate(px, pz);
+        mmCtx.rotate(-yaw + Math.PI);
+        mmCtx.fillStyle = '#facc15';
+        mmCtx.beginPath();
+        mmCtx.moveTo(0, -5.2);
+        mmCtx.lineTo(3.6, 3.8);
+        mmCtx.lineTo(0, 1.8);
+        mmCtx.lineTo(-3.6, 3.8);
+        mmCtx.closePath();
+        mmCtx.fill();
+        mmCtx.restore();
       }
     }
 
@@ -4935,6 +6250,7 @@
       if (f.attackAnim > 0) f.attackAnim = Math.max(0, f.attackAnim - dt);
       if (f.whipAnim > 0) f.whipAnim = Math.max(0, f.whipAnim - dt);
       if (f.hitFlash > 0) f.hitFlash = Math.max(0, f.hitFlash - dt);
+      if (f._ramCd > 0) f._ramCd = Math.max(0, f._ramCd - dt);
 
       if (f.cagedTimer > 0) {
         f.cagedTimer -= dt; f.pos.x = f.cageCenter.x; f.pos.z = f.cageCenter.z; f.vel.set(0, 0, 0);
@@ -4950,7 +6266,8 @@
         }
       }
 
-      if (f.team === 'heroes' && !f.dead) f.energy = Math.min(100, f.energy + dt * 6.8);
+      if (f.team === 'heroes' && !f.dead) f.energy = Math.min(100, f.energy + dt * 6.8 * (f.isPlayer ? getEnergyMult() : 1));
+      if (f.dodgeCd > 0) f.dodgeCd = Math.max(0, f.dodgeCd - dt);
 
       if (f.pos.y > 0 || f.vel.y !== 0) {
         f.vel.y += GRAVITY * dt; f.pos.y += f.vel.y * dt;
@@ -5016,7 +6333,18 @@
           }
         }
         f.mixer.update(dt);
-        f.root.scale.setScalar(f.hitFlash > 0 ? 1.05 : 1.0);
+        // Crisp Emissive Hit Flash on rigged mesh (much punchier than scale alone!)
+        const wantFlash = f.hitFlash > 0;
+        if (wantFlash !== !!f._emissiveFlashed) {
+          f._emissiveFlashed = wantFlash;
+          f.root.traverse((ch) => {
+            if (ch.isMesh && ch.material && ch.material.emissive) {
+              ch.material.emissive.setHex(wantFlash ? 0xdc2626 : 0x000000);
+              ch.material.emissiveIntensity = wantFlash ? 0.55 : 0.0;
+            }
+          });
+        }
+        f.root.scale.setScalar(wantFlash ? 1.04 : 1.0);
         return;
       }
 
@@ -5097,10 +6425,18 @@
           if (Math.abs(f.pos.z) > 55) az -= Math.sign(f.pos.z) * 0.9;
           const l2 = Math.max(0.01, Math.hypot(ax, az)); ax /= l2; az /= l2;
           f.yaw = Math.atan2(ax, az); f.vel.x += ax * f.speed * 4.5 * dt; f.vel.z += az * f.speed * 4.5 * dt;
+          // Panic/Evasive Sidestep Dodge when hero rushes close!
+          if (minD < 6.2 && f.dodgeCd <= 0 && Math.random() < (f.panicMode ? 0.045 : 0.018)) {
+            f.dodgeCd = f.panicMode ? 3.2 : 5.5;
+            const side = Math.random() < 0.5 ? 1 : -1;
+            f.vel.x += (-az * side) * 18; f.vel.z += (ax * side) * 18; f.vel.y = 3.6;
+            spawnParticles(f.pos, 0x38bdf8, 6, 4);
+            showPopText(f.pos, 'جاخالی!', '#38bdf8');
+          }
           if (f.aiCooldown <= 0) {
-            f.aiCooldown = 3.2 + Math.random() * 2.5;
+            f.aiCooldown = f.panicMode ? (1.8 + Math.random() * 1.4) : (3.0 + Math.random() * 2.2);
             if (Math.random() < 0.55) triggerDialogue(f.type, 'scared');
-            if (minD < 3.4) { f.yaw = Math.atan2(-ax, -az); doPunch(f); }
+            if (minD < 4.0) { f.yaw = Math.atan2(-ax, -az); doPunch(f); }
           }
         } else {
           const cx = -f.pos.x, cz = -f.pos.z, cl = Math.max(0.01, Math.hypot(cx, cz));
@@ -5139,7 +6475,7 @@
       document.getElementById('hud-score').textContent = state.score;
       document.getElementById('hud-captured').textContent = state.capturedCount;
       document.getElementById('hud-time').textContent = formatTime(state.elapsed);
-      document.getElementById('hud-dc').textContent = renderer.info.render.calls;
+      if (state.showDebugStats) document.getElementById('hud-dc').textContent = renderer.info.render.calls;
 
       const activeRivals = fighters.filter(f => f.team === 'rivals' && !f.dead && !f.imprisoned).length;
       document.getElementById('hud-mission').textContent = state.selectedMode === 'brawl'
@@ -5181,15 +6517,25 @@
       }
 
       if (state.screen === 'playing' && player) {
-        state.fpsFrames++; state.fpsAccum += dt;
-        if (state.fpsAccum >= 0.5) {
-          document.getElementById('hud-fps').textContent = Math.round(state.fpsFrames / state.fpsAccum);
-          state.fpsFrames = 0; state.fpsAccum = 0;
+        if (state.showDebugStats) {
+          state.fpsFrames++; state.fpsAccum += dt;
+          if (state.fpsAccum >= 0.5) {
+            document.getElementById('hud-fps').textContent = Math.round(state.fpsFrames / state.fpsAccum);
+            state.fpsFrames = 0; state.fpsAccum = 0;
+          }
         }
         if (state.hitStop > 0) { state.hitStop -= dt; renderer.render(scene, camera); return; }
         state.elapsed += dt;
 
         if (state.dialogueCooldown > 0) state.dialogueCooldown -= dt;
+        if (state.comboTimer > 0) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) {
+            state.comboCount = 0;
+            const cHud = document.getElementById('combo-hud');
+            if (cHud) cHud.classList.remove('show');
+          }
+        }
         if (state.dialogueTimer > 0) { state.dialogueTimer -= dt; if (state.dialogueTimer <= 0) dlgBox.classList.remove('show'); }
 
         let mx = input.x, my = input.y;
@@ -5209,14 +6555,18 @@
           }
           for (const f of fighters) { if (!f.isPlayer) { updateAI(f, dt); updateFighterPhysics(f, dt, time); } }
         } else {
-          if (mag > 0.08 && !player.dead && player.stunTimer <= 0) {
+          if (!carEntryAnim && mag > 0.08 && !player.dead && player.stunTimer <= 0) {
             const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag), sY = Math.sin(state.cameraYaw), cY = Math.cos(state.cameraYaw);
             const wx = nx * cY + ny * sY, wz = -nx * sY + ny * cY;
             player.vel.x += wx * player.speed * 6.8 * dt; player.vel.z += wz * player.speed * 6.8 * dt;
             const targetYaw = Math.atan2(wx, wz);
             player.yaw = lerpAngle(player.yaw, targetYaw, 1 - Math.exp(-12.5 * dt));
           }
-          for (const f of fighters) { if (!f.isPlayer) updateAI(f, dt); updateFighterPhysics(f, dt, time); }
+          for (const f of fighters) {
+            if (f.isPlayer && carEntryAnim) continue;
+            if (!f.isPlayer) updateAI(f, dt);
+            updateFighterPhysics(f, dt, time);
+          }
           updateCityTraffic(dt);
         }
 
@@ -5226,18 +6576,43 @@
           const nearCar = getNearestDrivableCar(player.pos, 10.0);
           btnCar.classList.toggle('dimmed', !nearCar);
         }
+        // Highlight Talk button & floating 💬 prompt when close to any interactive NPC
+        const nearTalk = getNearestTalkableNpc(9.5);
+        state.nearestTalkNpc = nearTalk;
+        if (btnTalkEl) {
+          btnTalkEl.classList.toggle('dimmed', !nearTalk);
+          btnTalkEl.classList.toggle('ready', !!nearTalk && !state.activeTalk);
+        }
+        if (nearTalk && !state.activeTalk) {
+          tmpVec.copy(nearTalk.pos); tmpVec.y += (nearTalk.h || 2.3) + 0.55; tmpVec.project(camera);
+          if (tmpVec.z <= 1 && Math.abs(tmpVec.x) <= 0.95 && Math.abs(tmpVec.y) <= 0.95) {
+            const tx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
+            const ty = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
+            const nm = (DIALOGUES[nearTalk.key] && DIALOGUES[nearTalk.key].name) ? DIALOGUES[nearTalk.key].name.split(' ')[0] : 'صحبت';
+            talkPromptEl.textContent = `💬 صحبت با ${nm}`;
+            talkPromptEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) translate(-50%, -100%)`;
+            talkPromptEl.style.display = 'block';
+          } else {
+            talkPromptEl.style.display = 'none';
+          }
+        } else {
+          talkPromptEl.style.display = 'none';
+        }
 
-        resolveFighterSeparation();
+        if (!carEntryAnim) resolveFighterSeparation();
         updateCarEntryAnim(dt);
         updatePhysicalWhip(dt);
         updateAmbientCast(dt, time);
         if (ambientNpcs) {
           if (_rigAssets.female.loaded) {
-            attachFemaleGlbToNpc(ambientNpcs.viana, 0xec4899, 0x334155, 0x2b1810, 'walk');
-            attachFemaleGlbToNpc(ambientNpcs.sanaz, 0xbe185d, 0x0f172a, 0x1c1917, 'idle');
-            attachFemaleGlbToNpc(ambientNpcs.delara, 0x0d9488, 0x1e293b, 0x3b1f14, 'idle');
-            attachFemaleGlbToNpc(ambientNpcs.zara, 0x7c3aed, 0x1e1b4b, 0x18181b, 'idle');
-            if (ambientNpcs.dina) attachFemaleGlbToNpc(ambientNpcs.dina, 0xf43f5e, 0x334155, 0x1c1917, 'idle');
+            if (!ambientNpcs._femaleRigAttached) {
+              ambientNpcs._femaleRigAttached = true;
+              attachFemaleGlbToNpc(ambientNpcs.viana, 0xec4899, 0x334155, 0x2b1810, 'walk');
+              attachFemaleGlbToNpc(ambientNpcs.sanaz, 0xbe185d, 0x0f172a, 0x1c1917, 'idle');
+              attachFemaleGlbToNpc(ambientNpcs.delara, 0x0d9488, 0x1e293b, 0x3b1f14, 'idle');
+              attachFemaleGlbToNpc(ambientNpcs.zara, 0x7c3aed, 0x1e1b4b, 0x18181b, 'idle');
+              if (ambientNpcs.dina) attachFemaleGlbToNpc(ambientNpcs.dina, 0xf43f5e, 0x334155, 0x1c1917, 'idle');
+            }
             [ambientNpcs.viana, ambientNpcs.sanaz, ambientNpcs.delara, ambientNpcs.zara, ambientNpcs.dina].filter(Boolean).forEach((n) => {
               const far = camera.position.distanceToSquared(n.root.position) > 78 * 78;
               n.root.visible = !far;
@@ -5266,44 +6641,34 @@
             }
           }
           if (_rigAssets.base.loaded) {
-            attachMaleGlbToNpc(ambientNpcs.ramin, 0xf97316, 0x1e293b, 0x181412, 0xe8c4a8, 'run');
-            if (ambientNpcs.ramin._mixer) ambientNpcs.ramin._mixer.update(dt);
-            if (ambientNpcs.mahdiElev) {
-              attachMaleGlbToNpc(ambientNpcs.mahdiElev, 0xf59e0b, 0x1e293b, 0x181412, 0xe2c0a8, 'idle');
-              if (ambientNpcs.mahdiElev._mixer) ambientNpcs.mahdiElev._mixer.update(dt);
+            if (!ambientNpcs._maleRigAttached) {
+              ambientNpcs._maleRigAttached = true;
+              attachMaleGlbToNpc(ambientNpcs.ramin, 0xf97316, 0x1e293b, 0x181412, 0xe8c4a8, 'run');
+              if (ambientNpcs.mahdiElev) attachMaleGlbToNpc(ambientNpcs.mahdiElev, 0xf59e0b, 0x1e293b, 0x181412, 0xe2c0a8, 'idle');
+              if (ambientNpcs.yashar) attachMaleGlbToNpc(ambientNpcs.yashar, 0x0f766e, 0x1e293b, 0x181412, 0xe2c0a8, 'idle');
+              if (ambientNpcs.mohammadehsan) attachMaleGlbToNpc(ambientNpcs.mohammadehsan, 0x3b3532, 0x211b18, 0x120f0d, 0x211b18, 'idle', [2.15, 1.58, 2.05], 'gorilla');
+              if (ambientNpcs.farhad) attachMaleGlbToNpc(ambientNpcs.farhad, 0x06b6d4, 0x0f172a, 0x181412, 0xe2c0a8, 'idle');
+              if (ambientNpcs.shima) attachMaleGlbToNpc(ambientNpcs.shima, 0x6b3f1d, 0x563216, 0x3f230e, 0x6b3f1d, 'idle', [1.18, 0.94, 1.18], 'monkey');
+              if (ambientNpcs.mobina) attachMaleGlbToNpc(ambientNpcs.mobina, 0x8d7b68, 0x574b40, 0x2f2620, 0x7d6b58, 'idle', [1.15, 0.96, 1.18], 'hyena');
+              if (ambientNpcs.seyed) attachMaleGlbToNpc(ambientNpcs.seyed, 0xef4444, 0x1e293b, 0x181412, 0xe2c0a8, 'walk');
+              if (ambientNpcs.hamza) attachMaleGlbToNpc(ambientNpcs.hamza, 0x1e293b, 0x0f172a, 0x0b0b0b, 0x2e1f18, 'idle', null, 'darkskin');
+              if (ambientNpcs.alirezaHidden) attachMaleGlbToNpc(ambientNpcs.alirezaHidden, 0x0f172a, 0x020617, 0x020617, 0x1e293b, 'idle', null, 'hidden');
+              const wpCols = [0xca8a04, 0x0284c7, 0x4d7c0f];
+              ambientNpcs.wallPeekers.forEach((wp, wi) => {
+                attachMaleGlbToNpc(wp.mesh, wpCols[wi % wpCols.length], 0x1e293b, 0x1c1917, 0xe2bea2, 'idle');
+              });
             }
-            if (ambientNpcs.yashar) {
-              attachMaleGlbToNpc(ambientNpcs.yashar, 0x0f766e, 0x1e293b, 0x181412, 0xe2c0a8, 'idle');
-              if (ambientNpcs.yashar._mixer) ambientNpcs.yashar._mixer.update(dt);
+            const maleList = [
+              ambientNpcs.ramin, ambientNpcs.mahdiElev, ambientNpcs.yashar, ambientNpcs.mohammadehsan,
+              ambientNpcs.farhad, ambientNpcs.shima, ambientNpcs.mobina, ambientNpcs.seyed,
+              ambientNpcs.hamza, ambientNpcs.alirezaHidden
+            ];
+            for (let mi = 0; mi < maleList.length; mi++) {
+              const m = maleList[mi];
+              if (m && m._mixer) m._mixer.update(dt);
             }
-            if (ambientNpcs.mohammadehsan) {
-              attachMaleGlbToNpc(ambientNpcs.mohammadehsan, 0x3b3532, 0x211b18, 0x120f0d, 0x211b18, 'idle', [2.15, 1.58, 2.05], 'gorilla');
-              if (ambientNpcs.mohammadehsan._mixer) ambientNpcs.mohammadehsan._mixer.update(dt);
-            }
-            if (ambientNpcs.farhad) {
-              attachMaleGlbToNpc(ambientNpcs.farhad, 0x06b6d4, 0x0f172a, 0x181412, 0xe2c0a8, 'idle');
-              if (ambientNpcs.farhad._mixer) ambientNpcs.farhad._mixer.update(dt);
-            }
-            if (ambientNpcs.shima) {
-              attachMaleGlbToNpc(ambientNpcs.shima, 0x6b3f1d, 0x563216, 0x3f230e, 0x6b3f1d, 'idle', [1.18, 0.94, 1.18], 'monkey');
-              if (ambientNpcs.shima._mixer) ambientNpcs.shima._mixer.update(dt);
-            }
-            if (ambientNpcs.mobina) {
-              attachMaleGlbToNpc(ambientNpcs.mobina, 0x8d7b68, 0x574b40, 0x2f2620, 0x7d6b58, 'idle', [1.15, 0.96, 1.18], 'hyena');
-              if (ambientNpcs.mobina._mixer) ambientNpcs.mobina._mixer.update(dt);
-            }
-            if (ambientNpcs.seyed) {
-              attachMaleGlbToNpc(ambientNpcs.seyed, 0xef4444, 0x1e293b, 0x181412, 0xe2c0a8, ambientNpcs.seyedPanic ? 'run' : 'walk');
-              if (ambientNpcs.seyed._mixer) ambientNpcs.seyed._mixer.update(dt);
-            }
-            if (ambientNpcs.hamza) {
-              attachMaleGlbToNpc(ambientNpcs.hamza, 0x1e293b, 0x0f172a, 0x0b0b0b, 0x2e1f18, 'idle', null, 'darkskin');
-              if (ambientNpcs.hamza._mixer) ambientNpcs.hamza._mixer.update(dt);
-            }
-            const wpCols = [0xca8a04, 0x0284c7, 0x4d7c0f];
-            ambientNpcs.wallPeekers.forEach((wp, wi) => {
-              attachMaleGlbToNpc(wp.mesh, wpCols[wi % wpCols.length], 0x1e293b, 0x1c1917, 0xe2bea2, 'idle');
-              if (wp.mesh._mixer) wp.mesh._mixer.update(dt);
+            ambientNpcs.wallPeekers.forEach((wp) => {
+              if (wp.mesh && wp.mesh._mixer) wp.mesh._mixer.update(dt);
             });
           }
         }
@@ -5324,7 +6689,7 @@
 
         for (let i = activeEffects.length - 1; i >= 0; i--) {
           const e = activeEffects[i]; e.age += dt; const t = e.age / e.duration;
-          if (t >= 1) { fxGroup.remove(e.mesh); activeEffects.splice(i, 1); continue; }
+          if (t >= 1) { fxGroup.remove(e.mesh); if (e.mesh.material) e.mesh.material.dispose(); activeEffects.splice(i, 1); continue; }
           const scR = 1 + t * e.maxRadius; e.mesh.scale.set(scR, scR, 1); e.mesh.material.opacity = 1 - t;
         }
 
