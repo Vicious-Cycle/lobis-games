@@ -708,7 +708,7 @@
     .doom-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .doom-title { font-size: 0.92rem; font-weight: 900; color: #34d399; display: flex; align-items: center; gap: 6px; }
     .doom-sub { font-size: 0.72rem; color: #a7f3d0; opacity: 0.86; margin-bottom: 9px; }
-    .doom-close { background: rgba(255,255,255,0.08); border: 1px solid rgba(52,211,153,0.35); color: #d1fae5; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; font-weight: 800; }
+    .doom-close { display:inline-flex;align-items:center;justify-content:center; background: rgba(255,255,255,0.08); border: 1px solid rgba(52,211,153,0.35); color: #d1fae5; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; font-weight: 800; }
     .doom-grid { display: grid; grid-template-columns: 1fr; gap: 7px; }
     .doom-cmd {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -721,6 +721,15 @@
     .doom-cmd.danger { background: rgba(220, 38, 38, 0.18); border-color: rgba(248, 113, 113, 0.5); }
     .doom-cmd.torture { background: rgba(168, 85, 247, 0.18); border-color: rgba(192, 132, 252, 0.52); }
     .doom-cmd small { font-size: 0.68rem; opacity: 0.82; font-weight: 600; color: #a7f3d0; }
+    #doom-talk-btn {
+      position: fixed; left: 0; top: 0; z-index: 42; display: none;
+      background: linear-gradient(135deg, #10b981, #047857);
+      border: 1.5px solid #a7f3d0; color: #ecfdf5;
+      border-radius: 999px; padding: 6px 14px; font-family: inherit;
+      font-size: 0.78rem; font-weight: 900; cursor: pointer; pointer-events: auto;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.55);
+      white-space: nowrap;
+    }
     #btn-car    { width: 54px; height: 54px; right: 10px;  bottom: 150px; background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7); border-color: #bae6fd; transition: opacity 0.2s ease, transform 0.15s ease; }
     #btn-car.driving { background: radial-gradient(circle at 30% 30%, #f43f5e, #be123c); border-color: #fecdd3; }
     #btn-car.dimmed { opacity: 0.45; }
@@ -758,7 +767,7 @@
       color: #4ade80; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.35);
       padding: 1px 7px; border-radius: 99px;
     }
-    .talk-close {
+    .talk-close { display:inline-flex;align-items:center;justify-content:center;
       background: rgba(148, 163, 184, 0.16); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
       width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-weight: 900; font-size: 0.8rem;
     }
@@ -905,6 +914,14 @@
       <symbol id="ico-prison" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16"/><rect x="9.5" y="11" width="5" height="5" rx="1"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></symbol>
       <symbol id="ico-dash" viewBox="0 0 24 24"><path d="M3 8h11a2.5 2.5 0 1 0-2.5-2.5"/><path d="M2 12h16a2.5 2.5 0 1 1-2.5 2.5"/><path d="M5 16h8"/></symbol>
       <symbol id="ico-ally" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.8-3 8.6-7 10-4-1.4-7-5.2-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="ico-doom" viewBox="0 0 24 24"><path d="M12 2L4.5 7.5 3.5 19l4.5 2.5L12 20l4 1.5 4.5-2.5-1-11.5L12 2z" fill="currentColor" fill-opacity="0.18"/><path d="M12 3.2L6.2 8v10.2L12 20l5.8-1.8V8L12 3.2z"/><rect x="7.5" y="10.2" width="3.2" height="1.5" rx="0.6" fill="currentColor"/><rect x="13.3" y="10.2" width="3.2" height="1.5" rx="0.6" fill="currentColor"/><path d="M9 15.8h6M10 15.8v2M12 15.8v2.2M14 15.8v2"/></symbol>
+    <symbol id="ico-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="ico-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10.2c0-1.1 1.1-1.7 2.5-1.7s2.5.6 2.5 1.7-1.1 1.6-2.5 1.8-2.5.7-2.5 1.8 1.1 1.7 2.5 1.7 2.5-.6 2.5-1.7"/></symbol>
+    <symbol id="ico-revive" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 12 6.8a4.3 4.3 0 0 1 7.5 3C19.5 15.2 12 20 12 20z"/><path d="M8.5 12h2l1.2-2.5 1.6 4.5 1.2-2h1.5"/></symbol>
+    <symbol id="ico-skull" viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.3 4.6 3.2 5.9V19a1 1 0 0 0 1 1h5.6a1 1 0 0 0 1-1v-3.1C17.7 14.6 19 12.5 19 10a7 7 0 0 0-7-7z"/><circle cx="9.2" cy="10.5" r="1.4" fill="currentColor"/><circle cx="14.8" cy="10.5" r="1.4" fill="currentColor"/><path d="M10.5 17v2M13.5 17v2"/></symbol>
+    <symbol id="ico-bolt" viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L10 22l9.5-12H13l0-8z"/></symbol>
+    <symbol id="ico-portal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6a6 6 0 1 1-5.2 3"/><path d="M12 9a3 3 0 1 1-2.6 1.5"/></symbol>
+    <symbol id="ico-devil" viewBox="0 0 24 24"><path d="M6 8L4 3l5 3a7 7 0 0 1 6 0l5-3-2 5a7 7 0 1 1-12 0z"/><path d="M9 13.5h.01M15 13.5h.01M9.5 17a3 3 0 0 0 5 0"/></symbol>
       <symbol id="ico-palm" viewBox="0 0 24 24"><path d="M12 21c0-5 1-9 2-12"/><path d="M14 9c-3-3-7-2-9 1M14 9c3-3 7-2 8 1M14 9c-2-4-1-6 1-7M14 9c2-3 5-5 7-4M9 21h7"/></symbol>
       <symbol id="ico-bridge" viewBox="0 0 24 24"><path d="M2 16h20M4 16a8 8 0 0 1 16 0M8 16v-5M12 16V8M16 16v-5M4 16v3M20 16v3"/></symbol>
       <symbol id="ico-citadel" viewBox="0 0 24 24"><path d="M4 20V9h3V6h3v3h4V6h3v3h3v11H4z"/><path d="M10 20v-5a2 2 0 0 1 4 0v5"/></symbol>
@@ -990,7 +1007,7 @@
       <div class="drawer-handle"></div>
       <div class="drawer-head">
         <h3>انتخاب قهرمان، شهر و مود</h3>
-        <button type="button" class="drawer-close" data-close-drawer="sheet-loadout">✕</button>
+        <button type="button" class="drawer-close" data-close-drawer="sheet-loadout"><svg style="width:14px;height:14px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-close"/></svg></button>
       </div>
 
       <div class="section-label">
@@ -1083,10 +1100,10 @@
       <div class="drawer-handle"></div>
       <div class="drawer-head">
         <h3>ارتقای قدرت و تجهیزات</h3>
-        <button type="button" class="drawer-close" data-close-drawer="sheet-upgrades">✕</button>
+        <button type="button" class="drawer-close" data-close-drawer="sheet-upgrades"><svg style="width:14px;height:14px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-close"/></svg></button>
       </div>
       <div class="wallet-bar">
-        <span>💰 موجودی جیب شاهرخ و یاسین</span>
+        <span>موجودی جیب شاهرخ و یاسین</span>
         <strong id="upg-wallet-val">0 تومان</strong>
       </div>
       <div class="upg-list" id="upg-list"></div>
@@ -1099,7 +1116,7 @@
       <div class="drawer-handle"></div>
       <div class="drawer-head">
         <h3>تنظیمات و پروفایل بازیکن</h3>
-        <button type="button" class="drawer-close" data-close-drawer="sheet-settings">✕</button>
+        <button type="button" class="drawer-close" data-close-drawer="sheet-settings"><svg style="width:14px;height:14px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-close"/></svg></button>
       </div>
 
       <div class="setting-row">
@@ -1176,7 +1193,7 @@
       <div class="drawer-handle"></div>
       <div class="drawer-head">
         <h3>راهنمای کنترل‌ها</h3>
-        <button type="button" class="drawer-close" data-close-drawer="sheet-guide">✕</button>
+        <button type="button" class="drawer-close" data-close-drawer="sheet-guide"><svg style="width:14px;height:14px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-close"/></svg></button>
       </div>
       <div class="guide-grid">
         <div class="guide-item"><strong>حرکت و فرمان</strong>جوی‌استیک سمت چپ (موبایل) یا کلیدهای WASD</div>
@@ -1222,7 +1239,7 @@
         <div id="quest-hud"></div>
         <div class="score-sub">
           <span class="score-item"><svg class="svg-ico svg-ico-sm" style="color:#facc15"><use href="#ico-trophy"/></svg><strong id="hud-score">0</strong></span>
-          <span class="score-item" style="color:#4ade80;">💰<strong id="hud-coins">0</strong></span>
+          <span class="score-item" style="color:#4ade80;"><strong id="hud-coins">0</strong></span>
           <span class="score-item"><svg class="svg-ico svg-ico-sm" style="color:#c084fc"><use href="#ico-prison"/></svg><strong id="hud-captured">0</strong></span>
           <span class="score-item"><svg class="svg-ico svg-ico-sm" style="color:#38bdf8"><use href="#ico-clock"/></svg><strong id="hud-time">00:00</strong></span>
           <span class="score-item stat-debug hidden" id="hud-fps-wrap" style="color:#4ade80;"><strong id="hud-fps">60</strong>FPS</span>
@@ -1263,7 +1280,7 @@
       <button type="button" class="act-btn" id="btn-cage"><svg class="svg-ico"><use href="#ico-cage"/></svg><span class="lbl">قفس</span><div class="cd-mask"></div></button>
       <button type="button" class="act-btn" id="btn-prison"><svg class="svg-ico"><use href="#ico-prison"/></svg><span class="lbl">زندان</span><div class="cd-mask"></div></button>
       <button type="button" class="act-btn" id="btn-dash"><svg class="svg-ico"><use href="#ico-dash"/></svg><span class="lbl">داش</span><div class="cd-mask"></div></button>
-      <button type="button" class="act-btn" id="btn-combo"><svg class="svg-ico"><use href="#ico-ally"/></svg><span class="lbl">احضار</span><div class="cd-mask"></div></button>
+      <button type="button" class="act-btn" id="btn-combo"><svg class="svg-ico"><use href="#ico-doom"/></svg><span class="lbl">احضار</span><div class="cd-mask"></div></button>
       <button type="button" class="act-btn dimmed" id="btn-car"><svg class="svg-ico"><use href="#ico-car"/></svg><span class="lbl" id="btn-car-lbl">سوار</span></button>
       <button type="button" class="act-btn dimmed" id="btn-talk"><svg class="svg-ico"><use href="#ico-talk"/></svg><span class="lbl" id="btn-talk-lbl">صحبت</span></button>
     </div>
@@ -1276,16 +1293,17 @@
           <div class="talk-name" id="talk-name">کاراکتر</div>
           <span class="talk-badge hidden" id="talk-badge"></span>
         </div>
-        <button type="button" class="talk-close" id="btn-talk-close">✕</button>
+        <button type="button" class="talk-close" id="btn-talk-close"><svg style="width:14px;height:14px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-close"/></svg></button>
       </div>
       <div class="talk-msg" id="talk-msg"></div>
       <div class="talk-choices" id="talk-choices"></div>
     </div>
 
+    <button type="button" id="doom-talk-btn"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#ecfdf5;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-doom"/></svg>فرمان به دکتر دوم</button>
     <div id="doom-panel" class="hidden">
       <div class="doom-head">
-        <div class="doom-title">⚡ دکتر دوم — ارباب لتوریا</div>
-        <button type="button" class="doom-close" id="btn-doom-close">✕</button>
+        <div class="doom-title"><svg style="width:18px;height:18px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#34d399;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-doom"/></svg>دکتر دوم — ارباب لتوریا</div>
+        <button type="button" class="doom-close" id="btn-doom-close"><svg style="width:14px;height:14px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-close"/></svg></button>
       </div>
       <div class="doom-sub" id="doom-sub">فرمان خودت رو انتخاب کن تا اجرا کنم:</div>
       <div class="doom-grid" id="doom-cmds"></div>
@@ -1772,7 +1790,7 @@
         btn.type = 'button';
         btn.className = 'upg-buy-btn';
         if (lvl >= maxLvl) {
-          btn.textContent = 'حداکثر ✓';
+          btn.textContent = 'حداکثر ';
           btn.disabled = true;
         } else {
           btn.textContent = `ارتقا (${cost})`;
@@ -1806,14 +1824,14 @@
 
     function startVillainQuest(qId) {
       if (state.completedQuests[qId]) {
-        if (player) showPopText(player.pos, 'این مأموریت رو قبلاً ترکوندی! 😈', '#facc15');
+        if (player) showPopText(player.pos, 'این مأموریت رو قبلاً ترکوندی! ', '#facc15');
         return;
       }
       if (qId === 'hamza_seyed') {
         state.activeQuest = {
           id: 'hamza_seyed',
           stage: 'chase_seyed',
-          label: '😈 با حمزه دنبال سید بدو و شلاقش بزن!'
+          label: 'با حمزه دنبال سید بدو و شلاقش بزن!'
         };
         lockNpcBubble('hamza', 'بزن بریم سراغ سید! الان تا ما رو ببینه فرار می‌کنه!', 5.0);
         lockNpcBubble('seyed', 'بابا حمزه تو هم با اینا همدست شدی؟! کمککک!', 5.0);
@@ -1821,14 +1839,14 @@
         state.activeQuest = {
           id: 'farhad_live',
           stage: 'whip_farhad',
-          label: '😈 فرهاد در حال فراره! بگیرش و شلاق بزن!'
+          label: 'فرهاد در حال فراره! بگیرش و شلاق بزن!'
         };
         lockNpcBubble('farhad', 'بچه‌ها لایو قطع نشه کمککک! دارن میزنن!', 5.0);
       } else if (qId === 'alireza_expose') {
         state.activeQuest = {
           id: 'alireza_expose',
           stage: 'whip_alireza',
-          label: '😈 علیرضا هیدن فرار کرد! شلاق بزن عکسش بیفته!'
+          label: 'علیرضا هیدن فرار کرد! شلاق بزن عکسش بیفته!'
         };
         lockNpcBubble('alireza_hidden', 'یا علی گوشیتو بیار پایین! لو رفتممم!', 5.0);
       } else if (qId === 'shima_mobina') {
@@ -1837,7 +1855,7 @@
           stage: 'whip_both',
           hitShima: false,
           hitMobina: false,
-          label: '😈 شیما و مبینا دارن فرار می‌کنن! هر دو رو شلاق بزن (۰/۲)'
+          label: 'شیما و مبینا دارن فرار می‌کنن! هر دو رو شلاق بزن (۰/۲)'
         };
         lockNpcBubble('shima', 'او او آ آ! فرار کن مبینا اومدن!', 5.0);
         lockNpcBubble('mobina', 'هی‌هی‌هی! وای شلاق دارن بدو!', 5.0);
@@ -1856,7 +1874,7 @@
       sfx.playVictory();
       if (pos) {
         spawnParticles(pos, 0xfacc15, 24, 11);
-        showPopText(pos, `${msg} +${coinBonus}💰`, '#facc15');
+        showPopText(pos, `${msg} +${coinBonus}`, '#facc15');
       }
       addScreenShake(0.45, 0.22);
     }
@@ -3452,7 +3470,7 @@
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.direction = 'rtl';
-        g.fillText('⚠ گمشده! ⚠', W / 2, 54);
+        g.fillText(' گمشده! ', W / 2, 54);
 
         // Photo area
         const px = 30, py = 108, pw = W - 60, ph = 382;
@@ -4538,7 +4556,7 @@
       loadSingleRig('base', 'assets/male-base.glb?v=20261219d');
       loadSingleRig('mahdi', 'assets/male-mahdi.glb?v=20261219d');
       loadSingleRig('female', 'assets/female-real.glb?v=20261219f');
-      loadSingleRig('doom', 'assets/doctor-doom.glb?v=20261220a');
+      loadSingleRig('doom', 'assets/doctor-doom.glb?v=20261220b');
     }
 
     function attachMaleGlbToNpc(npcObj, shirtHex, pantsHex, hairHex, skinHex = 0xd2a17e, animName = 'walk', scaleVec = null, extraType = null) {
@@ -4749,8 +4767,8 @@
       try {
         const clone = THREE.SkeletonUtils.clone(slot.gltf.scene);
         const palette = {
-          shahrokh:        { skin: 0xd8a888, chest: 0xd8a888, hair: 0x181310, shorts: 0xdc2626, shoes: 0x111827, sx: 1.14, sy: 1.04, sz: 1.14, cleanFace: true },
-          yasin:           { skin: 0xdba98a, chest: 0xdba98a, hair: 0x181310, shorts: 0x059669, shoes: 0x111827, sx: 1.12, sy: 1.03, sz: 1.12, cleanFace: true },
+          shahrokh:        { skin: 0xd8a888, chest: 0x1e293b, hair: 0x181310, shorts: 0x0f172a, shoes: 0x09090b, tie: 0xdc2626, sx: 1.14, sy: 1.04, sz: 1.14, cleanFace: true, suited: true },
+          yasin:           { skin: 0xdba98a, chest: 0x18181b, hair: 0x181310, shorts: 0x09090b, shoes: 0x09090b, tie: 0x10b981, sx: 1.12, sy: 1.03, sz: 1.12, cleanFace: true, suited: true },
           mahdi:           { skin: 0xf0cbb2, chest: 0x7e22ce, hair: 0x1f1612, shorts: 0x3b1870, shoes: 0x1e293b, sx: 1.08, sy: 0.96, sz: 1.10, femboyFace: true },
           mohammadhossein: { skin: 0xffe8d9, chest: 0x7dd3fc, hair: 0xfde047, shorts: 0x1e3a8a, shoes: 0xf8fafc, sx: 0.90, sy: 0.96, sz: 0.90, cuteBlonde: true },
         }[f.type] || { skin: 0xd2a183, chest: 0x334155, hair: 0x181412, shorts: 0x1e293b, shoes: 0x0f172a, sx: 1, sy: 1, sz: 1, cleanFace: true };
@@ -4776,7 +4794,9 @@
             } else if (mname.includes('shoes')) {
               mat.color.setHex(palette.shoes); mat.roughness = 0.42;
             } else if (mname.includes('chest')) {
-              mat.color.setHex(palette.chest); mat.roughness = 0.48;
+              mat.vertexColors = false;
+              mat.color.setHex(palette.chest);
+              mat.roughness = palette.suited ? 0.56 : 0.78;
             } else {
               // Clean uniform skin tone for ALL fighters (eliminates blotchy dark baked beard/face vertex colors!)
               mat.vertexColors = false;
@@ -4789,7 +4809,7 @@
           }
         });
 
-        // Sculpted clean facial features + hair attached to Head bone (1 merged mesh per fighter!)
+        // Sculpted clean facial features + PROPER TOP-OF-HEAD hair (isolated material -> ZERO red city flash!)
         if (rigBones['Head']) {
           const hParts = [];
           const addH = (geo, col, x, y, z, rx = 0, ry = 0, rz = 0) => {
@@ -4803,30 +4823,94 @@
             });
           };
           const eyeCol = palette.cuteBlonde ? 0x2563eb : 0x111827;
-          // Crisp eyes (white sclera + dark pupils) & clean eyebrows
-          addH(new THREE.SphereGeometry(0.019, 8, 6), 0xffffff,  0.036, 0.032, 0.092);
-          addH(new THREE.SphereGeometry(0.019, 8, 6), 0xffffff, -0.036, 0.032, 0.092);
-          addH(new THREE.SphereGeometry(0.011, 8, 6), eyeCol,    0.036, 0.032, 0.105);
-          addH(new THREE.SphereGeometry(0.011, 8, 6), eyeCol,   -0.036, 0.032, 0.105);
-          addH(new THREE.BoxGeometry(0.034, 0.008, 0.014), palette.hair,  0.036, 0.056, 0.098, 0, 0, palette.femboyFace ? 0.08 : -0.06);
-          addH(new THREE.BoxGeometry(0.034, 0.008, 0.014), palette.hair, -0.036, 0.056, 0.098, 0, 0, palette.femboyFace ? -0.08 : 0.06);
-          // Natural mouth (soft rosy for Mahdi Femboy & Mohammadhossein, clean subtle lip for Shahrokh/Yasin — ZERO blocky beard!)
+          // Exact measured skull offsets (skull y ∈ [-0.06, +0.216] relative to Head bone!)
+          addH(new THREE.SphereGeometry(0.020, 8, 6), 0xffffff,  0.044, 0.086, 0.118);
+          addH(new THREE.SphereGeometry(0.020, 8, 6), 0xffffff, -0.044, 0.086, 0.118);
+          addH(new THREE.SphereGeometry(0.012, 8, 6), eyeCol,    0.044, 0.086, 0.132);
+          addH(new THREE.SphereGeometry(0.012, 8, 6), eyeCol,   -0.044, 0.086, 0.132);
+          addH(new THREE.BoxGeometry(0.036, 0.009, 0.015), palette.hair,  0.044, 0.114, 0.124, 0, 0, palette.femboyFace ? 0.08 : -0.06);
+          addH(new THREE.BoxGeometry(0.036, 0.009, 0.015), palette.hair, -0.044, 0.114, 0.124, 0, 0, palette.femboyFace ? -0.08 : 0.06);
+          // Natural mouth (soft rosy for Mahdi Femboy & Mohammadhossein, clean subtle lip for Shahrokh/Yasin — ZERO beard!)
           const lipCol = (palette.femboyFace || palette.cuteBlonde) ? 0xf472b6 : 0x9c5a4a;
-          addH(new THREE.BoxGeometry(0.036, 0.009, 0.012), lipCol, 0, -0.022, 0.098);
-          // Hair cap
-          addH(new THREE.SphereGeometry(0.116, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), palette.hair, 0, 0.048, -0.008);
+          addH(new THREE.BoxGeometry(0.038, 0.009, 0.012), lipCol, 0, 0.028, 0.124);
+          // Full top-of-head hair crown cleanly covering skull peak (+0.216)!
+          addH(new THREE.SphereGeometry(0.148, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), palette.hair, 0, 0.098, -0.008);
+          addH(new THREE.BoxGeometry(0.24, 0.065, 0.24), palette.hair, 0, 0.195, -0.005);
           if (palette.cuteBlonde || palette.femboyFace) {
-            // Soft stylish bangs & rosy cheeks (100% clean-shaven!)
-            addH(new THREE.BoxGeometry(0.155, 0.048, 0.068), palette.hair, 0, 0.094, 0.070, -0.18);
-            addH(new THREE.SphereGeometry(0.018, 6, 6), 0xfda4af,  0.056, 0.008, 0.088);
-            addH(new THREE.SphereGeometry(0.018, 6, 6), 0xfda4af, -0.056, 0.008, 0.088);
+            addH(new THREE.BoxGeometry(0.19, 0.052, 0.072), palette.hair, 0, 0.168, 0.096, -0.18);
+            addH(new THREE.SphereGeometry(0.020, 6, 6), 0xfda4af,  0.068, 0.058, 0.106);
+            addH(new THREE.SphereGeometry(0.020, 6, 6), 0xfda4af, -0.068, 0.058, 0.106);
           } else {
-            // Neat masculine short hair front & sideburns (clean face!)
-            addH(new THREE.BoxGeometry(0.15, 0.034, 0.055), palette.hair, 0, 0.105, 0.056, -0.1);
+            // Styled modern short hair quiff on top of head!
+            addH(new THREE.BoxGeometry(0.175, 0.048, 0.085), palette.hair, 0, 0.215, 0.062, -0.12);
           }
-          const headFeatMesh = new THREE.Mesh(mergePartList(hParts, false), sharedStaticMat);
+          const headFeatMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+          const headFeatMesh = new THREE.Mesh(mergePartList(hParts, false), headFeatMat);
           headFeatMesh.frustumCulled = false;
           rigBones['Head'].add(headFeatMesh);
+        }
+
+        // Clean Tailored Suit (کت و شلوار تمیز) for Shahrokh & Yasin — white dress shirt, lapels, tie, pocket square, belt, sleeves & trousers!
+        if (palette.suited && rigBones['Spine']) {
+          const jCol = palette.chest;
+          const pCol = palette.shorts;
+          const sCol = 0xf8fafc; // crisp white dress shirt
+          const tCol = palette.tie || 0xdc2626;
+          const gCol = 0xfacc15; // gold buttons & belt buckle
+          const lapelCol = f.type === 'shahrokh' ? 0x0f172a : 0x27272a;
+          const suitMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+
+          const sParts = [];
+          const addS = (geo, col, x, y, z, rx = 0, ry = 0, rz = 0) => {
+            sParts.push({
+              geo, color: col,
+              matrix: new THREE.Matrix4().compose(
+                new THREE.Vector3(x, y, z),
+                new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
+                new THREE.Vector3(1, 1, 1)
+              )
+            });
+          };
+          // Suit jacket front & clean white V-shirt chest
+          addS(new THREE.BoxGeometry(0.145, 0.29, 0.032), sCol, 0, 0.23, 0.122);
+          addS(new THREE.BoxGeometry(0.042, 0.23, 0.038), tCol, 0, 0.20, 0.128); // silk tie
+          addS(new THREE.BoxGeometry(0.056, 0.042, 0.040), tCol, 0, 0.32, 0.130); // tie knot
+          // Crisp angled suit lapels
+          addS(new THREE.BoxGeometry(0.058, 0.27, 0.036), lapelCol,  0.072, 0.235, 0.128, 0, 0, -0.22);
+          addS(new THREE.BoxGeometry(0.058, 0.27, 0.036), lapelCol, -0.072, 0.235, 0.128, 0, 0,  0.22);
+          // Pocket square + gold blazer buttons
+          addS(new THREE.BoxGeometry(0.046, 0.026, 0.020), tCol, 0.115, 0.275, 0.130);
+          addS(new THREE.SphereGeometry(0.013, 6, 6), gCol, 0, 0.075, 0.138);
+          addS(new THREE.SphereGeometry(0.013, 6, 6), gCol, 0, 0.020, 0.138);
+          // Tailored jacket lower hem covering hips + leather belt & gold buckle
+          addS(new THREE.BoxGeometry(0.36, 0.11, 0.265), jCol, 0, -0.04, -0.01);
+          addS(new THREE.BoxGeometry(0.37, 0.042, 0.275), 0x09090b, 0, -0.01, -0.01);
+          addS(new THREE.BoxGeometry(0.056, 0.046, 0.024), gCol, 0, -0.01, 0.132);
+          const suitTorsoMesh = new THREE.Mesh(mergePartList(sParts, false), suitMat);
+          suitTorsoMesh.frustumCulled = false;
+          rigBones['Spine'].add(suitTorsoMesh);
+
+          // Tailored suit jacket sleeves with crisp white shirt cuffs!
+          ['Left', 'Right'].forEach((side) => {
+            const up = rigBones[side + 'Arm'];
+            const lo = rigBones[side + 'ForeArm'];
+            if (up) {
+              const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.060, 0.29, 8), new THREE.MeshLambertMaterial({ color: jCol }));
+              sm.position.set(0, 0.135, 0); sm.frustumCulled = false; up.add(sm);
+            }
+            if (lo) {
+              const fm = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.046, 0.24, 8), new THREE.MeshLambertMaterial({ color: jCol }));
+              fm.position.set(0, 0.115, 0); fm.frustumCulled = false; lo.add(fm);
+              const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.036, 8), new THREE.MeshLambertMaterial({ color: sCol }));
+              cuff.position.set(0, 0.24, 0); cuff.frustumCulled = false; lo.add(cuff);
+            }
+            // Full tailored suit trousers down to polished shoes!
+            const lg = rigBones[side + 'Leg'];
+            if (lg) {
+              const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.42, 8), new THREE.MeshLambertMaterial({ color: pCol }));
+              pm.position.set(0, 0.19, 0); pm.frustumCulled = false; lg.add(pm);
+            }
+          });
         }
 
         f.root.children.forEach((ch) => { ch.visible = false; });
@@ -5157,7 +5241,7 @@
       fCtx.textAlign = 'center'; fCtx.textBaseline = 'middle';
       fCtx.fillText('خواننده و بلاگر مردمی', 256, 76);
       fCtx.fillStyle = '#facc15'; fCtx.font = 'bold 30px Tahoma, sans-serif';
-      fCtx.fillText('فرهاد قدکوتاه 🎤', 256, 138);
+      fCtx.fillText('فرهاد قدکوتاه ', 256, 138);
       const fTex = new THREE.CanvasTexture(fCv);
       const fPanel = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.12), new THREE.MeshBasicMaterial({ map: fTex, side: THREE.DoubleSide }));
       fPanel.position.set(0, 2.35, 0.05);
@@ -5708,7 +5792,7 @@
         a.farhadNoteCd -= dt;
         if (a.farhadNoteCd <= 0 && dFarhad < 26) {
           a.farhadNoteCd = 1.15;
-          showPopText(_tmpVecA.set(-13.6, 3.9, 54 + (Math.random() - 0.5) * 0.6), Math.random() < 0.5 ? '♪' : '♫', '#38bdf8');
+          showPopText(_tmpVecA.set(-13.6, 3.9, 54 + (Math.random() - 0.5) * 0.6), Math.random() < 0.5 ? '' : '', '#38bdf8');
         }
         positionNpcBubble(a.farhadBubble, a.farhad.root.position, 1.9,
           getRotatingDlgLine('farhad', 'idle', 'قد من کوتاهه ولی اراده‌م بلنده! نگو کوچولو!', 5.0, time),
@@ -5777,7 +5861,7 @@
         if (dSeyed < 16) {
           if (!a.seyedPanic && a.seyedScreamCd <= 0) {
             triggerDialogue('seyed', 'scream', true);
-            showPopText(_tmpVecA.set(sx, 2.9, sz), '😱 جیغغغ!', '#ef4444');
+            showPopText(_tmpVecA.set(sx, 2.9, sz), 'جیغغغ!', '#ef4444');
             a.seyedScreamCd = 4.5;
           }
           a.seyedPanic = true;
@@ -6116,7 +6200,7 @@
       if (target.team === 'rivals' && !target.panicMode && target.hp > 0 && target.hp <= target.maxHp * 0.5) {
         target.panicMode = true;
         target.speed *= 1.22;
-        showPopText(target.pos, '⚡ فاز وحشت و عصبانیت!', '#f43f5e');
+        showPopText(target.pos, 'فاز وحشت و عصبانیت!', '#f43f5e');
         spawnShockwave(target.pos, 0xf43f5e, 5.5, 0.35);
       }
 
@@ -6126,7 +6210,7 @@
           showPopText(target.pos, 'ضعیف شد! زندانیش کن', '#c084fc');
         } else {
           target.dead = true; target.vel.y = 11; target.vel.x += push.x * 14; target.vel.z += push.z * 14;
-          if (target.team === 'rivals') { state.score += 200; addCoins(80); showPopText(target.pos, 'ضربه فنی! +80💰', '#fb923c'); }
+          if (target.team === 'rivals') { state.score += 200; addCoins(80); showPopText(target.pos, 'ضربه فنی! +80', '#fb923c'); }
         }
       }
     }
@@ -6195,27 +6279,27 @@
             if (f.isPlayer && q) {
               if (q.id === 'hamza_seyed' && q.stage === 'chase_seyed' && w.key === 'seyed') {
                 q.stage = 'whip_hamza';
-                q.label = '😈 سید شلاق خورد! حالا خود حمزه رو هم شلاق بزن!';
+                q.label = 'سید شلاق خورد! حالا خود حمزه رو هم شلاق بزن!';
                 updateQuestHud();
                 lockNpcBubble('seyed', 'آخ بابا حمزه چطور دلت اومد منو لو بدی!', 4.5);
                 lockNpcBubble('hamza', 'ای وای نکنه الان نوبت منه؟! فراررر!', 4.5);
-                showPopText(rp, '😈 مرحله بعد: حمزه رو شلاق بزن!', '#f43f5e');
+                showPopText(rp, 'مرحله بعد: حمزه رو شلاق بزن!', '#f43f5e');
               } else if (q.id === 'hamza_seyed' && q.stage === 'whip_hamza' && w.key === 'hamza') {
-                completeVillainQuest(400, 300, '😈 سید و حمزه هر دو شلاق خوردن!', rp);
+                completeVillainQuest(400, 300, 'سید و حمزه هر دو شلاق خوردن!', rp);
               } else if (q.id === 'farhad_live' && w.key === 'farhad') {
                 lockNpcBubble('farhad', 'بچه‌ها آنسابسکرایب نکنیننن! لایو قطع شد!', 5.0);
-                completeVillainQuest(350, 250, '😈 لایو فرهاد قطع شد!', rp);
+                completeVillainQuest(350, 250, 'لایو فرهاد قطع شد!', rp);
               } else if (q.id === 'alireza_expose' && w.key === 'alireza_hidden') {
                 lockNpcBubble('alireza_hidden', '[سیگنال قطع شد]: عکس شطرنجی لو رفت!!', 5.0);
-                completeVillainQuest(450, 350, '📸 عکس شطرنجی هیدن ثبت شد!', rp);
+                completeVillainQuest(450, 350, 'عکس شطرنجی هیدن ثبت شد!', rp);
               } else if (q.id === 'shima_mobina' && (w.key === 'shima' || w.key === 'mobina')) {
                 if (w.key === 'shima') q.hitShima = true;
                 if (w.key === 'mobina') q.hitMobina = true;
                 const cnt = (q.hitShima ? 1 : 0) + (q.hitMobina ? 1 : 0);
-                q.label = `😈 شیما و مبینا رو شلاق بزن (${cnt}/۲)`;
+                q.label = `شیما و مبینا رو شلاق بزن (${cnt}/۲)`;
                 updateQuestHud();
                 if (q.hitShima && q.hitMobina) {
-                  completeVillainQuest(350, 250, '😈 شیما و مبینا ساکت شدن!', rp);
+                  completeVillainQuest(350, 250, 'شیما و مبینا ساکت شدن!', rp);
                 }
               }
             }
@@ -6224,8 +6308,8 @@
         // Friendly reaction if player whips near allies Mahdi Elevator or MohammadEhsan Gorilla
         if (f.isPlayer) {
           [
-            { npc: ambientNpcs.mahdiElev, msg: '🤝 داداش ما خودی هستیم!' },
-            { npc: ambientNpcs.mohammadehsan, msg: '🤝 رفیقیم داداش، شلاقو ببر سمت بقیه!' }
+            { npc: ambientNpcs.mahdiElev, msg: 'داداش ما خودی هستیم!' },
+            { npc: ambientNpcs.mohammadehsan, msg: 'رفیقیم داداش، شلاقو ببر سمت بقیه!' }
           ].forEach((al) => {
             if (!al.npc) return;
             const rp = al.npc.root.position;
@@ -6283,7 +6367,7 @@
       const capThresh = state.selectedMode === 'capture' ? 0.8 : 0.7;
       if (t.hp <= t.maxHp * capThresh) {
         t.imprisoned = true; t.prisonTimer = 9999; state.capturedCount++; state.score += 300; addCoins(120);
-        showPopText(t.pos, 'زندانی ابدی شد! +120💰', '#c084fc');
+        showPopText(t.pos, 'زندانی ابدی شد! +120', '#c084fc');
       } else {
         t.prisonTimer = 6.0; t.stunTimer = 6.0; state.capturedCount++;
         damageTarget(f, t, 55, 0, 0, 'حبس در زندان -55', '#c084fc');
@@ -6333,16 +6417,26 @@
       clone.traverse((ch) => {
         if (ch.isBone) bones[ch.name] = ch;
         if (ch.isMesh && ch.material) {
-          const m = ch.material.clone();
-          m.vertexColors = true;
-          m.metalness = 0.38;
-          m.roughness = 0.44;
-          m.side = THREE.DoubleSide;
-          ch.material = m;
+          // Bright Lambert material (zero dark metalness washout!) so emerald cloak & silver mask POP vividly!
+          ch.material = new THREE.MeshLambertMaterial({
+            vertexColors: true,
+            side: THREE.DoubleSide,
+            emissive: 0x052e16,
+            emissiveIntensity: 0.22
+          });
           ch.frustumCulled = false;
         }
       });
       root.add(clone);
+
+      // Glowing emerald eyes under Doctor Doom's hood + subtle steel mask sheen
+      if (bones.Head) {
+        const dEyeMat = new THREE.MeshBasicMaterial({ color: 0x6ee7b7 });
+        const dEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.045, 0.05), dEyeMat);
+        dEyeL.position.set(0.10, 0.16, 0.29);
+        const dEyeR = dEyeL.clone(); dEyeR.position.x = -0.10;
+        bones.Head.add(dEyeL, dEyeR);
+      }
 
       // Glowing emerald arcane orb attached to right forearm (visible during casting!)
       const orb = new THREE.Mesh(
@@ -6387,14 +6481,34 @@
       }
       tortureRing.visible = false;
 
+      // Ground emerald landing rune ring (dramatic summon arrival!)
+      const groundRune = new THREE.Mesh(
+        new THREE.RingGeometry(1.4, 2.8, 24),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+      );
+      groundRune.rotation.x = -Math.PI * 0.5;
+      groundRune.position.y = 0.08;
+      groundRune.visible = false;
+
+      // Twin torture lightning beams (from Doom's gauntlets straight to levitating victim!)
+      const tortBeamL = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.12, 1.0, 6, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+      );
+      const tortBeamR = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.12, 1.0, 6, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+      );
+      tortBeamL.visible = false; tortBeamR.visible = false;
+
       root.visible = false;
-      scene.add(root, portal, beam, tortureRing);
+      scene.add(root, portal, beam, tortureRing, groundRune, tortBeamL, tortBeamR);
 
       // Overhead emerald speech bubble for Doctor Doom
       const bubEl = document.createElement('div');
       bubEl.className = 'npc-bubble';
       bubEl.style.borderColor = 'rgba(52, 211, 153, 0.8)';
-      bubEl.innerHTML = `<div class="nb-name" style="color:#34d399">⚡ دکتر دوم</div><div class="nb-txt"></div>`;
+      bubEl.innerHTML = `<div class="nb-name" style="color:#34d399">دکتر دوم</div><div class="nb-txt"></div>`;
       document.getElementById('hud').appendChild(bubEl);
 
       doomState.root = root;
@@ -6403,6 +6517,9 @@
       doomState.portal = portal;
       doomState.beam = beam;
       doomState.tortureRing = tortureRing;
+      doomState.groundRune = groundRune;
+      doomState.tortBeamL = tortBeamL;
+      doomState.tortBeamR = tortBeamR;
       doomState.bubble = { el: bubEl, txt: bubEl.querySelector('.nb-txt'), lastText: '' };
       return true;
     }
@@ -6430,10 +6547,10 @@
       reviveBtn.className = 'doom-cmd';
       if (deadFighters.length > 0) {
         const df = deadFighters[0];
-        reviveBtn.innerHTML = `<span>💚 احیا و اسپان ${df.name}</span><small>بازگشت با ۱۰۰٪ جون</small>`;
+        reviveBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#34d399;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-revive"/></svg>احیا و اسپان ${df.name}</span><small>بازگشت با ۱۰۰٪ جون</small>`;
         reviveBtn.onclick = () => commandDoomRevive(df);
       } else {
-        reviveBtn.innerHTML = `<span>💚 احضار حریف جدید / احیای یار</span><small>شارژ کامل یا اسپان حریف</small>`;
+        reviveBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#34d399;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-revive"/></svg>احضار حریف جدید / احیای یار</span><small>شارژ کامل یا اسپان حریف</small>`;
         reviveBtn.onclick = () => commandDoomRevive(null);
       }
       cmds.appendChild(reviveBtn);
@@ -6444,10 +6561,10 @@
       killBtn.className = 'doom-cmd danger';
       if (aliveRivals.length > 0) {
         const nearest = aliveRivals.slice().sort((a, b) => a.pos.distanceTo(doomState.pos) - b.pos.distanceTo(doomState.pos))[0];
-        killBtn.innerHTML = `<span>☠️ اعدام فوری ${nearest.name}</span><small>پرتو مرگ زمردی</small>`;
+        killBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#f87171;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-skull"/></svg>اعدام فوری ${nearest.name}</span><small>پرتو مرگ زمردی</small>`;
         killBtn.onclick = () => commandDoomKill(nearest);
       } else {
-        killBtn.innerHTML = `<span>☠️ اعدام فوری (حریفی زنده نیست)</span><small>فعلاً امنه</small>`;
+        killBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#f87171;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-skull"/></svg>اعدام فوری (حریفی زنده نیست)</span><small>فعلاً امنه</small>`;
         killBtn.disabled = true; killBtn.style.opacity = '0.5';
       }
       cmds.appendChild(killBtn);
@@ -6467,7 +6584,7 @@
         if (cand) tortTargetNpc = cand;
       }
       const tortName = tortTargetF ? tortTargetF.name : (tortTargetNpc ? tortTargetNpc.name : 'نزدیک‌ترین هدف');
-      tortBtn.innerHTML = `<span>⚡ شکنجه جادویی ${tortName}</span><small>معلق + صاعقه</small>`;
+      tortBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#c084fc;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-bolt"/></svg>شکنجه جادویی ${tortName}</span><small>معلق + صاعقه</small>`;
       if (tortTargetF || tortTargetNpc) {
         tortBtn.onclick = () => commandDoomTorture(tortTargetF, tortTargetNpc);
       } else {
@@ -6480,7 +6597,7 @@
       leaveBtn.type = 'button';
       leaveBtn.className = 'doom-cmd';
       leaveBtn.style.opacity = '0.82';
-      leaveBtn.innerHTML = `<span>🌀 بازگشت به پورتال آسمون</span><small>پایان احضار</small>`;
+      leaveBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#a7f3d0;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-portal"/></svg>بازگشت به پورتال آسمون</span><small>پایان احضار</small>`;
       leaveBtn.onclick = () => dismissDoom();
       cmds.appendChild(leaveBtn);
 
@@ -6500,7 +6617,7 @@
     function commandDoomKill(targetF) {
       hideDoomPanel();
       doomState.mode = 'walk_kill';
-      doomState.timer = 8.0;
+      doomState.timer = 14.0;
       doomState.targetFighter = targetF;
       doomState.targetNpc = null;
       doomState.line = `حکم اعدام ${targetF.name} صادر شد...`;
@@ -6510,7 +6627,7 @@
     function commandDoomTorture(targetF, targetNpc) {
       hideDoomPanel();
       doomState.mode = 'walk_torture';
-      doomState.timer = 8.0;
+      doomState.timer = 14.0;
       doomState.targetFighter = targetF;
       doomState.targetNpc = targetNpc;
       const nm = targetF ? targetF.name : targetNpc.name;
@@ -6527,6 +6644,11 @@
       if (doomState.beam) doomState.beam.visible = false;
       if (doomState.orb) doomState.orb.visible = false;
       if (doomState.tortureRing) doomState.tortureRing.visible = false;
+      if (doomState.groundRune) doomState.groundRune.visible = false;
+      if (doomState.tortBeamL) doomState.tortBeamL.visible = false;
+      if (doomState.tortBeamR) doomState.tortBeamR.visible = false;
+      const dtb = document.getElementById('doom-talk-btn');
+      if (dtb) dtb.style.display = 'none';
       sfx.playDoomSummon();
     }
 
@@ -6554,8 +6676,13 @@
       const sz = THREE.MathUtils.clamp(f.pos.z + Math.cos(f.yaw) * 4.6, -WORLD_HALF + 12, WORLD_HALF - 12);
       doomState.active = true;
       doomState.mode = 'descend';
-      doomState.timer = 1.55;
-      doomState.idleTimeout = 16.0;
+      doomState.timer = 0.95;
+      doomState.idleTimeout = 28.0;
+      if (doomState.groundRune) {
+        doomState.groundRune.visible = true;
+        doomState.groundRune.position.set(sx, 0.08, sz);
+        doomState.groundRune.scale.setScalar(0.3);
+      }
       doomState.pos.set(sx, 22, sz);
       doomState.yaw = Math.atan2(f.pos.x - sx, f.pos.z - sz);
       doomState.line = 'دکتر دوم از آسمان فرود می‌آید...';
@@ -6571,7 +6698,7 @@
       doomState.beam.scale.set(1.6, 22.5, 1.6);
       sfx.playDoomSummon();
       addScreenShake(0.45, 0.35);
-      showPopText(new THREE.Vector3(sx, 3.2, sz), '⚡ احضار دکتر دوم!', '#34d399');
+      showPopText(new THREE.Vector3(sx, 3.2, sz), 'احضار دکتر دوم!', '#34d399');
     }
 
     function poseDoomBones(mode, t, phase) {
@@ -6662,27 +6789,31 @@
       d.timer -= dt;
 
       if (d.mode === 'descend') {
-        const k = 1 - Math.max(0, d.timer / 1.55);
-        const ease = 1 - Math.pow(1 - k, 2.6);
-        d.pos.y = 22 * (1 - ease);
+        const k = 1 - Math.max(0, d.timer / 0.95);
+        const ease = 1 - Math.pow(1 - k, 3.0);
+        d.pos.y = 20 * (1 - ease);
         d.root.position.copy(d.pos);
-        d.portal.rotation.y += dt * 3.8;
-        d.beam.material.opacity = 0.72 * (1 - k * 0.6);
+        d.portal.rotation.y += dt * 6.0;
+        d.beam.material.opacity = 0.85 * (1 - k * 0.55);
+        if (d.groundRune) {
+          d.groundRune.scale.setScalar(0.35 + k * 1.15);
+          d.groundRune.rotation.z += dt * 4.5;
+        }
         poseDoomBones('descend', time, 0);
         if (d.timer <= 0) {
           d.pos.y = 0;
           d.root.position.copy(d.pos);
           d.portal.visible = false;
           d.beam.visible = false;
+          if (d.groundRune) d.groundRune.visible = false;
           d.mode = 'idle';
-          d.idleTimeout = 16.0;
-          d.line = 'دکتر دوم وارد شد... فرمان بده!';
+          d.idleTimeout = 28.0;
+          d.line = 'آماده فرمانم!';
           sfx.playDoomLand();
           sfx.playDoomVoice();
-          addScreenShake(0.85, 0.42);
-          spawnShockwave(d.pos, 0x10b981, 13, 0.55);
-          spawnParticles(d.pos, 0x34d399, 22, 12);
-          openDoomCommandMenu();
+          addScreenShake(0.95, 0.42);
+          spawnShockwave(d.pos, 0x10b981, 15, 0.6);
+          spawnParticles(d.pos, 0x34d399, 28, 14);
         }
       } else if (d.mode === 'idle') {
         d.idleTimeout -= dt;
@@ -6715,16 +6846,16 @@
             df.root.visible = true; df.root.position.copy(df.pos); df.root.rotation.set(0, 0, 0);
             spawnShockwave(df.pos, 0x34d399, 10, 0.5);
             spawnParticles(df.pos, 0x34d399, 20, 10);
-            showPopText(df.pos, `💚 ${df.name} زنده شد!`, '#34d399');
+            showPopText(df.pos, `${df.name} زنده شد!`, '#34d399');
           } else if (ally && !ally.dead && ally.hp < ally.maxHp) {
             ally.hp = ally.maxHp;
             spawnShockwave(ally.pos, 0x34d399, 9, 0.45);
-            showPopText(ally.pos, '💚 شارژ کامل ۱۰۰٪ توسط دکتر دوم!', '#34d399');
+            showPopText(ally.pos, 'شارژ کامل ۱۰۰٪ توسط دکتر دوم!', '#34d399');
           } else {
             // Spawn a fresh rival to fight!
             spawnFighter('mahdi', 'rivals', rx, rz, false, 'مهدی فمبوی (احضاری)');
             spawnShockwave(new THREE.Vector3(rx, 0, rz), 0x34d399, 10, 0.5);
-            showPopText(new THREE.Vector3(rx, 2.8, rz), '💚 حریف جدید اسپان شد!', '#34d399');
+            showPopText(new THREE.Vector3(rx, 2.8, rz), 'حریف جدید اسپان شد!', '#34d399');
           }
           dismissDoom();
         }
@@ -6738,16 +6869,26 @@
         const stopDist = d.mode === 'walk_kill' ? 9.5 : 7.8;
         d.yaw = Math.atan2(dx, dz);
         d.root.rotation.set(0, d.yaw, 0);
-        if (dist > stopDist) {
-          const spd = 8.2;
+        if (dist > 28.0) {
+          // Far target? Emerald portal blink straight within 12m so Doctor Doom ALWAYS arrives fast!
+          const bx = tPos.x - (dx / dist) * 11.5;
+          const bz = tPos.z - (dz / dist) * 11.5;
+          spawnShockwave(d.pos, 0x10b981, 8, 0.4);
+          d.pos.set(bx, 0, bz);
+          resolveNpcObstacles(d.pos, 0.9);
+          d.root.position.copy(d.pos);
+          spawnShockwave(d.pos, 0x10b981, 9, 0.45);
+          sfx.playDoomSummon();
+        } else if (dist > stopDist) {
+          const spd = 16.5;
           d.pos.x += (dx / dist) * spd * dt;
           d.pos.z += (dz / dist) * spd * dt;
           resolveNpcObstacles(d.pos, 0.9);
-          d.stepAccum += dt * 5.6;
-          if (Math.floor(d.stepAccum / Math.PI) !== Math.floor((d.stepAccum - dt * 5.6) / Math.PI)) {
+          d.stepAccum += dt * 7.8;
+          if (Math.floor(d.stepAccum / Math.PI) !== Math.floor((d.stepAccum - dt * 7.8) / Math.PI)) {
             sfx.playDoomStep();
           }
-          d.root.position.set(d.pos.x, Math.abs(Math.sin(d.stepAccum)) * 0.08, d.pos.z);
+          d.root.position.set(d.pos.x, Math.abs(Math.sin(d.stepAccum)) * 0.11, d.pos.z);
           poseDoomBones(d.mode, time, d.stepAccum);
         } else {
           d.root.position.set(d.pos.x, 0, d.pos.z);
@@ -6791,7 +6932,7 @@
           addScreenShake(0.95, 0.45);
           spawnShockwave(tf.pos, 0x10b981, 14, 0.55);
           spawnParticles(tf.pos, 0x34d399, 26, 15);
-          damageTarget(player, tf, 9999, 24, 14, '☠️ اعدام توسط دکتر دوم!', '#34d399');
+          damageTarget(player, tf, 9999, 24, 14, ' اعدام توسط دکتر دوم!', '#34d399');
           dismissDoom();
         }
       } else if (d.mode === 'cast_torture') {
@@ -6804,21 +6945,34 @@
         d.orb.visible = true;
         poseDoomBones('cast_torture', time, 0);
 
-        // Levitate victim 2.7m into the air inside spinning emerald/violet rune rings!
-        const liftY = 2.6 + Math.sin(time * 9.0) * 0.35;
+        // Levitate victim 3.2m high with twin crackling arcane beams from Doom's gauntlets!
+        const liftY = 3.1 + Math.sin(time * 12.0) * 0.42;
         if (tf) {
-          tf.pos.y = liftY; tf.vel.set(0, 0, 0); tf.stunTimer = 0.5;
-          tf.root.position.copy(tf.pos);
-          tf.root.rotation.y += dt * 7.5;
-          tf.root.rotation.z = Math.sin(time * 18) * 0.25;
+          tf.pos.y = liftY; tf.vel.set(0, 0, 0); tf.stunTimer = 0.6;
+          tf.root.position.set(tf.pos.x + Math.sin(time * 32) * 0.12, liftY, tf.pos.z + Math.cos(time * 28) * 0.12);
+          tf.root.rotation.y += dt * 11.0;
+          tf.root.rotation.z = Math.sin(time * 22) * 0.35;
         } else if (tn) {
-          tn.obj.root.position.y = liftY;
-          tn.obj.root.rotation.y += dt * 7.5;
+          tn.obj.root.position.set(tPos.x + Math.sin(time * 32) * 0.12, liftY, tPos.z + Math.cos(time * 28) * 0.12);
+          tn.obj.root.rotation.y += dt * 11.0;
         }
+        const vEnd = new THREE.Vector3(tPos.x, liftY + 1.0, tPos.z);
+        const setTB = (mesh, side) => {
+          if (!mesh) return;
+          const rX = Math.cos(d.yaw) * 0.68 * side;
+          const rZ = -Math.sin(d.yaw) * 0.68 * side;
+          const st = new THREE.Vector3(d.pos.x + Math.sin(d.yaw) * 0.95 + rX, 2.45, d.pos.z + Math.cos(d.yaw) * 0.95 + rZ);
+          const len = st.distanceTo(vEnd);
+          mesh.visible = true;
+          mesh.position.copy(st).add(vEnd).multiplyScalar(0.5);
+          mesh.scale.set(0.75 + Math.sin(time * 38 + side) * 0.35, len, 0.75 + Math.sin(time * 38 + side) * 0.35);
+          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vEnd.clone().sub(st).normalize());
+        };
+        setTB(d.tortBeamL, 1); setTB(d.tortBeamR, -1);
         d.tortureRing.visible = true;
         d.tortureRing.position.set(tPos.x, liftY + 0.9, tPos.z);
-        d.tortureRing.rotation.y += dt * 5.2;
-        d.tortureRing.rotation.x = Math.sin(time * 4) * 0.3;
+        d.tortureRing.rotation.y += dt * 7.2;
+        d.tortureRing.rotation.x = Math.sin(time * 6) * 0.4;
 
         // Periodic arcane lightning zaps + hilarious Persian screams!
         d.zapAccum -= dt;
@@ -6826,14 +6980,16 @@
           d.zapAccum = 0.52;
           sfx.playDoomTortureZap();
           spawnParticles(new THREE.Vector3(tPos.x, liftY + 1.0, tPos.z), 0x34d399, 10, 7);
-          const screams = ['⚡ آااای دکتر دوم غلط کردم!!', '⚡ یا ابوالفضل برق گرفتم!!', '⚡ منو بذار زمین گوه خوردم!!', '⚡ آخ آخ جزغاله شدم!!'];
+          const screams = ['آااای دکتر دوم غلط کردم!!', 'یا ابوالفضل برق گرفتم!!', 'منو بذار زمین گوه خوردم!!', 'آخ آخ جزغاله شدم!!'];
           showPopText(new THREE.Vector3(tPos.x, liftY + 2.4, tPos.z), screams[Math.floor(Math.random() * screams.length)], '#c084fc');
         }
         if (d.timer <= 0) {
           d.tortureRing.visible = false; d.orb.visible = false;
+          if (d.tortBeamL) d.tortBeamL.visible = false;
+          if (d.tortBeamR) d.tortBeamR.visible = false;
           if (tf) {
             tf.pos.y = 0; tf.root.rotation.z = 0;
-            damageTarget(player, tf, 65, 16, 10, '⚡ پایان شکنجه -65', '#c084fc');
+            damageTarget(player, tf, 65, 16, 10, 'پایان شکنجه -65', '#c084fc');
           } else if (tn) {
             tn.obj.root.position.y = 0;
             tn._fleeTimer = 5.0;
@@ -6864,9 +7020,23 @@
         }
       }
 
-      // Position Doctor Doom's overhead emerald speech bubble
+      // Position clickable emerald Command/Talk button at Doctor Doom's feet (stays available while idle!)
+      const dtb = document.getElementById('doom-talk-btn');
+      if (dtb) {
+        if (d.active && d.mode === 'idle') {
+          tmpVec.copy(d.pos); tmpVec.y = 0.25; tmpVec.project(camera);
+          if (tmpVec.z <= 1 && Math.abs(tmpVec.x) < 0.96 && Math.abs(tmpVec.y) < 0.96) {
+            const sx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
+            const sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
+            dtb.style.display = 'block';
+            dtb.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, 0)`;
+          } else dtb.style.display = 'none';
+        } else dtb.style.display = 'none';
+      }
+      // Show subtle bubble only during active casting (no spam while idle!)
       if (d.bubble) {
-        positionNpcBubble(d.bubble, d.pos, 4.1, d.line, d.active && !!d.line);
+        const showBub = d.active && (d.mode === 'cast_kill' || d.mode === 'cast_torture' || d.mode === 'cast_revive');
+        positionNpcBubble(d.bubble, d.pos, 4.2, d.line, showBub);
       }
     }
 
@@ -6903,7 +7073,7 @@
 
     const talkPromptEl = document.createElement('div');
     talkPromptEl.className = 'talk-prompt-tag';
-    talkPromptEl.textContent = '💬 صحبت [T]';
+    talkPromptEl.textContent = 'صحبت [T]';
     talkPromptEl.addEventListener('click', (e) => { e.stopPropagation(); triggerNearestTalk(); });
     document.getElementById('floating-layer').appendChild(talkPromptEl);
 
@@ -7114,7 +7284,7 @@
       state.dialogueCooldown = 2.4;
       _tapPop.set(best.pos.x, best.pos.y + best.h * 0.85, best.pos.z);
       spawnParticles(_tapPop, 0x38bdf8, 8, 4.0);
-      showPopText(_tapPop, '💬', '#bae6fd');
+      showPopText(_tapPop, '', '#bae6fd');
       return true;
     }
 
@@ -7160,7 +7330,7 @@
       if (k === 'KeyF') toggleEnterExitCar();
       if (k === 'KeyH' && state.activeCar) {
         sfx.playHorn();
-        showPopText(state.activeCar.pos, '📯 بوووق!', '#facc15');
+        showPopText(state.activeCar.pos, 'بوووق!', '#facc15');
         if (ambientNpcs && ambientNpcs.whippables) {
           ambientNpcs.whippables.forEach((w) => {
             if (w.obj && w.obj.root && w.obj.root.position.distanceTo(state.activeCar.pos) < 16) {
@@ -7179,6 +7349,8 @@
     bindBtn('btn-talk', triggerNearestTalk);
     const doomCloseBtn = document.getElementById('btn-doom-close');
     if (doomCloseBtn) doomCloseBtn.addEventListener('click', () => hideDoomPanel());
+    const doomTalkBtn = document.getElementById('doom-talk-btn');
+    if (doomTalkBtn) doomTalkBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sfx.init(); if (doomState.active) openDoomCommandMenu(); });
 
     // ==================== GAME FLOW ====================
     function spawnWaveEnemies() {
@@ -7572,9 +7744,9 @@
         if (wantFlash !== !!f._emissiveFlashed) {
           f._emissiveFlashed = wantFlash;
           f.root.traverse((ch) => {
-            if (ch.isMesh && ch.material && ch.material.emissive) {
+            if (ch.isMesh && ch.material && ch.material !== sharedStaticMat && ch.material.emissive) {
               ch.material.emissive.setHex(wantFlash ? 0xdc2626 : 0x000000);
-              ch.material.emissiveIntensity = wantFlash ? 0.55 : 0.0;
+              ch.material.emissiveIntensity = wantFlash ? 0.45 : 0.0;
             }
           });
         }
@@ -7841,7 +8013,7 @@
           const nearCar = getNearestDrivableCar(player.pos, 10.0);
           btnCar.classList.toggle('dimmed', !nearCar);
         }
-        // Highlight Talk button & floating 💬 prompt when close to any interactive NPC
+        // Highlight Talk button & floating prompt when close to any interactive NPC
         const nearTalk = getNearestTalkableNpc(9.5);
         state.nearestTalkNpc = nearTalk;
         if (btnTalkEl) {
@@ -7854,7 +8026,7 @@
             const tx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
             const ty = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight) + 8;
             const nm = (DIALOGUES[nearTalk.key] && DIALOGUES[nearTalk.key].name) ? DIALOGUES[nearTalk.key].name.split(' ')[0] : 'صحبت';
-            talkPromptEl.textContent = `💬 صحبت با ${nm}`;
+            talkPromptEl.textContent = `صحبت با ${nm}`;
             talkPromptEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) translate(-50%, 0)`;
             talkPromptEl.style.display = 'block';
           } else {
