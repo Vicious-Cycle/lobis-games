@@ -5868,11 +5868,11 @@
         a.waliRig.legs[3].rotation.x = sw;
         // Connect red leash cleanly between Sogand's hand and Wali's collar
         const hPos = _tmpVecA.set(a.sogand.root.position.x + Math.cos(sYaw) * 0.25, 1.25, a.sogand.root.position.z - Math.sin(sYaw) * 0.25);
-        const cPos = _tmpVecB.set(wx, 0.72, wz + Math.cos(sYaw) * 0.36);
+        const cPos = tmpVec.set(wx, 0.72, wz + Math.cos(sYaw) * 0.36);
         const lLen = hPos.distanceTo(cPos);
         a.waliRig.leash.position.copy(hPos).add(cPos).multiplyScalar(0.5);
         a.waliRig.leash.scale.set(1, lLen, 1);
-        a.waliRig.leash.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cPos.clone().sub(hPos).normalize());
+        if (lLen > 0.001) a.waliRig.leash.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cPos.clone().sub(hPos).normalize());
         const dSg = player.pos.distanceTo(a.sogand.root.position);
         positionNpcBubble(a.sogandBubble, a.sogand.root.position, 2.95, getRotatingDlgLine('sogand', 'idle', 'والی آروم باش پسر خوب!', 6.5, time), dSg < 17);
         positionNpcBubble(a.waliBubble, a.waliRig.group.position, 1.55, getRotatingDlgLine('wali_dog', 'idle', 'هاپ هاپ!', 5.0, time), dSg < 13);
