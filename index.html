@@ -780,22 +780,28 @@
     #combo-hud .c-lbl { display: block; font-size: 0.56rem; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
 
     #quest-hud {
-      margin-top: 4px;
-      background: rgba(127, 29, 29, 0.88);
-      border: 1px solid rgba(251, 146, 60, 0.72);
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 106px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      background: rgba(127, 29, 29, 0.92);
+      border: 1px solid rgba(251, 146, 60, 0.78);
       border-radius: 99px;
-      padding: 3px 10px;
-      font-size: 0.64rem;
+      padding: 4px 12px;
+      font-size: 0.66rem;
       font-weight: 800;
       color: #fef3c7;
       white-space: nowrap;
-      max-width: min(280px, 68vw);
+      max-width: min(320px, 88vw);
       overflow: hidden;
       text-overflow: ellipsis;
       display: none;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
     }
     #quest-hud.show { display: inline-block; }
+    #dialogue-box { display: none !important; }
 
     .upg-list { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
     .upg-card {
@@ -907,7 +913,7 @@
             <span class="profile-best" id="profile-best-display">رکورد: 0</span>
           </div>
         </button>
-        <div class="ver-badge">v3.2 · 3D</div>
+        <div class="ver-badge">v3.5 · 3D</div>
       </div>
 
       <div class="gta-hero-logo">
@@ -3027,7 +3033,7 @@
       addMissingBillboards();
       addVideoBillboard();
 
-      // 6. Legacy decimated building GLBs removed in v3.2 — replaced with cohesive procedural Iranian buildings above!
+      // 6. Legacy decimated building GLBs removed in v3.5 — replaced with cohesive procedural Iranian buildings above!
     }
 
     // ==================== MISSING PERSON BILLBOARDS (2 PHOTOS + PERSIAN CAPTION) ====================
@@ -3529,57 +3535,66 @@
       });
     }
 
-    // ==================== REALISTIC BONE-DRIVEN CAR ENTRY & EXIT (ZERO SHRINK!) ====================
+    // ==================== NPC OBSTACLE COLLISION & WALL-SLIDE HELPER ====================
+    function resolveNpcObstacles(pos, r = 0.8) {
+      let hit = false, nx = 0, nz = 0;
+      const lim = WORLD_HALF - 8;
+      if (pos.x < -lim) { pos.x = -lim; hit = true; nx = 1; }
+      else if (pos.x > lim) { pos.x = lim; hit = true; nx = -1; }
+      if (pos.z < -lim) { pos.z = -lim; hit = true; nz = 1; }
+      else if (pos.z > lim) { pos.z = lim; hit = true; nz = -1; }
+
+      for (let i = 0; i < obstacles.length; i++) {
+        const o = obstacles[i];
+        if (o.halfW !== undefined) {
+          const dx = pos.x - o.x;
+          const dz = pos.z - o.z;
+          const px = (o.halfW + r) - Math.abs(dx);
+          const pz = (o.halfD + r) - Math.abs(dz);
+          if (px > 0 && pz > 0) {
+            hit = true;
+            if (px < pz) {
+              const s = dx >= 0 ? 1 : -1;
+              pos.x += s * px;
+              nx += s;
+            } else {
+              const s = dz >= 0 ? 1 : -1;
+              pos.z += s * pz;
+              nz += s;
+            }
+          }
+        } else if (o.r !== undefined) {
+          const dx = pos.x - o.x;
+          const dz = pos.z - o.z;
+          const minD = o.r + r;
+          const dSq = dx * dx + dz * dz;
+          if (dSq < minD * minD && dSq > 0.0001) {
+            const d = Math.sqrt(dSq);
+            const push = minD - d;
+            const ox = dx / d, oz = dz / d;
+            pos.x += ox * push;
+            pos.z += oz * push;
+            hit = true;
+            nx += ox; nz += oz;
+          }
+        }
+      }
+      return { hit, nx, nz };
+    }
+
+    // ==================== CLEAN, ANATOMICALLY SAFE CAR ENTRY & EXIT ====================
     let carEntryAnim = null;
 
     function applyCarPoseBones(f, opts) {
-      // Works on real Mixamo rigBones (after mixer.update) AND procedural fallback bones!
+      // Safe torso/head duck ONLY — never twist Mixamo leg/arm local Euler axes!
       const rb = f.rigBones;
-      const duck = opts.duck || 0;      // 0..1 head/torso duck under roof
-      const sit = opts.sit || 0;        // 0..1 knee/hip seated bend
-      const reach = opts.reach || 0;    // 0..1 right hand reaching to open door
-      const pull = opts.pull || 0;      // 0..1 arm pulling/pushing door
-      const steer = opts.steer || 0;    // 0..1 hands on steering wheel
-
+      const duck = opts.duck || 0;
       if (rb) {
-        if (rb.Spine) {
-          rb.Spine.rotation.x += duck * 0.42 + sit * 0.14;
-          rb.Spine.rotation.y += reach * 0.22 - pull * 0.28;
-        }
-        if (rb.Spine1) {
-          rb.Spine1.rotation.x += duck * 0.36;
-          rb.Spine1.rotation.y += reach * 0.16 - pull * 0.18;
-        }
-        if (rb.Head) {
-          rb.Head.rotation.x += duck * 0.45;
-          rb.Head.rotation.y += reach * 0.18 - pull * 0.12;
-        }
-        if (rb.RightArm) {
-          rb.RightArm.rotation.x += -reach * 1.15 - pull * 0.85 - steer * 0.95;
-          rb.RightArm.rotation.z += reach * 0.18 - pull * 0.32;
-        }
-        if (rb.RightForeArm) {
-          rb.RightForeArm.rotation.x += -reach * 0.35 - pull * 0.95 - steer * 0.55;
-        }
-        if (rb.LeftArm) {
-          rb.LeftArm.rotation.x += -steer * 0.95 - duck * 0.35;
-          rb.LeftArm.rotation.z += -pull * 0.25;
-        }
-        if (rb.LeftForeArm) {
-          rb.LeftForeArm.rotation.x += -steer * 0.55 - duck * 0.25;
-        }
-        if (rb.RightUpLeg) rb.RightUpLeg.rotation.x += -sit * 1.28;
-        if (rb.LeftUpLeg)  rb.LeftUpLeg.rotation.x  += -sit * 1.22;
-        if (rb.RightLeg)   rb.RightLeg.rotation.x   += sit * 1.24;
-        if (rb.LeftLeg)    rb.LeftLeg.rotation.x    += sit * 1.18;
+        if (rb.Spine) rb.Spine.rotation.x += duck * 0.24;
+        if (rb.Spine1) rb.Spine1.rotation.x += duck * 0.18;
+        if (rb.Head) rb.Head.rotation.x += duck * 0.22;
       } else if (f.bones) {
-        const b = f.bones;
-        b.torso.rotation.x = duck * 0.55 + sit * 0.15;
-        b.torso.rotation.y = reach * 0.25 - pull * 0.25;
-        b.rightArm.rotation.x = -reach * 1.25 - pull * 0.9 - steer * 0.95;
-        b.leftArm.rotation.x = -steer * 0.95 - duck * 0.3;
-        b.rightLeg.rotation.x = -sit * 1.15;
-        b.leftLeg.rotation.x = -sit * 1.10;
+        f.bones.torso.rotation.x = duck * 0.35;
       }
     }
 
@@ -3589,7 +3604,7 @@
       const lbl = document.getElementById('btn-car-lbl');
       const speedo = document.getElementById('speedometer');
 
-      // Realistic animated EXIT instead of instant teleport!
+      // Clean animated EXIT
       if (state.activeCar) {
         const car = state.activeCar;
         car.driven = false;
@@ -3604,13 +3619,13 @@
         speedo.style.display = 'none';
         player.vel.set(0, 0, 0);
         player.root.scale.setScalar(1);
-        player.root.visible = true;
-        player.labelEl.style.display = 'block';
+        player.root.visible = false;
+        player.labelEl.style.display = 'none';
         carEntryAnim = {
           mode: 'exit',
           car,
           age: 0,
-          duration: 1.05,
+          duration: 0.95,
           doorOpened: false,
           doorClosed: false
         };
@@ -3623,7 +3638,6 @@
         showPopText(player.pos, 'نزدیک ماشینی نیستی!', '#94a3b8');
         return;
       }
-      // Start realistic 5-stage bone-driven car entry sequence (ZERO scale shrinking!)
       nearCar.cruise = false;
       nearCar.speedCur *= 0.15;
       nearCar.vx = 0; nearCar.vz = 0;
@@ -3633,7 +3647,7 @@
         car: nearCar,
         startPos: player.pos.clone(),
         age: 0,
-        duration: 2.05,
+        duration: 1.65,
         doorOpened: false,
         doorClosed: false,
         ignited: false
@@ -3647,170 +3661,146 @@
       a.age += dt;
       const t = Math.min(1, a.age / a.duration);
       const sideX = Math.cos(car.yaw), sideZ = -Math.sin(car.yaw);
-      // Driver door stand point (left side of car) and driver seat point inside cabin
-      const doorX = car.pos.x - sideX * 2.15, doorZ = car.pos.z - sideZ * 2.15;
-      const seatX = car.pos.x - sideX * 0.42, seatZ = car.pos.z - sideZ * 0.42;
+      const doorX = car.pos.x - sideX * 2.05, doorZ = car.pos.z - sideZ * 2.05;
+      const seatX = car.pos.x - sideX * 0.65, seatZ = car.pos.z - sideZ * 0.65;
       const faceDoorYaw = Math.atan2(car.pos.x - doorX, car.pos.z - doorZ);
 
-      // Keep character 100% real-size (NEVER shrink!)
       player.root.scale.setScalar(1);
+      player.labelEl.style.display = 'none';
 
       if (a.mode === 'exit') {
-        if (t < 0.24) {
-          // Stage 1: Door swings open from inside
-          const k = t / 0.24;
+        if (t < 0.25) {
+          // Stage 1: Door swings open cleanly
+          const k = t / 0.25;
           const ease = 1 - Math.pow(1 - k, 3);
           if (!a.doorOpened) { a.doorOpened = true; sfx.playDoorOpen(); }
           car.doorPivot.visible = true;
-          car.doorPivot.rotation.y = 1.18 * ease;
-          player.pos.set(seatX, -0.32, seatZ);
-          player.yaw = car.yaw;
-          player.root.position.copy(player.pos);
-          player.root.rotation.y = player.yaw;
-          setFighterAnim(player, 'idle', 0.08, 1.0);
-          if (player.mixer) player.mixer.update(dt);
-          applyCarPoseBones(player, { duck: 0.55, sit: 1.0, pull: k * 0.8 });
+          car.doorPivot.rotation.y = 1.12 * ease;
+          player.root.visible = false;
         } else if (t < 0.72) {
-          // Stage 2: Duck head under roof, step out onto street & stand upright!
-          const k = (t - 0.24) / 0.48;
+          // Stage 2: Step cleanly out of open door onto street (normal walk animation, mild duck)
+          const k = (t - 0.25) / 0.47;
           const smooth = k * k * (3 - 2 * k);
           car.doorPivot.visible = true;
-          car.doorPivot.rotation.y = 1.18;
+          car.doorPivot.rotation.y = 1.12;
+          player.root.visible = true;
           player.pos.set(
             THREE.MathUtils.lerp(seatX, doorX, smooth),
-            THREE.MathUtils.lerp(-0.32, 0, smooth),
+            THREE.MathUtils.lerp(-0.42, 0, smooth),
             THREE.MathUtils.lerp(seatZ, doorZ, smooth)
           );
           player.yaw = lerpAngle(car.yaw, faceDoorYaw + Math.PI, smooth);
           player.root.position.copy(player.pos);
           player.root.rotation.y = player.yaw;
-          car.body.rotation.z = -Math.sin(k * Math.PI) * 0.045;
-          setFighterAnim(player, 'idle', 0.1, 1.0);
+          car.body.rotation.z = -Math.sin(k * Math.PI) * 0.04;
+          setFighterAnim(player, 'walk', 0.08, 1.0);
           if (player.mixer) player.mixer.update(dt);
-          const duckCurve = Math.sin(k * Math.PI) * 0.85;
-          applyCarPoseBones(player, { duck: duckCurve, sit: 1 - smooth });
+          applyCarPoseBones(player, { duck: (1 - smooth) * 0.65 });
         } else {
-          // Stage 3: Turn slightly and push door shut behind you!
+          // Stage 3: Door swings shut cleanly
           const k = (t - 0.72) / 0.28;
           const ease = k * k;
           car.doorPivot.visible = true;
-          car.doorPivot.rotation.y = 1.18 * (1 - ease);
+          car.doorPivot.rotation.y = 1.12 * (1 - ease);
           car.body.rotation.z = 0;
+          player.root.visible = true;
           player.pos.set(doorX, 0, doorZ);
-          player.yaw = lerpAngle(player.yaw, faceDoorYaw, dt * 8);
+          player.yaw = lerpAngle(player.yaw, faceDoorYaw, Math.min(1, dt * 8));
           player.root.position.copy(player.pos);
           player.root.rotation.y = player.yaw;
-          setFighterAnim(player, 'idle', 0.1, 1.0);
+          setFighterAnim(player, 'idle', 0.08, 1.0);
           if (player.mixer) player.mixer.update(dt);
-          applyCarPoseBones(player, { reach: Math.sin(k * Math.PI) * 0.85 });
           if (k > 0.85 && !a.doorClosed) { a.doorClosed = true; sfx.playDoorClose(); }
         }
         if (t >= 1) {
           car.doorPivot.rotation.y = 0;
           car.doorPivot.visible = false;
           car.body.rotation.z = 0;
-          player.pos.set(doorX - sideX * 0.35, 0, doorZ - sideZ * 0.35);
+          player.pos.set(doorX - sideX * 0.3, 0, doorZ - sideZ * 0.3);
+          resolveNpcObstacles(player.pos, 0.7);
           player.root.position.copy(player.pos);
+          player.root.visible = true;
           showPopText(player.pos, 'پیاده شدی', '#bae6fd');
           carEntryAnim = null;
         }
         return;
       }
 
-      // ===== ENTER CAR: 5 REALISTIC STAGES (ZERO SHRINK!) =====
-      if (t < 0.28) {
-        // Stage 1: Walk smoothly to driver door & turn toward it
-        const k = t / 0.28;
+      // ===== ENTER CAR: CLEAN 4 STAGES (ZERO LIMB TWISTING!) =====
+      if (t < 0.30) {
+        // Stage 1: Walk smoothly to driver door
+        const k = t / 0.30;
         const smooth = k * (2 - k);
         player.pos.set(THREE.MathUtils.lerp(a.startPos.x, doorX, smooth), 0, THREE.MathUtils.lerp(a.startPos.z, doorZ, smooth));
         const walkYaw = Math.atan2(doorX - a.startPos.x, doorZ - a.startPos.z);
-        player.yaw = k > 0.72 ? lerpAngle(walkYaw, faceDoorYaw, (k - 0.72) / 0.28) : walkYaw;
+        player.yaw = k > 0.70 ? lerpAngle(walkYaw, faceDoorYaw, (k - 0.70) / 0.30) : walkYaw;
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        setFighterAnim(player, 'walk', 0.1, 1.35);
+        setFighterAnim(player, 'walk', 0.08, 1.25);
         if (player.mixer) player.mixer.update(dt);
-      } else if (t < 0.50) {
-        // Stage 2: Reach right hand to door handle -> pull door wide open!
-        const k = (t - 0.28) / 0.22;
+      } else if (t < 0.52) {
+        // Stage 2: Stand beside door while it swings open cleanly
+        const k = (t - 0.30) / 0.22;
+        const ease = 1 - Math.pow(1 - k, 3);
+        if (!a.doorOpened) { a.doorOpened = true; sfx.playDoorOpen(); }
+        car.doorPivot.visible = true;
+        car.doorPivot.rotation.y = 1.12 * ease;
         player.pos.set(doorX, 0, doorZ);
         player.yaw = lerpAngle(player.yaw, faceDoorYaw, Math.min(1, dt * 14));
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
         setFighterAnim(player, 'idle', 0.08, 1.0);
         if (player.mixer) player.mixer.update(dt);
-
-        if (k < 0.42) {
-          // Hand reaches out to grab handle
-          const rk = k / 0.42;
-          applyCarPoseBones(player, { reach: rk });
-        } else {
-          // Pull handle back -> door swings open in exact sync with hand!
-          const pk = (k - 0.42) / 0.58;
-          const ease = 1 - Math.pow(1 - pk, 3);
-          if (!a.doorOpened) {
-            a.doorOpened = true;
-            sfx.playDoorOpen();
-            car.doorPivot.visible = true;
-          }
-          car.doorPivot.visible = true;
-          car.doorPivot.rotation.y = 1.18 * ease;
-          applyCarPoseBones(player, { reach: 1 - pk * 0.55, pull: pk });
-        }
       } else if (t < 0.78) {
-        // Stage 3: Duck head & torso under roof, bend knees, step into seat & rotate forward!
-        const k = (t - 0.50) / 0.28;
+        // Stage 3: Gently duck head & step smoothly into cabin (hides right as player enters seat!)
+        const k = (t - 0.52) / 0.26;
         const smooth = k * k * (3 - 2 * k);
         car.doorPivot.visible = true;
-        car.doorPivot.rotation.y = 1.18;
+        car.doorPivot.rotation.y = 1.12;
         player.pos.set(
           THREE.MathUtils.lerp(doorX, seatX, smooth),
-          THREE.MathUtils.lerp(0, -0.34, smooth),
+          THREE.MathUtils.lerp(0, -0.52, smooth),
           THREE.MathUtils.lerp(doorZ, seatZ, smooth)
         );
         player.yaw = lerpAngle(faceDoorYaw, car.yaw, smooth);
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        // Suspension dips realistically with driver weight
-        car.body.rotation.z = Math.sin(k * Math.PI) * 0.065;
-        car.body.position.y = -Math.sin(k * Math.PI) * 0.075;
-        setFighterAnim(player, 'idle', 0.08, 1.0);
-        if (player.mixer) player.mixer.update(dt);
-        // Duck deepest right while clearing the roof (k ~ 0.45), sit into seat (0 -> 1)
-        const duckAmt = Math.sin(k * Math.PI) * 0.95 + smooth * 0.18;
-        applyCarPoseBones(player, { duck: duckAmt, sit: smooth, steer: Math.max(0, (k - 0.5) * 2) });
-      } else if (t < 0.91) {
-        // Stage 4: Pull door shut from inside with heavy THUD!
-        const k = (t - 0.78) / 0.13;
+        car.body.rotation.z = Math.sin(k * Math.PI) * 0.055;
+        car.body.position.y = -Math.sin(k * Math.PI) * 0.06;
+        if (k < 0.80) {
+          player.root.visible = true;
+          setFighterAnim(player, 'walk', 0.08, 0.9);
+          if (player.mixer) player.mixer.update(dt);
+          applyCarPoseBones(player, { duck: Math.sin(k * Math.PI) * 0.85 });
+        } else {
+          player.root.visible = false;
+        }
+      } else if (t < 0.92) {
+        // Stage 4: Door pulls shut cleanly from inside
+        const k = (t - 0.78) / 0.14;
         const ease = k * k;
         car.doorPivot.visible = true;
-        car.doorPivot.rotation.y = 1.18 * (1 - ease);
+        car.doorPivot.rotation.y = 1.12 * (1 - ease);
         car.body.rotation.z = 0;
         car.body.position.y = 0;
-        player.pos.set(seatX, -0.34, seatZ);
-        player.yaw = car.yaw;
-        player.root.position.copy(player.pos);
-        player.root.rotation.y = player.yaw;
-        setFighterAnim(player, 'idle', 0.08, 1.0);
-        if (player.mixer) player.mixer.update(dt);
-        applyCarPoseBones(player, { duck: 0.2, sit: 1.0, pull: 1 - k, steer: k });
+        player.root.visible = false;
         if (k > 0.82 && !a.doorClosed) {
           a.doorClosed = true;
           sfx.playDoorClose();
-          player.root.visible = false;
         }
       } else {
-        // Stage 5: Ignition crank + headlights + engine rumble!
-        const k = (t - 0.91) / 0.09;
+        // Stage 5: Ignition crank (no ugly daytime headlight cones!)
+        const k = (t - 0.92) / 0.08;
         if (!a.ignited) {
           a.ignited = true;
           car.doorPivot.rotation.y = 0;
           car.doorPivot.visible = false;
           player.root.visible = false;
           sfx.playIgnition();
-          addScreenShake(0.22, 0.18);
-          car.beamMat.opacity = 0.24;
+          addScreenShake(0.20, 0.16);
+          car.beamMat.opacity = 0.0;
         }
-        car.body.position.y = Math.sin(k * Math.PI * 6) * 0.038 * (1 - k);
+        car.body.position.y = Math.sin(k * Math.PI * 6) * 0.032 * (1 - k);
       }
 
       if (t >= 1) {
@@ -4175,7 +4165,7 @@
         const clone = THREE.SkeletonUtils.clone(slot.gltf.scene);
         if (scaleVec) clone.scale.set(scaleVec[0], scaleVec[1], scaleVec[2]);
         else clone.scale.setScalar(1.62);
-        const overrideAllSkin = (extraType === 'gorilla' || extraType === 'monkey' || extraType === 'hyena' || extraType === 'darkskin');
+        const overrideAllSkin = (extraType === 'gorilla' || extraType === 'monkey' || extraType === 'hyena' || extraType === 'darkskin' || extraType === 'mamal');
         clone.traverse((ch) => {
           if (ch.isMesh && ch.material) {
             const m = ch.material.clone();
@@ -4197,8 +4187,10 @@
               m.color.setHex(skinHex);
               m.roughness = 0.94;
             } else if (nm.includes('skin')) {
-              m.vertexColors = true;
-              m.color.setHex(0xffffff);
+              // Clean uniform warm skin tone (avoids patchy dark vertex-color blotches on low-poly faces!)
+              m.vertexColors = false;
+              m.color.setHex(skinHex);
+              m.roughness = 0.82;
             }
             ch.material = m;
             ch.frustumCulled = false;
@@ -4247,6 +4239,40 @@
             tail.rotation.y = Math.PI * 0.5;
             tail.rotation.z = 0.45;
             rigBones['Hips'].add(tail);
+          }
+        } else if (extraType === 'hyena') {
+          if (rigBones['Head']) {
+            const hDark = new THREE.MeshLambertMaterial({ color: 0x2e251e });
+            const hFur  = new THREE.MeshLambertMaterial({ color: 0x7d6b58 });
+            const earGeo = new THREE.ConeGeometry(0.052, 0.14, 7);
+            const earL = new THREE.Mesh(earGeo, hDark); earL.position.set(0.085, 0.135, -0.01); earL.rotation.z = -0.25;
+            const earR = new THREE.Mesh(earGeo, hDark); earR.position.set(-0.085, 0.135, -0.01); earR.rotation.z = 0.25;
+            const snout = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.13), hDark); snout.position.set(0, 0.01, 0.10);
+            const mane = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.12), hDark); mane.position.set(0, 0.04, -0.10);
+            rigBones['Head'].add(earL, earR, snout, mane);
+          }
+          if (rigBones['Hips']) {
+            const tail = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.28, 7), new THREE.MeshLambertMaterial({ color: 0x2e251e }));
+            tail.position.set(0, 0.0, -0.18); tail.rotation.x = -1.05;
+            rigBones['Hips'].add(tail);
+          }
+        } else if (extraType === 'mamal') {
+          // 3D leather briefcase with handle & metallic clasp attached to Mamal's right hand!
+          const handBone = rigBones['RightHand'] || rigBones['RightForeArm'];
+          if (handBone) {
+            const bagGrp = new THREE.Group();
+            const bagMat = new THREE.MeshLambertMaterial({ color: 0x3b2314 });
+            const trimMat = new THREE.MeshLambertMaterial({ color: 0xd97706 });
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.24, 0.34), bagMat);
+            const handle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.14), bagMat);
+            handle.position.set(0, 0.14, 0);
+            const clasp1 = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.045, 0.045), trimMat);
+            clasp1.position.set(0, 0.06, 0.08);
+            const clasp2 = clasp1.clone(); clasp2.position.z = -0.08;
+            bagGrp.add(body, handle, clasp1, clasp2);
+            bagGrp.position.set(0.03, -0.14, 0.04);
+            bagGrp.rotation.set(0, 0, 0.15);
+            handBone.add(bagGrp);
           }
         } else if (extraType === 'hidden' && rigBones['Head']) {
           // Censored pixelated anonymous visor + dark hood silhouette (no photo / no voice!)
@@ -4501,7 +4527,7 @@
       wallPeekers.forEach(wp => { wp.mesh.root.position.copy(wp.basePos); wp.mesh.root.rotation.y = wp.yaw; ambientGroup.add(wp.mesh.root); });
 
       const sanaz = createHumanSkinnedMesh('girl', { topColor: 0xbe185d, pantsColor: 0x0f172a, hairColor: 0x1c1917 });
-      sanaz.root.position.set(-15, 0, 92);
+      sanaz.root.position.set(-16, 0, 64);
       sanaz.root.rotation.y = Math.PI * 0.5;
       // 3D cigarette prop (white paper + orange filter + glowing ember tip!)
       const cigGrp = new THREE.Group();
@@ -4655,14 +4681,20 @@
       openHood.position.set(-17.5, 1.62, -66); openHood.rotation.z = -0.82;
       ambientGroup.add(mohammadehsan.root, fixCar, openHood);
 
-      // NEW 4: YASHAR (lying face-down on a rug with a blue gas picnic stove / پیک‌نیک at x=15, z=-108!)
-      const yasharRug = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 3.4), new THREE.MeshLambertMaterial({ color: 0x7f1d1d }));
-      yasharRug.position.set(15.5, 0.04, -108);
+      // NEW 4: YASHAR & ALI (chilling on a shared picnic rug around the blue gas picnic stove / پیک‌نیک!)
+      const yasharRug = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.08, 5.4), new THREE.MeshLambertMaterial({ color: 0x7f1d1d }));
+      yasharRug.position.set(15.4, 0.04, -106.8);
       const yashar = createHumanSkinnedMesh('npc', { topColor: 0x0f766e, pantsColor: 0x1e293b, hairColor: 0x181412 });
-      yashar.root.position.set(16.2, 0.42, -108);
-      yashar.root.rotation.set(Math.PI * 0.48, -Math.PI * 0.5, 0);
+      yashar.root.position.set(16.1, 0.42, -108.3);
+      yashar.root.rotation.set(Math.PI * 0.48, -Math.PI * 0.56, 0);
       const picnicGrp = new THREE.Group();
-      picnicGrp.position.set(13.6, 0.08, -108);
+      picnicGrp.position.set(13.8, 0.08, -106.8);
+      const picnicEmber = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 8, 6),
+        new THREE.MeshBasicMaterial({ color: 0xf97316 })
+      );
+      picnicEmber.position.set(0, 1.12, 0);
+      picnicGrp.add(picnicEmber);
       const pTank = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.92, 10), new THREE.MeshLambertMaterial({ color: 0x0284c7 }));
       pTank.position.y = 0.46;
       const pTop = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.18, 10), new THREE.MeshLambertMaterial({ color: 0x334155 }));
@@ -4728,15 +4760,7 @@
       const mobina = createHumanSkinnedMesh('npc', { topColor: 0x8d7b68, pantsColor: 0x574b40, hairColor: 0x2f2620 });
       mobina.root.position.set(-14.5, 0, -10);
       mobina.root.rotation.y = Math.PI * 0.5;
-      const mobFurMat = new THREE.MeshLambertMaterial({ color: 0x7d6b58 });
-      const mobDarkMat = new THREE.MeshLambertMaterial({ color: 0x2e251e });
-      const mEarGeo = new THREE.ConeGeometry(0.13, 0.34, 7);
-      const mEarL = new THREE.Mesh(mEarGeo, mobDarkMat); mEarL.position.set(-0.22, 2.76, -0.02); mEarL.rotation.z = 0.25; mEarL.userData.keepVisible = true;
-      const mEarR = new THREE.Mesh(mEarGeo, mobDarkMat); mEarR.position.set(0.22, 2.76, -0.02); mEarR.rotation.z = -0.25; mEarR.userData.keepVisible = true;
-      const mMane = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.34), mobDarkMat); mMane.position.set(0, 2.38, -0.24); mMane.userData.keepVisible = true;
-      const mSnout = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.30), mobDarkMat); mSnout.position.set(0, 2.40, 0.26); mSnout.userData.keepVisible = true;
-      const mTail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.68, 7), mobDarkMat); mTail.position.set(0, 1.05, -0.46); mTail.rotation.x = -0.85; mTail.userData.keepVisible = true;
-      mobina.root.add(mEarL, mEarR, mMane, mSnout, mTail);
+      // Hyena ears, snout, mane & tail now attach cleanly to GLB Head/Hips bones in attachMaleGlbToNpc!
       ambientGroup.add(mobina.root);
 
       // 11. SEYED (roaming the street looking for his dad Hamza; screams & runs away when he sees the player!)
@@ -4746,17 +4770,18 @@
 
       // 12. HAMZA (حمزه نیگر — hiding behind a crate & bush corner far down the street!)
       const hamza = createHumanSkinnedMesh('npc', { topColor: 0x1e293b, pantsColor: 0x0f172a, hairColor: 0x0b0b0b });
-      hamza.root.position.set(-20.5, 0, 88);
+      hamza.root.position.set(-20.0, 0, 126);
       hamza.root.rotation.y = Math.PI * 0.45;
-      const hideCrate = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.85, 2.1), new THREE.MeshLambertMaterial({ color: 0x854d0e }));
-      hideCrate.position.set(-18.6, 0.92, 88.2);
-      const hideBush = new THREE.Mesh(new THREE.SphereGeometry(1.15, 8, 6), new THREE.MeshLambertMaterial({ color: 0x166534 }));
-      hideBush.position.set(-19.1, 0.85, 86.2); hideBush.scale.set(1.1, 0.9, 1.2);
+      const hideCrate = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.65, 1.9), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+      hideCrate.position.set(-18.1, 0.82, 126.2);
+      obstacles.push({ x: -18.1, z: 126.2, halfW: 1.2, halfD: 1.1 });
+      const hideBush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 1), new THREE.MeshLambertMaterial({ color: 0x3f5e31 }));
+      hideBush.position.set(-18.6, 0.78, 124.2); hideBush.scale.set(1.1, 0.85, 1.1);
       ambientGroup.add(hamza.root, hideCrate, hideBush);
 
       // 13. ALIREZA HIDDEN (علیرضا هیدن — anonymous hoodie & censored face hiding behind stealth cover!)
       const alirezaHidden = createHumanSkinnedMesh('npc', { topColor: 0x0f172a, pantsColor: 0x020617, hairColor: 0x020617 });
-      alirezaHidden.root.position.set(18.8, 0, 82);
+      alirezaHidden.root.position.set(18.8, 0, 42);
       alirezaHidden.root.rotation.y = -Math.PI * 0.55;
       // Fallback censored bar on procedural head (replaced automatically once GLB rig attaches)
       const fallbackCensor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.14), new THREE.MeshBasicMaterial({ color: 0x020617 }));
@@ -4765,7 +4790,7 @@
       // Stealth cover wall + fake CCTV camera pole he hides from
       const stealthGrp = new THREE.Group();
       const sWall = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.75, 0.38), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
-      sWall.position.set(16.8, 0.88, 82);
+      sWall.position.set(16.8, 0.88, 42);
       sWall.rotation.y = Math.PI * 0.5;
       const sCv = document.createElement('canvas');
       sCv.width = 256; sCv.height = 128;
@@ -4779,16 +4804,28 @@
       sCtx.fillText('[ ENCRYPTED ]', 128, 92);
       const sTex = new THREE.CanvasTexture(sCv);
       const sSign = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.92), new THREE.MeshBasicMaterial({ map: sTex, side: THREE.DoubleSide }));
-      sSign.position.set(16.58, 1.12, 82);
+      sSign.position.set(16.58, 1.12, 42);
       sSign.rotation.y = -Math.PI * 0.5;
       const cctvPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 4.2, 8), new THREE.MeshLambertMaterial({ color: 0x475569 }));
-      cctvPole.position.set(17.5, 2.1, 79.4);
+      cctvPole.position.set(17.5, 2.1, 39.4);
       const cctvCam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.55), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
-      cctvCam.position.set(17.5, 4.1, 79.65);
+      cctvCam.position.set(17.5, 4.1, 39.65);
       const cctvLed = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-      cctvLed.position.set(17.5, 4.14, 79.94);
+      cctvLed.position.set(17.5, 4.14, 39.94);
       stealthGrp.add(sWall, sSign, cctvPole, cctvCam, cctvLed);
       ambientGroup.add(alirezaHidden.root, stealthGrp);
+
+      // 14. MAMAL (ممل — full dark-skinned Flutter developer holding a briefcase wanting to go to Karaj!)
+      const mamal = createHumanSkinnedMesh('npc', { topColor: 0x1e293b, pantsColor: 0x0f172a, hairColor: 0x09090b });
+      mamal.root.position.set(16.5, 0, -48);
+      mamal.root.rotation.y = -Math.PI * 0.5;
+      ambientGroup.add(mamal.root);
+
+      // 15. ALI (علی — sharing the picnic rug & stove right next to Yashar!)
+      const ali = createHumanSkinnedMesh('npc', { topColor: 0x374151, pantsColor: 0x111827, hairColor: 0x181412 });
+      ali.root.position.set(16.1, 0.42, -105.3);
+      ali.root.rotation.set(Math.PI * 0.48, -Math.PI * 0.44, 0);
+      ambientGroup.add(ali.root);
 
       ambientNpcs = {
         bubbles,
@@ -4802,29 +4839,41 @@
         hayPickup, hayState: 'ground', dinaThanked: false,
         mahdiElev, mahdiElevBubble: reg('مهدی آسانسور', '#f59e0b'), mahdiBaseYaw: Math.PI * 0.5, mahdiNear: false, mahdiBrokeCd: 0,
         gorillaGrp: mohammadehsan.root, mohammadehsan, gorillaBubble: reg('محمداحسان', '#a8a29e'), fixSteamCd: 0,
-        yashar, picnicGrp, yasharBubble: reg('یاشار', '#14b8a6'), yasharSmokeCd: 0,
+        yashar, picnicGrp, picnicEmber, yasharBubble: reg('یاشار', '#14b8a6'), yasharSmokeCd: 0,
         farhad, giantMicGrp, farhadBubble: reg('فرهاد قدکوتاه', '#06b6d4'), farhadNoteCd: 0,
         shima, shimaBubble: reg('شیما میمون', '#a16207'), shimaAct: 'jump', shimaActT: 2.5,
         mobina, mobinaBubble: reg('مبینا کفتار', '#a8a29e'), mobinaAct: 'laugh', mobinaActT: 2.8,
         seyed, seyedBubble: reg('سید', '#ef4444'), seyedDirX: 0, seyedDirZ: 1, seyedTimer: 2.0, seyedScreamCd: 0, seyedPanic: false,
         hamza, hamzaBubble: reg('حمزه نیگر', '#475569'),
         alirezaHidden, alirezaHiddenBubble: reg('علیرضا هیدن', '#22c55e'), cctvCam, cctvLed,
+        mamal, mamalBubble: reg('ممل (فلاتر)', '#38bdf8'),
+        ali, aliBubble: reg('علی', '#60a5fa'),
         _femaleRigAttached: false, _maleRigAttached: false,
         proxCd: {},
         whippables: [
-          { obj: sanaz, name: 'ساناز', key: 'sanaz', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: dina, name: 'دینا', key: 'dina', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: zara, name: 'زارا کرجی', key: 'zara', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: yashar, name: 'یاشار', key: 'yashar', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: farhad, name: 'فرهاد قدکوتاه', key: 'farhad', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: shima, name: 'شیما میمون', key: 'shima', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: mobina, name: 'مبینا کفتار', key: 'mobina', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: seyed, name: 'سید', key: 'seyed', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: hamza, name: 'حمزه نیگر', key: 'hamza', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: viana, name: 'ویانا', key: 'viana', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: ramin, name: 'رامین', key: 'ramin', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-          { obj: alirezaHidden, name: 'علیرضا هیدن', key: 'alireza_hidden', _fleeTimer: 0, _fleeX: 0, _fleeZ: 0 },
-        ]
+          { obj: sanaz, name: 'ساناز', key: 'sanaz' },
+          { obj: dina, name: 'دینا', key: 'dina' },
+          { obj: zara, name: 'زارا کرجی', key: 'zara' },
+          { obj: yashar, name: 'یاشار', key: 'yashar' },
+          { obj: farhad, name: 'فرهاد قدکوتاه', key: 'farhad' },
+          { obj: shima, name: 'شیما میمون', key: 'shima' },
+          { obj: mobina, name: 'مبینا کفتار', key: 'mobina' },
+          { obj: seyed, name: 'سید', key: 'seyed' },
+          { obj: hamza, name: 'حمزه نیگر', key: 'hamza' },
+          { obj: viana, name: 'ویانا', key: 'viana', noReturn: true },
+          { obj: ramin, name: 'رامین', key: 'ramin', noReturn: true },
+          { obj: alirezaHidden, name: 'علیرضا هیدن', key: 'alireza_hidden' },
+          { obj: mamal, name: 'ممل', key: 'mamal' },
+          { obj: ali, name: 'علی', key: 'ali' },
+        ].map((w) => ({
+          ...w,
+          _fleeTimer: 0, _fleeX: 0, _fleeZ: 0, _returning: false,
+          _homeX: w.obj.root.position.x,
+          _homeY: w.obj.root.position.y,
+          _homeZ: w.obj.root.position.z,
+          _homeRotX: w.obj.root.rotation.x,
+          _homeYaw: w.obj.root.rotation.y
+        }))
       };
     }
 
@@ -4927,8 +4976,10 @@
       });
 
       // 3. Sanaz smoking with real 3D cigarette + smoke from actual ember tip
+      const sanazW = a.whippables && a.whippables.find(w => w.key === 'sanaz');
+      if (!sanazW || (sanazW._fleeTimer <= 0 && !sanazW._returning)) {
       a.sanazPhase = (a.sanazPhase + dt) % 9.5;
-      const sx0 = -15, sz0 = 92;
+      const sx0 = -16, sz0 = 64;
       if (a.sanazPhase < 4.0) {
         a.sanaz.root.position.set(sx0, 0, sz0); a.sanaz.root.rotation.set(0, Math.PI * 0.5, 0);
         const puff = Math.sin(time * 2.1);
@@ -4961,6 +5012,7 @@
         a.sanaz.root.rotation.x = THREE.MathUtils.lerp(a.sanaz.root.rotation.x, 0, dt * 8);
         a.sanaz.root.position.y = 0;
         setNpcAnim(a.sanaz, 'idle', 1.0);
+      }
       }
       positionNpcBubble(a.sanazBubble, a.sanaz.root.position, 3.0,
         (a.sanazPhase >= 6 && a.sanazPhase < 8.4)
@@ -5006,21 +5058,64 @@
         positionNpcBubble(a.dinaBubble, a.dina.root.position, 3.2, dLine, a.dinaThanked || player.pos.distanceTo(a.dina.root.position) < 22);
       }
 
-      // 3B3. FLEE & STOP AI for ANY whipped ambient NPC!
+      // 3B3. FLEE & SMOOTH WALK-BACK RETURN HOME AI (ZERO teleporting back to start!)
       if (a.whippables) {
         a.whippables.forEach((w) => {
+          const r = w.obj.root;
           if (w._fleeTimer > 0) {
             w._fleeTimer -= dt;
-            const r = w.obj.root;
-            r.position.x = THREE.MathUtils.clamp(r.position.x + w._fleeX * 12.5 * dt, -WORLD_HALF + 8, WORLD_HALF - 8);
-            r.position.z = THREE.MathUtils.clamp(r.position.z + w._fleeZ * 12.5 * dt, -WORLD_HALF + 8, WORLD_HALF - 8);
+            w._returning = false;
+            r.position.x += w._fleeX * 9.0 * dt;
+            r.position.z += w._fleeZ * 9.0 * dt;
+            const colW = resolveNpcObstacles(r.position, 0.85);
+            if (colW.hit) {
+              const tx = -colW.nz, tz = colW.nx;
+              const sign = (w._fleeX * tx + w._fleeZ * tz) >= 0 ? 1 : -1;
+              const len = Math.max(0.01, Math.hypot(tx, tz));
+              w._fleeX = (tx / len) * sign;
+              w._fleeZ = (tz / len) * sign;
+            }
             r.position.y = Math.abs(Math.sin(time * 16)) * 0.14;
             r.rotation.set(0, Math.atan2(w._fleeX, w._fleeZ), 0);
-            setNpcAnim(w.obj, 'run', 1.25);
+            setNpcAnim(w.obj, 'run', 1.2);
             if (w._fleeTimer <= 0) {
               r.position.y = 0;
+              if (!w.noReturn) {
+                w._returning = true;
+              } else {
+                setNpcAnim(w.obj, 'idle', 1.0);
+              }
+            }
+          } else if (w._returning && !w.noReturn) {
+            // Walk smoothly back to original home spot instead of teleporting!
+            const dx = w._homeX - r.position.x;
+            const dz = w._homeZ - r.position.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist > 0.85) {
+              let vx = dx / dist, vz = dz / dist;
+              if (w._retSlideT > 0) {
+                w._retSlideT -= dt;
+                vx = w._retSlideX; vz = w._retSlideZ;
+              }
+              r.position.x += vx * 6.5 * dt;
+              r.position.z += vz * 6.5 * dt;
+              const colR = resolveNpcObstacles(r.position, 0.85);
+              if (colR.hit) {
+                const tx = -colR.nz, tz = colR.nx;
+                const sign = (vx * tx + vz * tz) >= 0 ? 1 : -1;
+                const len = Math.max(0.01, Math.hypot(tx, tz));
+                w._retSlideX = (tx / len) * sign;
+                w._retSlideZ = (tz / len) * sign;
+                w._retSlideT = 0.55;
+              }
+              r.position.y = Math.abs(Math.sin(time * 10)) * 0.06;
+              r.rotation.set(0, Math.atan2(vx, vz), 0);
+              setNpcAnim(w.obj, 'walk', 1.05);
+            } else {
+              r.position.set(w._homeX, w._homeY, w._homeZ);
+              r.rotation.set(w._homeRotX, w._homeYaw, 0);
+              w._returning = false;
               setNpcAnim(w.obj, 'idle', 1.0);
-              showPopText(r.position, 'نفس‌نفس... وایسادم!', '#bae6fd');
             }
           }
         });
@@ -5063,12 +5158,32 @@
         positionNpcBubble(a.gorillaBubble, a.gorillaGrp.position, 3.6, getRotatingDlgLine('mohammadehsan', 'idle', 'این ماشینو دارم ردیف می‌کنم!', 5.4, time), player.pos.distanceTo(a.gorillaGrp.position) < 24);
       }
 
-      // 3E. YASHAR (lying on stomach smoking picnic stove / پیک‌نیک!)
+      // 3E. YASHAR & ALI (taking turns puffing & chilling by the picnic stove / پیک‌نیک!)
       if (a.yashar && a.picnicGrp) {
+        const yW = a.whippables && a.whippables.find(w => w.key === 'yashar');
+        const aW = a.whippables && a.whippables.find(w => w.key === 'ali');
+        const yChill = !yW || (yW._fleeTimer <= 0 && !yW._returning);
+        const aChill = !aW || (aW._fleeTimer <= 0 && !aW._returning);
+        const turnPhase = (time * 0.42) % 2.0; // 0..1 Yashar puffing, 1..2 Ali puffing
+        const yTurn = turnPhase < 1.0 && yChill;
+        const aTurn = turnPhase >= 1.0 && aChill;
+        const puffPulse = Math.sin((turnPhase % 1.0) * Math.PI);
+
+        if (a.picnicEmber) {
+          const glow = 0.85 + puffPulse * 0.45;
+          a.picnicEmber.scale.setScalar(glow);
+          a.picnicEmber.material.color.setHex(puffPulse > 0.55 ? 0xfacc15 : 0xea580c);
+        }
         a.yasharSmokeCd -= dt;
-        if (a.yasharSmokeCd <= 0 && player.pos.distanceTo(a.picnicGrp.position) < 38) {
-          a.yasharSmokeCd = 0.55;
-          spawnParticles(_tmpVecA.set(13.6, 1.25, -108), 0xcbd5e1, 1, 1.5);
+        if (a.yasharSmokeCd <= 0 && player.pos.distanceTo(a.picnicGrp.position) < 42) {
+          a.yasharSmokeCd = puffPulse > 0.5 ? 0.24 : 0.55;
+          // Continuous stove smoke + heavier puff cloud right from whoever is leaning in!
+          spawnParticles(_tmpVecA.set(13.8, 1.25, -106.8), 0xcbd5e1, 1, 1.4);
+          if (yTurn && puffPulse > 0.52) {
+            spawnParticles(_tmpVecA.set(14.5, 0.95, -108.1), 0xe2e8f0, 2, 1.7);
+          } else if (aTurn && puffPulse > 0.52) {
+            spawnParticles(_tmpVecA.set(14.5, 0.95, -105.5), 0xe2e8f0, 2, 1.7);
+          }
         }
         positionNpcBubble(a.yasharBubble, a.yashar.root.position, 2.5, getRotatingDlgLine('yashar', 'idle', 'بذار دراز بکشم سر پیکنیک، اصلاً حوصله ندارم...', 5.6, time), player.pos.distanceTo(a.yashar.root.position) < 24);
       }
@@ -5155,8 +5270,9 @@
           a.seyedPanic = true;
           const inv = 1 / Math.max(0.01, dSeyed);
           const rx = dxS * inv, rz = dzS * inv;
-          a.seyed.root.position.x = THREE.MathUtils.clamp(sx + rx * 10.5 * dt, -15, 15);
-          a.seyed.root.position.z = THREE.MathUtils.clamp(sz + rz * 10.5 * dt, -120, 110);
+          a.seyed.root.position.x = THREE.MathUtils.clamp(sx + rx * 8.6 * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
+          a.seyed.root.position.z = THREE.MathUtils.clamp(sz + rz * 8.6 * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
+          resolveNpcObstacles(a.seyed.root.position, 0.85);
           a.seyed.root.position.y = Math.abs(Math.sin(time * 16.0)) * 0.14;
           a.seyed.root.rotation.y = Math.atan2(rx, rz);
           setNpcAnim(a.seyed, 'run', 1.35);
@@ -5170,6 +5286,7 @@
           }
           a.seyed.root.position.x = THREE.MathUtils.clamp(sx + a.seyedDirX * 2.2 * dt, -12, 12);
           a.seyed.root.position.z = THREE.MathUtils.clamp(sz + a.seyedDirZ * 2.2 * dt, -85, 85);
+          resolveNpcObstacles(a.seyed.root.position, 0.85);
           a.seyed.root.position.y = Math.abs(Math.sin(time * 5.0)) * 0.04;
           a.seyed.root.rotation.y = Math.atan2(a.seyedDirX, a.seyedDirZ);
           setNpcAnim(a.seyed, 'walk', 0.9);
@@ -5190,8 +5307,9 @@
           const dx = tx - hx, dz = tz - hz, dist = Math.hypot(dx, dz);
           if (dist > 3.2) {
             const spd = 10.2;
-            a.hamza.root.position.x = THREE.MathUtils.clamp(hx + (dx / dist) * spd * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
-            a.hamza.root.position.z = THREE.MathUtils.clamp(hz + (dz / dist) * spd * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
+            a.hamza.root.position.x += (dx / dist) * spd * dt;
+            a.hamza.root.position.z += (dz / dist) * spd * dt;
+            resolveNpcObstacles(a.hamza.root.position, 0.85);
             a.hamza.root.position.y = Math.abs(Math.sin(time * 15)) * 0.12;
             a.hamza.root.rotation.y = Math.atan2(dx, dz);
             setNpcAnim(a.hamza, 'run', 1.3);
@@ -5204,8 +5322,9 @@
           // Player betrayed Hamza too — Hamza flees in panic!
           const hx = a.hamza.root.position.x, hz = a.hamza.root.position.z;
           const dx = hx - player.pos.x, dz = hz - player.pos.z, dist = Math.max(0.1, Math.hypot(dx, dz));
-          a.hamza.root.position.x = THREE.MathUtils.clamp(hx + (dx / dist) * 9.8 * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
-          a.hamza.root.position.z = THREE.MathUtils.clamp(hz + (dz / dist) * 9.8 * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
+          a.hamza.root.position.x += (dx / dist) * 8.4 * dt;
+          a.hamza.root.position.z += (dz / dist) * 8.4 * dt;
+          resolveNpcObstacles(a.hamza.root.position, 0.85);
           a.hamza.root.position.y = Math.abs(Math.sin(time * 16)) * 0.14;
           a.hamza.root.rotation.y = Math.atan2(dx, dz);
           setNpcAnim(a.hamza, 'run', 1.35);
@@ -5234,6 +5353,22 @@
           dAli < 24);
       }
 
+      // 3J2b. MAMAL (ممل — Flutter dev with briefcase in Ahvaz heat!)
+      if (a.mamal) {
+        const dMamal = player.pos.distanceTo(a.mamal.root.position);
+        positionNpcBubble(a.mamalBubble, a.mamal.root.position, 2.95,
+          getRotatingDlgLine('mamal', 'idle', 'اهواز پختیم چطور بریم کرج؟!', 5.2, time),
+          dMamal < 24);
+      }
+
+      // 3J2c. ALI (علی — right next to Yashar!)
+      if (a.ali) {
+        const dAliY = player.pos.distanceTo(a.ali.root.position);
+        positionNpcBubble(a.aliBubble, a.ali.root.position, 2.95,
+          getRotatingDlgLine('ali', 'idle', 'از قیافم ترامادول میباره', 5.2, time),
+          dAliY < 24);
+      }
+
       // 3J3. Active Villain Quest Flee AI (Farhad, Alireza Hidden, Shima, Mobina)
       if (state.activeQuest) {
         const q = state.activeQuest;
@@ -5241,23 +5376,39 @@
           if (!npc) return;
           const rx = npc.root.position.x, rz = npc.root.position.z;
           let dx = rx - player.pos.x, dz = rz - player.pos.z;
-          if (Math.abs(rx) > 65) dx -= Math.sign(rx) * 18;
-          if (Math.abs(rz) > 105) dz -= Math.sign(rz) * 18;
+          if (Math.abs(rx) > 70) dx -= Math.sign(rx) * 18;
+          if (Math.abs(rz) > 110) dz -= Math.sign(rz) * 18;
+          // Apply slight slide bias if recently blocked by a wall
+          if (npc._slideTimer > 0) {
+            npc._slideTimer -= dt;
+            dx = npc._slideX; dz = npc._slideZ;
+          }
           const dist = Math.max(0.1, Math.hypot(dx, dz));
-          npc.root.position.x = THREE.MathUtils.clamp(rx + (dx / dist) * spd * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
-          npc.root.position.z = THREE.MathUtils.clamp(rz + (dz / dist) * spd * dt, -WORLD_HALF + 10, WORLD_HALF - 10);
+          const vx = dx / dist, vz = dz / dist;
+          npc.root.position.x += vx * spd * dt;
+          npc.root.position.z += vz * spd * dt;
+          const col = resolveNpcObstacles(npc.root.position, 0.85);
+          if (col.hit) {
+            // Steer smoothly along the wall instead of clipping through buildings!
+            const tx = -col.nz, tz = col.nx;
+            const sign = (vx * tx + vz * tz) >= 0 ? 1 : -1;
+            const tLen = Math.max(0.01, Math.hypot(tx, tz));
+            npc._slideX = (tx / tLen) * sign;
+            npc._slideZ = (tz / tLen) * sign;
+            npc._slideTimer = 0.65;
+          }
           npc.root.position.y = Math.abs(Math.sin(time * 16)) * 0.14;
-          npc.root.rotation.y = Math.atan2(dx, dz);
+          npc.root.rotation.y = Math.atan2(vx, vz);
           setNpcAnim(npc, 'run', 1.3);
           if (bubble) positionNpcBubble(bubble, npc.root.position, bOff, msg, true);
         };
         if (q.id === 'farhad_live' && a.farhad) {
-          fleeFromPlayer(a.farhad, 9.2, a.farhadBubble, 'بچه‌ها دارن لایو رو می‌بندن! کمککک!', 2.0);
+          fleeFromPlayer(a.farhad, 8.2, a.farhadBubble, 'بچه‌ها دارن لایو رو می‌بندن! کمککک!', 2.0);
         } else if (q.id === 'alireza_expose' && a.alirezaHidden) {
-          fleeFromPlayer(a.alirezaHidden, 10.4, a.alirezaHiddenBubble, 'یا علی عکس نگیر! ویسم نمیدم فراررر!', 3.0);
+          fleeFromPlayer(a.alirezaHidden, 8.8, a.alirezaHiddenBubble, 'یا علی عکس نگیر! ویسم نمیدم فراررر!', 3.0);
         } else if (q.id === 'shima_mobina') {
-          if (!q.hitShima && a.shima) fleeFromPlayer(a.shima, 9.4, a.shimaBubble, 'او او آ آ! شلاق دارن بدو!', 3.2);
-          if (!q.hitMobina && a.mobina) fleeFromPlayer(a.mobina, 9.4, a.mobinaBubble, 'هی‌هی‌هی! ولمون کنین نامردا!', 3.2);
+          if (!q.hitShima && a.shima) fleeFromPlayer(a.shima, 8.4, a.shimaBubble, 'او او آ آ! شلاق دارن بدو!', 3.2);
+          if (!q.hitMobina && a.mobina) fleeFromPlayer(a.mobina, 8.4, a.mobinaBubble, 'هی‌هی‌هی! ولمون کنین نامردا!', 3.2);
         }
       }
 
@@ -5331,7 +5482,7 @@
         labelEl, hpFillEl: labelEl.querySelector('.float-hp-fill'), txtEl: labelEl.querySelector('.ft-txt'),
         pos: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(), yaw: 0,
         radius: type === 'mahdi' ? 1.18 : 0.96, hp: maxHp, maxHp, energy: 100,
-        speed: isHero ? (isPlayer ? 13.5 * getSpeedMult() : 13.5) : (type === 'mahdi' ? 7.8 : 9.6),
+        speed: isHero ? (isPlayer ? 18.2 * getSpeedMult() : 15.0) : (type === 'mahdi' ? 8.2 : 10.0),
         panicMode: false, dodgeCd: 0,
         walkPhase: 0, attackAnim: 0, whipAnim: 0, hitFlash: 0, stunTimer: 0, tumble: 0,
         cagedTimer: 0, cageCenter: new THREE.Vector3(), cageMesh: null,
@@ -5386,14 +5537,10 @@
 
     const dlgBox = document.getElementById('dialogue-box'), dlgAvatar = document.getElementById('dlg-avatar'), dlgSpeaker = document.getElementById('dlg-speaker'), dlgText = document.getElementById('dlg-text');
     function triggerDialogue(charType, category, force = false) {
-      if (!force && state.dialogueCooldown > 0) return;
-      const bank = DIALOGUES[charType];
-      if (!bank || !bank[category] || !bank[category].length) return;
-      const line = getDlgLine(charType, category, bank[category][0], true);
-      dlgAvatar.textContent = bank.letter; dlgAvatar.style.background = bank.color;
-      dlgSpeaker.textContent = bank.name; dlgSpeaker.style.color = bank.color;
-      dlgText.textContent = line; dlgBox.classList.add('show');
-      state.dialogueTimer = 3.2; state.dialogueCooldown = force ? 1.4 : 2.6;
+      // Top scrolling dialogue banner removed in v3.5 for a clean, uncluttered view!
+      // All character lines now appear naturally in overhead proximity bubbles & the interactive Talk panel.
+      if (dlgBox) dlgBox.classList.remove('show');
+      state.dialogueTimer = 0;
     }
 
     function scheduleAllyBanter(chance = 0.35) {
@@ -5517,7 +5664,15 @@
             state.score += 25;
             if (f.isPlayer) { addCoins(12); registerPlayerComboHit(); }
             spawnParticles(rp, 0xfbbf24, 10, 8);
-            const sc = w.key === 'alireza_hidden' ? getDlgLine('alireza_hidden', 'flee', 'یا علی دوربینارو خاموش کنین!', true) : screams[Math.floor(Math.random() * screams.length)];
+            let sc;
+            if (w.key === 'alireza_hidden') {
+              sc = getDlgLine('alireza_hidden', 'flee', 'یا علی دوربینارو خاموش کنین!', true);
+            } else if (w.key === 'mamal') {
+              sc = getDlgLine('mamal', 'whipped', 'آی! Hot Reload زد تو کمرم! بی‌شرف!', true);
+              lockNpcBubble('mamal', sc, 4.8);
+            } else {
+              sc = screams[Math.floor(Math.random() * screams.length)];
+            }
             showPopText(rp, `${sc} +25`, '#fbbf24');
             sfx.playPunch(true);
             addScreenShake(0.28, 0.14);
@@ -5693,6 +5848,8 @@
         if (a.mahdiElev) list.push({ key: 'mahdi_elev', cat: a.mahdiNear ? 'broke' : 'idle', pos: a.mahdiElev.root.position, h: 2.45, bubble: a.mahdiElevBubble, bOff: 3.4 });
         if (a.mohammadehsan) list.push({ key: 'mohammadehsan', cat: 'idle', pos: a.mohammadehsan.root.position, h: 3.1, bubble: a.gorillaBubble, bOff: 3.6 });
         if (a.yashar) list.push({ key: 'yashar', cat: 'idle', pos: a.yashar.root.position, h: 1.5, bubble: a.yasharBubble, bOff: 2.5 });
+        if (a.mamal) list.push({ key: 'mamal', cat: 'idle', pos: a.mamal.root.position, h: 2.4, bubble: a.mamalBubble, bOff: 2.95 });
+        if (a.ali) list.push({ key: 'ali', cat: 'idle', pos: a.ali.root.position, h: 2.4, bubble: a.aliBubble, bOff: 2.95 });
         if (a.farhad) list.push({ key: 'farhad', cat: 'idle', pos: a.farhad.root.position, h: 1.35, bubble: a.farhadBubble, bOff: 1.9 });
         if (a.shima) list.push({ key: 'shima', cat: 'idle', pos: a.shima.root.position, h: 2.5, bubble: a.shimaBubble, bOff: 3.2 });
         if (a.mobina) list.push({ key: 'mobina', cat: 'idle', pos: a.mobina.root.position, h: 2.5, bubble: a.mobinaBubble, bOff: 3.2 });
@@ -6181,7 +6338,9 @@
           { obj: a.hamza && a.hamza.root, col: '#94a3b8', r: 1.8 },
           { obj: a.seyed && a.seyed.root, col: '#fb7185', r: 1.8 },
           { obj: a.mohammadehsan && a.mohammadehsan.root, col: '#38bdf8', r: 1.8 },
-          { obj: a.yashar && a.yashar.root, col: '#38bdf8', r: 1.8 }
+          { obj: a.yashar && a.yashar.root, col: '#38bdf8', r: 1.8 },
+          { obj: a.mamal && a.mamal.root, col: '#38bdf8', r: 2.0 },
+          { obj: a.ali && a.ali.root, col: '#60a5fa', r: 1.8 }
         ];
         for (let i = 0; i < npcDots.length; i++) {
           const nd = npcDots[i];
@@ -6490,7 +6649,7 @@
       }
 
       for (const f of fighters) {
-        if (f.dead) { f.labelEl.style.display = 'none'; continue; }
+        if (f.dead || f.isPlayer) { f.labelEl.style.display = 'none'; continue; }
         tmpVec.copy(f.pos); tmpVec.y += f.team === 'heroes' ? 3.8 : 3.4; tmpVec.project(camera);
         if (tmpVec.z > 1) { f.labelEl.style.display = 'none'; continue; }
         const sx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth), sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
@@ -6609,7 +6768,18 @@
               ambientNpcs._femaleRigAttached = true;
               attachFemaleGlbToNpc(ambientNpcs.viana, 0xec4899, 0x334155, 0x2b1810, 'walk');
               attachFemaleGlbToNpc(ambientNpcs.sanaz, 0xbe185d, 0x0f172a, 0x1c1917, 'idle');
+              if (ambientNpcs.sanaz && ambientNpcs.sanaz._rigBones && ambientNpcs.sanaz._rigBones.Head && ambientNpcs.cigGrp) {
+                ambientNpcs.cigGrp.position.set(0.0, -0.015, 0.115);
+                ambientNpcs.cigGrp.rotation.set(0.18, 0, 0);
+                ambientNpcs.cigGrp.scale.setScalar(0.55);
+                ambientNpcs.sanaz._rigBones.Head.add(ambientNpcs.cigGrp);
+              }
               attachFemaleGlbToNpc(ambientNpcs.delara, 0x0d9488, 0x1e293b, 0x3b1f14, 'idle');
+              if (ambientNpcs.delara) {
+                ambientNpcs.delara.root.position.set(0, 0.18, -0.22);
+                ambientNpcs.delara.root.rotation.x = 0.22;
+                ambientNpcs.delara.root.scale.set(0.84, 0.84, 0.84);
+              }
               attachFemaleGlbToNpc(ambientNpcs.zara, 0x7c3aed, 0x1e1b4b, 0x18181b, 'idle');
               if (ambientNpcs.dina) attachFemaleGlbToNpc(ambientNpcs.dina, 0xf43f5e, 0x334155, 0x1c1917, 'idle');
             }
@@ -6653,6 +6823,8 @@
               if (ambientNpcs.seyed) attachMaleGlbToNpc(ambientNpcs.seyed, 0xef4444, 0x1e293b, 0x181412, 0xe2c0a8, 'walk');
               if (ambientNpcs.hamza) attachMaleGlbToNpc(ambientNpcs.hamza, 0x1e293b, 0x0f172a, 0x0b0b0b, 0x2e1f18, 'idle', null, 'darkskin');
               if (ambientNpcs.alirezaHidden) attachMaleGlbToNpc(ambientNpcs.alirezaHidden, 0x0f172a, 0x020617, 0x020617, 0x1e293b, 'idle', null, 'hidden');
+              if (ambientNpcs.mamal) attachMaleGlbToNpc(ambientNpcs.mamal, 0x1e293b, 0x0f172a, 0x09090b, 0x1e1512, 'idle', null, 'mamal');
+              if (ambientNpcs.ali) attachMaleGlbToNpc(ambientNpcs.ali, 0x374151, 0x111827, 0x181412, 0xd9b89c, 'idle');
               const wpCols = [0xca8a04, 0x0284c7, 0x4d7c0f];
               ambientNpcs.wallPeekers.forEach((wp, wi) => {
                 attachMaleGlbToNpc(wp.mesh, wpCols[wi % wpCols.length], 0x1e293b, 0x1c1917, 0xe2bea2, 'idle');
@@ -6661,7 +6833,7 @@
             const maleList = [
               ambientNpcs.ramin, ambientNpcs.mahdiElev, ambientNpcs.yashar, ambientNpcs.mohammadehsan,
               ambientNpcs.farhad, ambientNpcs.shima, ambientNpcs.mobina, ambientNpcs.seyed,
-              ambientNpcs.hamza, ambientNpcs.alirezaHidden
+              ambientNpcs.hamza, ambientNpcs.alirezaHidden, ambientNpcs.mamal, ambientNpcs.ali
             ];
             for (let mi = 0; mi < maleList.length; mi++) {
               const m = maleList[mi];
@@ -6670,6 +6842,33 @@
             ambientNpcs.wallPeekers.forEach((wp) => {
               if (wp.mesh && wp.mesh._mixer) wp.mesh._mixer.update(dt);
             });
+            // Post-mixer alternating picnic chill animation for Yashar & Ali (safe Spine/Head nodding!)
+            const yW2 = ambientNpcs.whippables && ambientNpcs.whippables.find(w => w.key === 'yashar');
+            const aW2 = ambientNpcs.whippables && ambientNpcs.whippables.find(w => w.key === 'ali');
+            const pPhase = (time * 0.42) % 2.0;
+            const applyPicnicChillBones = (npc, isMyTurn, phaseOffset) => {
+              if (!npc || !npc._rigBones || !npc.root.visible) return;
+              const rb = npc._rigBones;
+              const lean = isMyTurn ? Math.sin((pPhase % 1.0) * Math.PI) : 0;
+              const nod = Math.sin(time * 2.1 + phaseOffset);
+              if (rb.Spine) {
+                rb.Spine.rotation.x += -0.18 + lean * 0.34 + nod * 0.05;
+                rb.Spine.rotation.z += Math.sin(time * 1.4 + phaseOffset) * 0.06;
+              }
+              if (rb.Spine1) {
+                rb.Spine1.rotation.x += lean * 0.26;
+              }
+              if (rb.Head) {
+                rb.Head.rotation.x += -0.32 + lean * 0.42 + nod * 0.12;
+                rb.Head.rotation.y += Math.sin(time * 1.1 + phaseOffset) * 0.14;
+              }
+            };
+            if (ambientNpcs.yashar && (!yW2 || (yW2._fleeTimer <= 0 && !yW2._returning))) {
+              applyPicnicChillBones(ambientNpcs.yashar, pPhase < 1.0, 0.0);
+            }
+            if (ambientNpcs.ali && (!aW2 || (aW2._fleeTimer <= 0 && !aW2._returning))) {
+              applyPicnicChillBones(ambientNpcs.ali, pPhase >= 1.0, 1.8);
+            }
           }
         }
         updateParticlePool(dt);
