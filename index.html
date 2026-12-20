@@ -4910,22 +4910,21 @@
                   col = cSkin; // hands
                 } else if (ax >= 0.32 && vy >= 0.855 && vy < 0.91) {
                   col = cShirt; // crisp white shirt cuffs
-                } else if (vy >= 0.88 && vy < 1.525) {
-                  // Relaxed suit jacket body & shoulders draping down smoothly to y=0.88
+                } else if (vy >= 0.88 && vy < 1.552) {
+                  // Relaxed suit jacket body & full upper shoulders (zero bare shoulder line!)
                   if (vy >= 0.88 && vy < 1.12 && ax < 0.24) {
                     vx *= 1.07;
                     if (vz < -0.01) vz = Math.min(vz - 0.016, -0.115);
                     if (vz > 0.01) vz += 0.014;
                   } else if (ax >= 0.21 && vy >= 0.90 && vy < 1.48) {
-                    // Slightly looser tailored sleeves so arms don't look painted-on
                     vz *= 1.12;
                     vx += Math.sign(vx) * 0.010;
                   }
-                  const neckZone = (vy >= 1.485 && ax < 0.082 && vz > -0.02);
+                  const neckZone = (vy >= 1.505 && ax < 0.072);
                   if (neckZone) {
-                    col = (vz > 0.035 && ax < 0.068) ? cShirt : cSkin;
-                  } else if (vz >= 0.035 && vy >= 1.18) {
-                    const vHalf = 0.020 + ((vy - 1.18) / 0.345) * 0.052;
+                    col = (vz > 0.04 && ax < 0.058 && vy < 1.525) ? cShirt : cSkin;
+                  } else if (vz >= 0.035 && vy >= 1.18 && vy < 1.505) {
+                    const vHalf = 0.020 + ((vy - 1.18) / 0.325) * 0.050;
                     col = (ax < vHalf) ? cShirt : cJacket;
                   } else {
                     col = cJacket;
@@ -4970,13 +4969,13 @@
             });
           };
           const eyeCol = palette.cuteBlonde ? 0x2563eb : 0x111827;
-          // Exact measured skull offsets (skull y ∈ [-0.06, +0.216] relative to Head bone!)
-          addH(new THREE.SphereGeometry(0.020, 8, 6), 0xffffff,  0.044, 0.086, 0.118);
-          addH(new THREE.SphereGeometry(0.020, 8, 6), 0xffffff, -0.044, 0.086, 0.118);
-          addH(new THREE.SphereGeometry(0.012, 8, 6), eyeCol,    0.044, 0.086, 0.132);
-          addH(new THREE.SphereGeometry(0.012, 8, 6), eyeCol,   -0.044, 0.086, 0.132);
-          addH(new THREE.BoxGeometry(0.036, 0.009, 0.015), palette.hair,  0.044, 0.114, 0.124, 0, 0, palette.femboyFace ? 0.08 : -0.06);
-          addH(new THREE.BoxGeometry(0.036, 0.009, 0.015), palette.hair, -0.044, 0.114, 0.124, 0, 0, palette.femboyFace ? -0.08 : 0.06);
+          // Exact measured skull offsets (recessed cleanly flush on browline!)
+          addH(new THREE.SphereGeometry(0.017, 8, 6), 0xffffff,  0.035, 0.088, 0.108);
+          addH(new THREE.SphereGeometry(0.017, 8, 6), 0xffffff, -0.035, 0.088, 0.108);
+          addH(new THREE.SphereGeometry(0.010, 8, 6), eyeCol,    0.035, 0.088, 0.119);
+          addH(new THREE.SphereGeometry(0.010, 8, 6), eyeCol,   -0.035, 0.088, 0.119);
+          addH(new THREE.BoxGeometry(0.032, 0.007, 0.012), palette.hair,  0.035, 0.112, 0.114, 0, 0, palette.femboyFace ? 0.08 : -0.06);
+          addH(new THREE.BoxGeometry(0.032, 0.007, 0.012), palette.hair, -0.035, 0.112, 0.114, 0, 0, palette.femboyFace ? -0.08 : 0.06);
           // Natural mouth (soft rosy for Mahdi Femboy & Mohammadhossein, clean subtle lip for Shahrokh/Yasin — ZERO beard!)
           const lipCol = (palette.femboyFace || palette.cuteBlonde) ? 0xf472b6 : 0x9c5a4a;
           addH(new THREE.BoxGeometry(0.038, 0.009, 0.012), lipCol, 0, 0.028, 0.124);
@@ -5133,6 +5132,72 @@
       strangerGirl.root.position.set(-16.5, 0, 36);
       strangerGirl.root.rotation.y = Math.PI * 0.5;
       ambientGroup.add(strangerGirl.root);
+
+      // GHAVA (Therapist NPC): calm teal sweater, tries to stop fights saying 'مگه نگفتم دعوا نکنید بچه‌ها!'
+      const ghava = createHumanSkinnedMesh('man', { topColor: 0x0d9488, pantsColor: 0x334155, hairColor: 0x292524 });
+      ghava.root.position.set(-16.0, 0, 2);
+      ghava.root.rotation.y = Math.PI * 0.5;
+      // Small therapist clipboard prop
+      const clipBoard = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 0.04), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+      clipBoard.position.set(0.38, 1.18, 0.28);
+      clipBoard.rotation.set(-0.35, -0.25, 0);
+      ghava.root.add(clipBoard);
+      ambientGroup.add(ghava.root);
+
+      // REZA SHIRAZI + 3D دکه شربت‌فروشی (Sharbat Kiosk) on right boulevard sidewalk!
+      const rezaShirazi = createHumanSkinnedMesh('man', { topColor: 0xbe123c, pantsColor: 0x1e293b, hairColor: 0x181310 });
+      rezaShirazi.root.position.set(16.6, 0, 8);
+      rezaShirazi.root.rotation.y = -Math.PI * 0.5;
+      ambientGroup.add(rezaShirazi.root);
+
+      const sharbatGrp = new THREE.Group();
+      sharbatGrp.position.set(19.2, 0, 8);
+      sharbatGrp.rotation.y = -Math.PI * 0.5;
+      const kWood = new THREE.MeshLambertMaterial({ color: 0x78350f });
+      const kCream = new THREE.MeshLambertMaterial({ color: 0xfef3c7 });
+      const kMint = new THREE.MeshLambertMaterial({ color: 0x059669 });
+      const kRose = new THREE.MeshLambertMaterial({ color: 0xe11d48 });
+      const kCounter = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.25, 1.7), kWood);
+      kCounter.position.set(0, 0.625, 0);
+      const kTop = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 1.9), kCream);
+      kTop.position.set(0, 1.29, 0);
+      sharbatGrp.add(kCounter, kTop);
+      // 4 kiosk roof posts
+      [[-1.85, -0.65], [1.85, -0.65], [-1.85, 0.65], [1.85, 0.65]].forEach(([px, pz]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.9, 0.14), kWood);
+        post.position.set(px, 1.45, pz);
+        sharbatGrp.add(post);
+      });
+      // Striped emerald/cream canopy roof
+      for (let si = 0; si < 5; si++) {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.18, 2.35), si % 2 === 0 ? kMint : kCream);
+        stripe.position.set(-1.84 + si * 0.92, 3.0, 0.1);
+        stripe.rotation.x = 0.14;
+        sharbatGrp.add(stripe);
+      }
+      // Colorful glowing sharbat syrup bottles on counter!
+      [0xf43f5e, 0xfacc15, 0x10b981, 0xa855f7, 0xf97316].forEach((bCol, bi) => {
+        const btl = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.13, 0.48, 8),
+          new THREE.MeshLambertMaterial({ color: bCol, emissive: bCol, emissiveIntensity: 0.22 })
+        );
+        btl.position.set(-1.2 + bi * 0.6, 1.60, 0.35);
+        sharbatGrp.add(btl);
+      });
+      // Crisp Persian kiosk sign via CanvasTexture (ZERO emojis!)
+      const shCnv = document.createElement('canvas');
+      shCnv.width = 512; shCnv.height = 112;
+      const shCtx = shCnv.getContext('2d');
+      shCtx.fillStyle = '#064e3b'; shCtx.fillRect(0, 0, 512, 112);
+      shCtx.strokeStyle = '#fbbf24'; shCtx.lineWidth = 8; shCtx.strokeRect(6, 6, 500, 100);
+      shCtx.fillStyle = '#fef3c7'; shCtx.font = 'bold 42px Vazirmatn, Tahoma, sans-serif';
+      shCtx.textAlign = 'center'; shCtx.textBaseline = 'middle';
+      shCtx.fillText('شربت‌سرای رضا شیرازی', 256, 58);
+      const shTex = new THREE.CanvasTexture(shCnv);
+      const shSign = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 0.88), new THREE.MeshBasicMaterial({ map: shTex, side: THREE.DoubleSide }));
+      shSign.position.set(0, 3.55, 0.82);
+      sharbatGrp.add(shSign);
+      ambientGroup.add(sharbatGrp);
       wallPeekers.forEach(wp => { wp.mesh.root.position.copy(wp.basePos); wp.mesh.root.rotation.y = wp.yaw; ambientGroup.add(wp.mesh.root); });
 
       const sanaz = createHumanSkinnedMesh('girl', { topColor: 0xbe185d, pantsColor: 0x0f172a, hairColor: 0x1c1917 });
@@ -5459,6 +5524,8 @@
         ali, aliBubble: reg('علی', '#60a5fa'),
         khodakhast, khodakhastBubble: reg('خداخواست', '#a3e635'), khodaDir: 1,
         strangerGirl, strangerGirlBubble: reg('دختر غریبه', '#e879f9'),
+        ghava, ghavaBubble: reg('قوا (تراپیست)', '#2dd4bf'), ghavaDir: 1,
+        rezaShirazi, rezaShiraziBubble: reg('رضا شیرازی', '#fb7185'), sharbatGrp,
         _femaleRigAttached: false, _maleRigAttached: false,
         proxCd: {},
         whippables: [
@@ -5478,6 +5545,8 @@
           { obj: ali, name: 'علی', key: 'ali' },
           { obj: khodakhast, name: 'خداخواست', key: 'khodakhast' },
           { obj: strangerGirl, name: 'دختر غریبه', key: 'stranger_girl' },
+          { obj: ghava, name: 'قوا (تراپیست)', key: 'ghava' },
+          { obj: rezaShirazi, name: 'رضا شیرازی', key: 'reza_shirazi' },
         ].map((w) => ({
           ...w,
           _fleeTimer: 0, _fleeX: 0, _fleeZ: 0, _returning: false,
@@ -5646,6 +5715,54 @@
           ? getRotatingDlgLine('stranger_girl', 'annoyed', 'ایییش! برو بابا ادمینی گپتو نمی‌خوام!', 5.5, time)
           : getRotatingDlgLine('stranger_girl', 'idle', 'عجب شهر عجیبیه، همه دارن می‌دون!', 6.5, time);
         positionNpcBubble(a.strangerGirlBubble, a.strangerGirl.root.position, 2.9, sgLine, a.raminKneeling || dSg < 15);
+      }
+
+      // 1A. GHAVA (Therapist) calmly strolling & stepping toward nearby fights saying 'مگه نگفتم دعوا نکنید بچه‌ها!'
+      if (a.ghava) {
+        const gW = a.whippables && a.whippables.find(w => w.key === 'ghava');
+        if (!gW || (gW._fleeTimer <= 0 && !gW._returning)) {
+          const dP = player.pos.distanceTo(a.ghava.root.position);
+          if (dP > 7.5 && dP < 26) {
+            const gx = player.pos.x - a.ghava.root.position.x;
+            const gz = player.pos.z - a.ghava.root.position.z;
+            const gl = Math.hypot(gx, gz) || 1;
+            a.ghava.root.position.x += (gx / gl) * 2.2 * dt;
+            a.ghava.root.position.z += (gz / gl) * 2.2 * dt;
+            a.ghava.root.rotation.set(0, Math.atan2(gx, gz), 0);
+            setNpcAnim(a.ghava, 'walk', 0.85);
+          } else {
+            const gz = a.ghava.root.position.z + a.ghavaDir * 1.4 * dt;
+            if (gz > 14) a.ghavaDir = -1; else if (gz < -8) a.ghavaDir = 1;
+            a.ghava.root.position.z = gz;
+            if (dP <= 7.5) {
+              a.ghava.root.rotation.set(0, Math.atan2(player.pos.x - a.ghava.root.position.x, player.pos.z - a.ghava.root.position.z), 0);
+            } else {
+              a.ghava.root.rotation.set(0, a.ghavaDir > 0 ? 0 : Math.PI, 0);
+            }
+            setNpcAnim(a.ghava, dP <= 7.5 ? 'idle' : 'walk', 0.72);
+          }
+        }
+        positionNpcBubble(
+          a.ghavaBubble,
+          a.ghava.root.position,
+          3.0,
+          getRotatingDlgLine('ghava', 'idle', 'مگه نگفتم دعوا نکنید بچه‌ها!', 7.0, time),
+          player.pos.distanceTo(a.ghava.root.position) < 18
+        );
+      }
+      // 1A2. REZA SHIRAZI standing beside his Sharbat kiosk
+      if (a.rezaShirazi) {
+        const dRs = player.pos.distanceTo(a.rezaShirazi.root.position);
+        if (dRs < 12) {
+          a.rezaShirazi.root.rotation.set(0, Math.atan2(player.pos.x - a.rezaShirazi.root.position.x, player.pos.z - a.rezaShirazi.root.position.z), 0);
+        }
+        positionNpcBubble(
+          a.rezaShiraziBubble,
+          a.rezaShirazi.root.position,
+          3.05,
+          getRotatingDlgLine('reza_shirazi', 'idle', 'بیا شربت خنک و ناب شیرازی بزن رو رگ!', 6.5, time),
+          dRs < 17
+        );
       }
 
       // 1B. KHODAKHAST strolling along the sidewalk calling for Mahdi Femboy (slow, easy-to-read 9s bubble!)
@@ -7277,6 +7394,8 @@
         if (a.ali) list.push({ key: 'ali', cat: 'idle', pos: a.ali.root.position, h: 2.4, bubble: a.aliBubble, bOff: 2.95 });
         if (a.khodakhast) list.push({ key: 'khodakhast', cat: 'peek', pos: a.khodakhast.root.position, h: 2.4, bubble: a.khodakhastBubble, bOff: 3.0 });
         if (a.strangerGirl) list.push({ key: 'stranger_girl', cat: a.raminKneeling ? 'annoyed' : 'idle', pos: a.strangerGirl.root.position, h: 2.35, bubble: a.strangerGirlBubble, bOff: 2.9 });
+        if (a.ghava) list.push({ key: 'ghava', cat: 'idle', pos: a.ghava.root.position, h: 2.4, bubble: a.ghavaBubble, bOff: 3.0 });
+        if (a.rezaShirazi) list.push({ key: 'reza_shirazi', cat: 'idle', pos: a.rezaShirazi.root.position, h: 2.4, bubble: a.rezaShiraziBubble, bOff: 3.05 });
         if (a.farhad) list.push({ key: 'farhad', cat: 'idle', pos: a.farhad.root.position, h: 1.35, bubble: a.farhadBubble, bOff: 1.9 });
         if (a.shima) list.push({ key: 'shima', cat: 'idle', pos: a.shima.root.position, h: 2.5, bubble: a.shimaBubble, bOff: 3.2 });
         if (a.mobina) list.push({ key: 'mobina', cat: 'idle', pos: a.mobina.root.position, h: 2.5, bubble: a.mobinaBubble, bOff: 3.2 });
@@ -8328,6 +8447,8 @@
               if (ambientNpcs.mamal) attachMaleGlbToNpc(ambientNpcs.mamal, 0x1e293b, 0x0f172a, 0x09090b, 0x1e1512, 'idle', null, 'mamal');
               if (ambientNpcs.ali) attachMaleGlbToNpc(ambientNpcs.ali, 0x374151, 0x111827, 0x181412, 0xcca07e, 'idle');
               if (ambientNpcs.khodakhast) attachMaleGlbToNpc(ambientNpcs.khodakhast, 0x4d7c0f, 0x1e293b, 0x1c1917, 0xd2a17e, 'walk');
+              if (ambientNpcs.ghava) attachMaleGlbToNpc(ambientNpcs.ghava, 0x0d9488, 0x334155, 0x292524, 0xd2a17e, 'walk');
+              if (ambientNpcs.rezaShirazi) attachMaleGlbToNpc(ambientNpcs.rezaShirazi, 0xbe123c, 0x1e293b, 0x181310, 0xd2a17e, 'idle');
               const wpCols = [0xca8a04, 0x0284c7, 0x4d7c0f];
               ambientNpcs.wallPeekers.forEach((wp, wi) => {
                 attachMaleGlbToNpc(wp.mesh, wpCols[wi % wpCols.length], 0x1e293b, 0x1c1917, 0xd2a17e, 'idle');
@@ -8336,7 +8457,7 @@
             const maleList = [
               ambientNpcs.ramin, ambientNpcs.mahdiElev, ambientNpcs.yashar, ambientNpcs.mohammadehsan,
               ambientNpcs.farhad, ambientNpcs.shima, ambientNpcs.mobina, ambientNpcs.seyed,
-              ambientNpcs.hamza, ambientNpcs.alirezaHidden, ambientNpcs.mamal, ambientNpcs.ali, ambientNpcs.khodakhast
+              ambientNpcs.hamza, ambientNpcs.alirezaHidden, ambientNpcs.mamal, ambientNpcs.ali, ambientNpcs.khodakhast, ambientNpcs.ghava, ambientNpcs.rezaShirazi
             ];
             for (let mi = 0; mi < maleList.length; mi++) {
               const m = maleList[mi];
@@ -8418,36 +8539,37 @@
           const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
           const rx = Math.cos(d.yaw), rz = -Math.sin(d.yaw);
           const tPos = d.targetFighter ? d.targetFighter.pos : (d.targetNpc ? d.targetNpc.obj.root.position : null);
+          // Portrait-mobile-safe framing! Always keep Doom in foreground + victim along depth axis so NEITHER ever clips off-screen!
+          const isPortrait = (camera.aspect || 1) < 1.0;
+          const backWalk = isPortrait ? 8.8 : 6.6;
+          const backCast = isPortrait ? 8.4 : 6.0;
+          const sideOff  = isPortrait ? 1.55 : 2.35;
           if (d.mode === 'walk_kill' || d.mode === 'walk_torture') {
-            // Dramatic over-the-shoulder chase behind Doctor Doom striding toward target
-            targetCam.set(d.pos.x - fx * 6.4 + rx * 2.1, d.pos.y + 3.4, d.pos.z - fz * 6.4 + rz * 2.1);
-            if (tPos) desiredLook.set(tPos.x * 0.55 + d.pos.x * 0.45, 2.2, tPos.z * 0.55 + d.pos.z * 0.45);
-            else desiredLook.set(d.pos.x + fx * 6.0, 2.2, d.pos.z + fz * 6.0);
-            camLerp = 5.4; lookLerp = 7.2;
-          } else if (d.mode === 'cast_kill') {
-            // Low-angle cinematic framing of Doom's gauntlet + emerald death beam + victim
-            targetCam.set(d.pos.x - fx * 4.8 + rx * 3.1, d.pos.y + 2.8, d.pos.z - fz * 4.8 + rz * 3.1);
-            if (tPos) desiredLook.set(d.pos.x * 0.42 + tPos.x * 0.58, 2.1, d.pos.z * 0.42 + tPos.z * 0.58);
-            else desiredLook.set(d.pos.x + fx * 5.0, 2.2, d.pos.z + fz * 5.0);
-            camLerp = 6.2; lookLerp = 8.0;
-          } else if (d.mode === 'cast_torture') {
-            // Sweeping low-angle orbit between Doctor Doom & levitating screaming victim
-            const orbAng = Math.sin(time * 0.9) * 0.45;
-            const sideDist = 7.6;
-            const midX = tPos ? (d.pos.x * 0.48 + tPos.x * 0.52) : d.pos.x;
-            const midZ = tPos ? (d.pos.z * 0.48 + tPos.z * 0.52) : d.pos.z;
+            targetCam.set(d.pos.x - fx * backWalk + rx * sideOff, d.pos.y + 3.6, d.pos.z - fz * backWalk + rz * sideOff);
+            if (tPos) desiredLook.set(d.pos.x * 0.58 + tPos.x * 0.42, 2.25, d.pos.z * 0.58 + tPos.z * 0.42);
+            else desiredLook.set(d.pos.x + fx * 4.5, 2.2, d.pos.z + fz * 4.5);
+            camLerp = 6.0; lookLerp = 8.0;
+          } else if (d.mode === 'cast_kill' || d.mode === 'cast_torture') {
+            // Depth-aligned over-the-shoulder shot: Doom in foreground + beams & victim centered straight ahead!
+            const sway = Math.sin(time * 0.85) * (isPortrait ? 0.55 : 1.0);
             targetCam.set(
-              midX + (rx * Math.cos(orbAng) - fx * Math.sin(orbAng)) * sideDist,
-              2.9,
-              midZ + (rz * Math.cos(orbAng) - fz * Math.sin(orbAng)) * sideDist
+              d.pos.x - fx * backCast + rx * (sideOff + sway),
+              d.pos.y + (d.mode === 'cast_torture' ? 3.5 : 3.2),
+              d.pos.z - fz * backCast + rz * (sideOff + sway)
             );
-            desiredLook.set(midX, 2.85, midZ);
-            camLerp = 5.2; lookLerp = 7.0;
+            if (tPos) {
+              const lookY = d.mode === 'cast_torture' ? 2.65 : 2.2;
+              desiredLook.set(d.pos.x * 0.52 + tPos.x * 0.48, lookY, d.pos.z * 0.52 + tPos.z * 0.48);
+            } else {
+              desiredLook.set(d.pos.x + fx * 5.0, 2.2, d.pos.z + fz * 5.0);
+            }
+            camLerp = 6.2; lookLerp = 8.2;
           } else {
-            // Heroic low-angle looking slightly up at Doctor Doom channeling resurrection!
-            targetCam.set(d.pos.x + fx * 6.8 + rx * 3.2, 2.5, d.pos.z + fz * 6.8 + rz * 3.2);
-            desiredLook.set(d.pos.x + fx * 1.4, 2.6, d.pos.z + fz * 1.4);
-            camLerp = 5.2; lookLerp = 7.0;
+            // Heroic 3/4 view clearly showing all of Doctor Doom raising his arms + emerald sky pillar
+            const rDist = isPortrait ? 10.6 : 7.8;
+            targetCam.set(d.pos.x + fx * rDist + rx * 2.4, 2.9, d.pos.z + fz * rDist + rz * 2.4);
+            desiredLook.set(d.pos.x, 2.5, d.pos.z);
+            camLerp = 5.8; lookLerp = 7.6;
           }
         } else {
           targetCam.set(
