@@ -730,6 +730,17 @@
       box-shadow: 0 4px 16px rgba(16, 185, 129, 0.55);
       white-space: nowrap;
     }
+    #doom-skip-btn {
+      position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+      z-index: 68; display: none; align-items: center; gap: 6px;
+      background: rgba(6, 26, 20, 0.86);
+      border: 1.5px solid rgba(52, 211, 153, 0.78); color: #ecfdf5;
+      border-radius: 999px; padding: 7px 16px; font-family: inherit;
+      font-size: 0.78rem; font-weight: 800; cursor: pointer; pointer-events: auto;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 14px rgba(16, 185, 129, 0.3);
+      backdrop-filter: blur(6px);
+    }
+    #doom-skip-btn.show { display: inline-flex; }
     #btn-car    { width: 54px; height: 54px; right: 10px;  bottom: 150px; background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7); border-color: #bae6fd; transition: opacity 0.2s ease, transform 0.15s ease; }
     #btn-car.driving { background: radial-gradient(circle at 30% 30%, #f43f5e, #be123c); border-color: #fecdd3; }
     #btn-car.dimmed { opacity: 0.45; }
@@ -1308,6 +1319,7 @@
       <div class="doom-sub" id="doom-sub">فرمان خودت رو انتخاب کن تا اجرا کنم:</div>
       <div class="doom-grid" id="doom-cmds"></div>
     </div>
+    <button type="button" id="doom-skip-btn"><svg style="width:14px;height:14px;fill:none;stroke:#34d399;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-cam"/></svg>رد کردن دوربین</button>
 
     <div class="kb-hint">WASD حرکت | T صحبت | F ماشین | H بوق | Space مشت/ترمز | 1 شلاق | 2 قفس | 3 زندان | Shift داش | 4 احضار دکتر دوم</div>
   </div>
@@ -4790,18 +4802,80 @@
             } else if (mname.includes('hair')) {
               mat.color.setHex(palette.hair); mat.roughness = 0.58;
             } else if (mname.includes('shorts')) {
-              mat.vertexColors = false;
-              mat.color.setHex(palette.shorts); mat.roughness = 0.58;
+              if (palette.suited && child.geometry && child.geometry.attributes && child.geometry.attributes.position) {
+                // Reshape tight shorts into smooth, draped formal suit trousers (ZERO butt crease!)
+                const g = child.geometry.clone();
+                const posAttr = g.attributes.position;
+                const cols = new Float32Array(posAttr.count * 3);
+                const cPants = new THREE.Color(palette.shorts);
+                const cJacket = new THREE.Color(palette.chest);
+                for (let vi = 0; vi < posAttr.count; vi++) {
+                  let vx = posAttr.getX(vi), vy = posAttr.getY(vi), vz = posAttr.getZ(vi);
+                  const ax = Math.abs(vx);
+                  // 1. Completely flatten glute/butt crease on back of trousers (y=0.68..1.03, z<-0.01)
+                  if (vy >= 0.68 && vy <= 1.04 && vz < -0.01) {
+                    const yArch = Math.sin(Math.min(1, Math.max(0, (vy - 0.68) / 0.36)) * Math.PI);
+                    const flatBack = -0.105 - 0.032 * yArch;
+                    const sideBlend = Math.min(1, Math.max(0, (0.165 - ax) / 0.095));
+                    const targetZ = Math.min(vz, flatBack + (1 - sideBlend) * 0.020);
+                    vz = vz + (targetZ - vz) * Math.max(0.65, sideBlend);
+                  }
+                  // 2. Relax thighs & hips slightly so trousers read loose/tailored, never skin-tight!
+                  if (vy >= 0.52 && vy <= 1.02) {
+                    vx *= 1.07;
+                    if (vz > 0.01 && vy < 0.90) vz += 0.010;
+                  }
+                  // 3. Flare upper jacket tail seamlessly over the upper seat/waist (y>=0.88)
+                  let col = cPants;
+                  if (vy >= 0.88) {
+                    const jMix = Math.min(1, (vy - 0.88) / 0.14);
+                    vx *= (1.0 + 0.045 * jMix);
+                    if (vz < -0.01) vz -= 0.018 * (1 - jMix * 0.35);
+                    if (vz > 0.01) vz += 0.014 * (1 - jMix * 0.35);
+                    col = cJacket;
+                  }
+                  posAttr.setXYZ(vi, vx, vy, vz);
+                  cols[vi * 3] = col.r; cols[vi * 3 + 1] = col.g; cols[vi * 3 + 2] = col.b;
+                }
+                posAttr.needsUpdate = true;
+                g.computeVertexNormals();
+                g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+                child.geometry = g;
+                mat.vertexColors = true;
+                mat.color.setHex(0xffffff);
+                mat.roughness = 0.72;
+              } else {
+                mat.vertexColors = false;
+                mat.color.setHex(palette.shorts); mat.roughness = 0.58;
+              }
             } else if (mname.includes('shoes')) {
               mat.vertexColors = false;
               mat.color.setHex(palette.shoes); mat.roughness = 0.42;
             } else if (mname.includes('chest')) {
+              if (palette.suited && child.geometry && child.geometry.attributes && child.geometry.attributes.position) {
+                // Smooth & slightly broaden suit jacket chest/waist/shoulders so it drapes like real wool!
+                const g = child.geometry.clone();
+                const posAttr = g.attributes.position;
+                for (let vi = 0; vi < posAttr.count; vi++) {
+                  let vx = posAttr.getX(vi), vy = posAttr.getY(vi), vz = posAttr.getZ(vi);
+                  if (vy >= 1.00 && vy <= 1.54) {
+                    // Gently relax waist pinch & broaden shoulders cleanly
+                    const waistBoost = vy < 1.24 ? (1.0 + 0.08 * (1 - Math.abs(vy - 1.12) / 0.14)) : 1.045;
+                    vx *= waistBoost;
+                    if (vz > 0.01) vz += 0.012;
+                    if (vz < -0.01) vz -= 0.016;
+                  }
+                  posAttr.setXYZ(vi, vx, vy, vz);
+                }
+                posAttr.needsUpdate = true;
+                g.computeVertexNormals();
+                child.geometry = g;
+              }
               mat.vertexColors = false;
               mat.color.setHex(palette.chest);
-              mat.roughness = palette.suited ? 0.56 : 0.78;
+              mat.roughness = palette.suited ? 0.68 : 0.78;
             } else if (palette.suited && child.geometry && child.geometry.attributes && child.geometry.attributes.position) {
-              // Seamless GPU-skinned tailored suit painted directly onto the real mesh vertices!
-              // ZERO floating cylinders, ZERO clipping, bends 100% smoothly with every animation!
+              // Seamless GPU-skinned tailored suit painted + gently relaxed onto the real mesh vertices!
               const g = child.geometry.clone();
               const posAttr = g.attributes.position;
               const cols = new Float32Array(posAttr.count * 3);
@@ -4810,24 +4884,67 @@
               const cPants = new THREE.Color(palette.shorts);
               const cShoe = new THREE.Color(palette.shoes);
               const cShirt = new THREE.Color(0xf8fafc);
+              const cHair = new THREE.Color(palette.hair);
               for (let vi = 0; vi < posAttr.count; vi++) {
-                const vx = posAttr.getX(vi), vy = posAttr.getY(vi), vz = posAttr.getZ(vi);
+                let vx = posAttr.getX(vi), vy = posAttr.getY(vi), vz = posAttr.getZ(vi);
+                const ax = Math.abs(vx);
                 let col = cSkin;
-                if (vy < 0.115) col = cShoe;
-                else if (vy < 1.015 && Math.abs(vx) < 0.30) col = cPants;
-                else if (Math.abs(vx) >= 0.36 && vy < 0.85) col = cSkin; // hands
-                else if (Math.abs(vx) >= 0.34 && vy < 0.90) col = cShirt; // crisp white shirt cuffs
-                else if (vy >= 1.015 && vy < 1.48 && Math.abs(vx) >= 0.16) col = cJacket; // sleeves & shoulders
-                else if (vy >= 1.015 && vy < 1.48 && vz < 0.08) col = cJacket; // clean back of suit jacket
-                else if (vy >= 1.015 && vy < 1.46 && vz >= 0.08 && Math.abs(vx) >= 0.055) col = cJacket; // jacket front sides
-                else if (vy >= 1.18 && vy < 1.46 && vz >= 0.08) col = cShirt; // crisp white V-shirt chest!
+                if (vy >= 1.745 || (vy >= 1.655 && vz < -0.032)) {
+                  // Paint scalp cleanly with hair color so ZERO bald patches show through!
+                  col = cHair;
+                } else if (vy < 0.115) {
+                  col = cShoe;
+                } else if (vy < 0.88 && ax < 0.28) {
+                  // Relaxed lower trouser legs (straight-leg formal cut, no calf pinch!)
+                  if (vy >= 0.14 && vy < 0.56) {
+                    const legC = vx < 0 ? -0.10 : 0.10;
+                    const dxL = vx - legC;
+                    vx = legC + dxL * 1.18;
+                    if (vz > 0) vz *= 1.12; else vz *= 1.16;
+                  } else if (vy >= 0.56 && vy < 0.88 && vz < -0.01) {
+                    // Also smooth any upper-back skin-layer crease
+                    vz = Math.min(vz, -0.095);
+                  }
+                  col = cPants;
+                } else if (ax >= 0.35 && vy < 0.855) {
+                  col = cSkin; // hands
+                } else if (ax >= 0.32 && vy >= 0.855 && vy < 0.91) {
+                  col = cShirt; // crisp white shirt cuffs
+                } else if (vy >= 0.88 && vy < 1.525) {
+                  // Relaxed suit jacket body & shoulders draping down smoothly to y=0.88
+                  if (vy >= 0.88 && vy < 1.12 && ax < 0.24) {
+                    vx *= 1.07;
+                    if (vz < -0.01) vz = Math.min(vz - 0.016, -0.115);
+                    if (vz > 0.01) vz += 0.014;
+                  } else if (ax >= 0.21 && vy >= 0.90 && vy < 1.48) {
+                    // Slightly looser tailored sleeves so arms don't look painted-on
+                    vz *= 1.12;
+                    vx += Math.sign(vx) * 0.010;
+                  }
+                  const neckZone = (vy >= 1.485 && ax < 0.082 && vz > -0.02);
+                  if (neckZone) {
+                    col = (vz > 0.035 && ax < 0.068) ? cShirt : cSkin;
+                  } else if (vz >= 0.035 && vy >= 1.18) {
+                    const vHalf = 0.020 + ((vy - 1.18) / 0.345) * 0.052;
+                    col = (ax < vHalf) ? cShirt : cJacket;
+                  } else {
+                    col = cJacket;
+                  }
+                } else if (vy >= 0.85 && vy < 1.50 && ax >= 0.22) {
+                  vz *= 1.12;
+                  vx += Math.sign(vx) * 0.010;
+                  col = cJacket; // full outer sleeves
+                }
+                posAttr.setXYZ(vi, vx, vy, vz);
                 cols[vi * 3] = col.r; cols[vi * 3 + 1] = col.g; cols[vi * 3 + 2] = col.b;
               }
+              posAttr.needsUpdate = true;
+              g.computeVertexNormals();
               g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
               child.geometry = g;
               mat.vertexColors = true;
               mat.color.setHex(0xffffff);
-              mat.roughness = 0.62;
+              mat.roughness = 0.72;
             } else {
               mat.vertexColors = false;
               mat.color.setHex(palette.skin);
@@ -4863,16 +4980,25 @@
           // Natural mouth (soft rosy for Mahdi Femboy & Mohammadhossein, clean subtle lip for Shahrokh/Yasin — ZERO beard!)
           const lipCol = (palette.femboyFace || palette.cuteBlonde) ? 0xf472b6 : 0x9c5a4a;
           addH(new THREE.BoxGeometry(0.038, 0.009, 0.012), lipCol, 0, 0.028, 0.124);
-          // Full top-of-head hair crown cleanly covering skull peak (+0.216)!
-          addH(new THREE.SphereGeometry(0.148, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), palette.hair, 0, 0.098, -0.008);
-          addH(new THREE.BoxGeometry(0.24, 0.065, 0.24), palette.hair, 0, 0.195, -0.005);
+          // Exact skull-fitted hair cap (measured male-base skull: x=±0.088, z=[-0.091,+0.116], top=+0.216)
+          const hCrown = new THREE.SphereGeometry(0.096, 14, 10);
+          hCrown.scale(0.98, 0.96, 1.12);
+          addH(hCrown, palette.hair, 0, 0.140, 0.008);
+          // Smooth tapered nape covering back of skull cleanly
+          const hNape = new THREE.SphereGeometry(0.082, 12, 8);
+          hNape.scale(0.96, 0.88, 0.76);
+          addH(hNape, palette.hair, 0, 0.108, -0.046);
           if (palette.cuteBlonde || palette.femboyFace) {
-            addH(new THREE.BoxGeometry(0.19, 0.052, 0.072), palette.hair, 0, 0.168, 0.096, -0.18);
+            const hBang = new THREE.SphereGeometry(0.066, 10, 8);
+            hBang.scale(1.18, 0.42, 0.70);
+            addH(hBang, palette.hair, 0, 0.166, 0.080, -0.14);
             addH(new THREE.SphereGeometry(0.020, 6, 6), 0xfda4af,  0.068, 0.058, 0.106);
             addH(new THREE.SphereGeometry(0.020, 6, 6), 0xfda4af, -0.068, 0.058, 0.106);
           } else {
-            // Styled modern short hair quiff on top of head!
-            addH(new THREE.BoxGeometry(0.175, 0.048, 0.085), palette.hair, 0, 0.215, 0.062, -0.12);
+            // Clean natural modern quiff hugging the forehead without blocking eyes
+            const hQuiff = new THREE.SphereGeometry(0.058, 10, 8);
+            hQuiff.scale(1.22, 0.50, 0.86);
+            addH(hQuiff, palette.hair, 0, 0.204, 0.056, -0.18);
           }
           const headFeatMat = new THREE.MeshLambertMaterial({ vertexColors: true });
           const headFeatMesh = new THREE.Mesh(mergePartList(hParts, false), headFeatMat);
@@ -6152,6 +6278,7 @@
 
     function damageTarget(attacker, target, dmg, knockForce, liftForce, tagText = null, tagColor = '#facc15') {
       if (target.dead || target.imprisoned) return;
+      if (target.isPlayer && typeof isDoomCutsceneActive === 'function' && isDoomCutsceneActive()) return;
       const isAllyHit = (attacker.team === 'heroes' && !attacker.isPlayer);
       if (isAllyHit && target.team === 'rivals') {
         const floorHp = Math.ceil(target.maxHp * 0.15);
@@ -6390,7 +6517,21 @@
       targetFighter: null,
       targetNpc: null,
       targetOrigY: 0,
+      skipCam: false,
+      castMaxTimer: 1.0,
     };
+
+    function isDoomCutsceneActive() {
+      const d = doomState;
+      if (!d || !d.active || d.skipCam) return false;
+      return (
+        d.mode === 'walk_kill' ||
+        d.mode === 'cast_kill' ||
+        d.mode === 'walk_torture' ||
+        d.mode === 'cast_torture' ||
+        d.mode === 'cast_revive'
+      );
+    }
 
     function ensureDoomEntities() {
       if (doomState.root) return true;
@@ -6602,8 +6743,10 @@
 
     function commandDoomRevive(deadFighter) {
       hideDoomPanel();
+      doomState.skipCam = false;
       doomState.mode = 'cast_revive';
-      doomState.timer = 2.1;
+      doomState.timer = 2.65;
+      doomState.castMaxTimer = 2.65;
       doomState.targetFighter = deadFighter;
       doomState.line = 'مرگ در برابر اراده دکتر دوم بی‌معناست!';
       sfx.playDoomVoice();
@@ -6612,6 +6755,7 @@
 
     function commandDoomKill(targetF) {
       hideDoomPanel();
+      doomState.skipCam = false;
       doomState.mode = 'walk_kill';
       doomState.timer = 14.0;
       doomState.targetFighter = targetF;
@@ -6622,6 +6766,7 @@
 
     function commandDoomTorture(targetF, targetNpc) {
       hideDoomPanel();
+      doomState.skipCam = false;
       doomState.mode = 'walk_torture';
       doomState.timer = 14.0;
       doomState.targetFighter = targetF;
@@ -6633,6 +6778,7 @@
 
     function dismissDoom() {
       hideDoomPanel();
+      doomState._killBlastPlayed = false;
       if (!doomState.active || doomState.mode === 'leave') return;
       doomState.mode = 'leave';
       doomState.timer = 1.65;
@@ -6756,14 +6902,27 @@
         b.ForeArmR.rotation.x = -0.25;
         b.Cloak.rotation.x = 0.34 + Math.sin(t * 8.0) * 0.1;
       } else if (mode === 'cast_kill') {
-        // Right armored gauntlet snapped straight forward firing emerald death beam!
-        b.Torso.rotation.y = 0.28;
-        b.Head.rotation.y = -0.22;
-        b.ArmR.rotation.set(-1.55, -0.18, 0.08);
-        b.ForeArmR.rotation.x = -0.10;
-        b.ArmL.rotation.set(0.18, 0, -0.28);
-        b.ForeArmL.rotation.x = -0.35;
-        b.Cloak.rotation.x = 0.30 + Math.sin(t * 12.0) * 0.08;
+        // Dramatic wind-up (charge phase) -> explosive forward gauntlet fire!
+        const p = Math.max(0, Math.min(1, phase || 0)); // 0..1 across cast_kill
+        if (p < 0.38) {
+          const w = p / 0.38;
+          b.Torso.rotation.y = -0.38 * w;
+          b.Head.rotation.y = 0.26 * w;
+          b.ArmR.rotation.set(-0.55 - 1.35 * w, 0.35 * w, 0.45 * w);
+          b.ForeArmR.rotation.x = -0.65 * w;
+          b.ArmL.rotation.set(-0.4 * w, 0, -0.28);
+          b.ForeArmL.rotation.x = -0.3;
+          b.Cloak.rotation.x = 0.18 + 0.18 * w + Math.sin(t * 14.0) * 0.06;
+        } else {
+          const f = Math.min(1, (p - 0.38) / 0.14);
+          b.Torso.rotation.y = -0.38 + 0.68 * f;
+          b.Head.rotation.y = 0.26 - 0.50 * f;
+          b.ArmR.rotation.set(-1.90 + 0.35 * f, 0.35 - 0.53 * f, 0.45 - 0.37 * f);
+          b.ForeArmR.rotation.x = -0.65 + 0.55 * f;
+          b.ArmL.rotation.set(0.20 * f, 0, -0.30);
+          b.ForeArmL.rotation.x = -0.35;
+          b.Cloak.rotation.x = 0.34 + Math.sin(t * 16.0) * 0.10;
+        }
       } else if (mode === 'cast_torture') {
         // Both gauntlets extended forward in arcane Force-choke grip!
         const pulse = Math.sin(t * 14.0) * 0.09;
@@ -6890,12 +7049,19 @@
           d.root.position.set(d.pos.x, 0, d.pos.z);
           if (d.mode === 'walk_kill') {
             d.mode = 'cast_kill';
-            d.timer = 1.45;
+            d.timer = 2.85;
+            d.castMaxTimer = 2.85;
             d.line = 'نابودی کامل! در برابر دوم زانو بزن!';
-            sfx.playDoomBlast();
+            if (d.groundRune) {
+              d.groundRune.visible = true;
+              d.groundRune.position.set(d.pos.x, 0.08, d.pos.z);
+              d.groundRune.scale.setScalar(0.8);
+            }
+            sfx.playDoomVoice();
           } else {
             d.mode = 'cast_torture';
-            d.timer = 3.6;
+            d.timer = 4.6;
+            d.castMaxTimer = 4.6;
             d.zapAccum = 0;
             d.targetOrigY = tPos.y;
             d.line = 'بذار کمی زجر بکشه... هاهاها!';
@@ -6907,28 +7073,43 @@
         if (!tf || tf.dead) { dismissDoom(); return; }
         d.yaw = Math.atan2(tf.pos.x - d.pos.x, tf.pos.z - d.pos.z);
         d.root.rotation.set(0, d.yaw, 0);
+        const kProg = 1 - Math.max(0, d.timer / (d.castMaxTimer || 2.85));
         d.orb.visible = true;
-        d.orb.scale.setScalar(1.2 + Math.sin(time * 24) * 0.45);
-        poseDoomBones('cast_kill', time, 0);
-        if (d.timer < 1.15) {
-          // Fire emerald arcane death beam straight from Doom's gauntlet to target!
-          const start = new THREE.Vector3(d.pos.x + Math.sin(d.yaw) * 1.1, 2.5, d.pos.z + Math.cos(d.yaw) * 1.1);
-          const end = new THREE.Vector3(tf.pos.x, 1.8, tf.pos.z);
+        d.orb.scale.setScalar(kProg < 0.38 ? (0.85 + kProg * 3.4 + Math.sin(time * 24) * 0.22) : (1.7 + Math.sin(time * 30) * 0.45));
+        if (d.groundRune) {
+          d.groundRune.visible = true;
+          d.groundRune.position.set(d.pos.x, 0.08, d.pos.z);
+          d.groundRune.rotation.z += dt * 5.2;
+          d.groundRune.scale.setScalar(0.85 + kProg * 0.95);
+        }
+        poseDoomBones('cast_kill', time, kProg);
+        tf.stunTimer = Math.max(tf.stunTimer, 0.5);
+        if (kProg >= 0.40 && !d._killBlastPlayed) {
+          d._killBlastPlayed = true;
+          sfx.playDoomBlast();
+          addScreenShake(0.45, 0.25);
+        }
+        if (kProg >= 0.40) {
+          // Explosive emerald death beam from Doom's right gauntlet straight to target!
+          const start = new THREE.Vector3(d.pos.x + Math.sin(d.yaw) * 1.15, 2.55, d.pos.z + Math.cos(d.yaw) * 1.15);
+          const end = new THREE.Vector3(tf.pos.x, 1.85, tf.pos.z);
           const mid = start.clone().add(end).multiplyScalar(0.5);
           const len = start.distanceTo(end);
           d.beam.visible = true;
           d.beam.position.copy(mid);
-          d.beam.scale.set(0.85 + Math.sin(time * 32) * 0.25, len, 0.85 + Math.sin(time * 32) * 0.25);
+          d.beam.scale.set(0.95 + Math.sin(time * 36) * 0.32, len, 0.95 + Math.sin(time * 36) * 0.32);
           d.beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
-          d.beam.material.opacity = 0.92;
-          tf.stunTimer = Math.max(tf.stunTimer, 0.6);
+          d.beam.material.opacity = 0.94;
+          if (Math.random() < 0.35) spawnParticles(end, 0x34d399, 2, 7);
         }
         if (d.timer <= 0) {
+          d._killBlastPlayed = false;
           d.beam.visible = false; d.orb.visible = false;
-          addScreenShake(0.95, 0.45);
-          spawnShockwave(tf.pos, 0x10b981, 14, 0.55);
-          spawnParticles(tf.pos, 0x34d399, 26, 15);
-          damageTarget(player, tf, 9999, 24, 14, ' اعدام توسط دکتر دوم!', '#34d399');
+          if (d.groundRune) d.groundRune.visible = false;
+          addScreenShake(1.05, 0.5);
+          spawnShockwave(tf.pos, 0x10b981, 16, 0.65);
+          spawnParticles(tf.pos, 0x34d399, 32, 16);
+          damageTarget(player, tf, 9999, 24, 14, 'اعدام توسط دکتر دوم!', '#34d399');
           dismissDoom();
         }
       } else if (d.mode === 'cast_torture') {
@@ -7012,6 +7193,8 @@
           d.orb.visible = false;
           d.tortureRing.visible = false;
           if (d.bubble) d.bubble.el.style.display = 'none';
+          const dsb = document.getElementById('doom-skip-btn');
+          if (dsb) dsb.classList.remove('show');
           return;
         }
       }
@@ -7030,6 +7213,11 @@
         } else dtb.style.display = 'none';
       }
       // Show subtle bubble only during active casting (no spam while idle!)
+      const dsb = document.getElementById('doom-skip-btn');
+      if (dsb) {
+        if (isDoomCutsceneActive()) dsb.classList.add('show');
+        else dsb.classList.remove('show');
+      }
       if (d.bubble) {
         const showBub = d.active && (d.mode === 'cast_kill' || d.mode === 'cast_torture' || d.mode === 'cast_revive');
         positionNpcBubble(d.bubble, d.pos, 4.2, d.line, showBub);
@@ -7350,6 +7538,15 @@
     const doomCloseBtn = document.getElementById('btn-doom-close');
     if (doomCloseBtn) doomCloseBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); hideDoomPanel(); });
     const doomTalkBtn = document.getElementById('doom-talk-btn');
+    const doomSkipBtn = document.getElementById('doom-skip-btn');
+    if (doomSkipBtn) {
+      doomSkipBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        doomState.skipCam = true;
+        doomSkipBtn.classList.remove('show');
+      });
+      doomSkipBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
+    }
     if (doomTalkBtn) doomTalkBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
       if (state._doomUiGuard && performance.now() < state._doomUiGuard) return;
@@ -8214,23 +8411,63 @@
               { d: 21.0, h: 9.8, lookY: 2.2, ahead: 2.2 }, // wide city view
               { d:  8.5, h: 3.2, lookY: 2.4, ahead: 4.5 }  // cinematic low angle
             ][state.cameraMode];
-        targetCam.set(
-          player.pos.x + Math.sin(state.cameraYaw) * camC.d,
-          player.pos.y + camC.h,
-          player.pos.z + Math.cos(state.cameraYaw) * camC.d
-        );
-        camera.position.lerp(targetCam, 1 - Math.exp(-7.0 * dt));
+        let camLerp = 7.0;
+        let lookLerp = 9.0;
+        if (isDoomCutsceneActive()) {
+          const d = doomState;
+          const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
+          const rx = Math.cos(d.yaw), rz = -Math.sin(d.yaw);
+          const tPos = d.targetFighter ? d.targetFighter.pos : (d.targetNpc ? d.targetNpc.obj.root.position : null);
+          if (d.mode === 'walk_kill' || d.mode === 'walk_torture') {
+            // Dramatic over-the-shoulder chase behind Doctor Doom striding toward target
+            targetCam.set(d.pos.x - fx * 6.4 + rx * 2.1, d.pos.y + 3.4, d.pos.z - fz * 6.4 + rz * 2.1);
+            if (tPos) desiredLook.set(tPos.x * 0.55 + d.pos.x * 0.45, 2.2, tPos.z * 0.55 + d.pos.z * 0.45);
+            else desiredLook.set(d.pos.x + fx * 6.0, 2.2, d.pos.z + fz * 6.0);
+            camLerp = 5.4; lookLerp = 7.2;
+          } else if (d.mode === 'cast_kill') {
+            // Low-angle cinematic framing of Doom's gauntlet + emerald death beam + victim
+            targetCam.set(d.pos.x - fx * 4.8 + rx * 3.1, d.pos.y + 2.8, d.pos.z - fz * 4.8 + rz * 3.1);
+            if (tPos) desiredLook.set(d.pos.x * 0.42 + tPos.x * 0.58, 2.1, d.pos.z * 0.42 + tPos.z * 0.58);
+            else desiredLook.set(d.pos.x + fx * 5.0, 2.2, d.pos.z + fz * 5.0);
+            camLerp = 6.2; lookLerp = 8.0;
+          } else if (d.mode === 'cast_torture') {
+            // Sweeping low-angle orbit between Doctor Doom & levitating screaming victim
+            const orbAng = Math.sin(time * 0.9) * 0.45;
+            const sideDist = 7.6;
+            const midX = tPos ? (d.pos.x * 0.48 + tPos.x * 0.52) : d.pos.x;
+            const midZ = tPos ? (d.pos.z * 0.48 + tPos.z * 0.52) : d.pos.z;
+            targetCam.set(
+              midX + (rx * Math.cos(orbAng) - fx * Math.sin(orbAng)) * sideDist,
+              2.9,
+              midZ + (rz * Math.cos(orbAng) - fz * Math.sin(orbAng)) * sideDist
+            );
+            desiredLook.set(midX, 2.85, midZ);
+            camLerp = 5.2; lookLerp = 7.0;
+          } else {
+            // Heroic low-angle looking slightly up at Doctor Doom channeling resurrection!
+            targetCam.set(d.pos.x + fx * 6.8 + rx * 3.2, 2.5, d.pos.z + fz * 6.8 + rz * 3.2);
+            desiredLook.set(d.pos.x + fx * 1.4, 2.6, d.pos.z + fz * 1.4);
+            camLerp = 5.2; lookLerp = 7.0;
+          }
+        } else {
+          targetCam.set(
+            player.pos.x + Math.sin(state.cameraYaw) * camC.d,
+            player.pos.y + camC.h,
+            player.pos.z + Math.cos(state.cameraYaw) * camC.d
+          );
+          desiredLook.set(
+            player.pos.x - Math.sin(state.cameraYaw) * camC.ahead,
+            player.pos.y + camC.lookY,
+            player.pos.z - Math.cos(state.cameraYaw) * camC.ahead
+          );
+        }
+        camera.position.lerp(targetCam, 1 - Math.exp(-camLerp * dt));
         if (state.shakeTimer > 0) {
           state.shakeTimer -= dt;
           camera.position.x += (Math.random() - 0.5) * state.shakeIntensity;
           camera.position.y += (Math.random() - 0.5) * state.shakeIntensity;
         }
-        desiredLook.set(
-          player.pos.x - Math.sin(state.cameraYaw) * camC.ahead,
-          player.pos.y + camC.lookY,
-          player.pos.z - Math.cos(state.cameraYaw) * camC.ahead
-        );
-        camLookTarget.lerp(desiredLook, 1 - Math.exp(-9.0 * dt));
+        camLookTarget.lerp(desiredLook, 1 - Math.exp(-lookLerp * dt));
         camera.lookAt(camLookTarget);
 
         const remainingRivals = fighters.filter(f => f.team === 'rivals' && !f.dead && !f.imprisoned).length;
