@@ -4790,15 +4790,45 @@
             } else if (mname.includes('hair')) {
               mat.color.setHex(palette.hair); mat.roughness = 0.58;
             } else if (mname.includes('shorts')) {
+              mat.vertexColors = false;
               mat.color.setHex(palette.shorts); mat.roughness = 0.58;
             } else if (mname.includes('shoes')) {
+              mat.vertexColors = false;
               mat.color.setHex(palette.shoes); mat.roughness = 0.42;
             } else if (mname.includes('chest')) {
               mat.vertexColors = false;
               mat.color.setHex(palette.chest);
               mat.roughness = palette.suited ? 0.56 : 0.78;
+            } else if (palette.suited && child.geometry && child.geometry.attributes && child.geometry.attributes.position) {
+              // Seamless GPU-skinned tailored suit painted directly onto the real mesh vertices!
+              // ZERO floating cylinders, ZERO clipping, bends 100% smoothly with every animation!
+              const g = child.geometry.clone();
+              const posAttr = g.attributes.position;
+              const cols = new Float32Array(posAttr.count * 3);
+              const cSkin = new THREE.Color(palette.skin);
+              const cJacket = new THREE.Color(palette.chest);
+              const cPants = new THREE.Color(palette.shorts);
+              const cShoe = new THREE.Color(palette.shoes);
+              const cShirt = new THREE.Color(0xf8fafc);
+              for (let vi = 0; vi < posAttr.count; vi++) {
+                const vx = posAttr.getX(vi), vy = posAttr.getY(vi), vz = posAttr.getZ(vi);
+                let col = cSkin;
+                if (vy < 0.115) col = cShoe;
+                else if (vy < 1.015 && Math.abs(vx) < 0.30) col = cPants;
+                else if (Math.abs(vx) >= 0.36 && vy < 0.85) col = cSkin; // hands
+                else if (Math.abs(vx) >= 0.34 && vy < 0.90) col = cShirt; // crisp white shirt cuffs
+                else if (vy >= 1.015 && vy < 1.48 && Math.abs(vx) >= 0.16) col = cJacket; // sleeves & shoulders
+                else if (vy >= 1.015 && vy < 1.48 && vz < 0.08) col = cJacket; // clean back of suit jacket
+                else if (vy >= 1.015 && vy < 1.46 && vz >= 0.08 && Math.abs(vx) >= 0.055) col = cJacket; // jacket front sides
+                else if (vy >= 1.18 && vy < 1.46 && vz >= 0.08) col = cShirt; // crisp white V-shirt chest!
+                cols[vi * 3] = col.r; cols[vi * 3 + 1] = col.g; cols[vi * 3 + 2] = col.b;
+              }
+              g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+              child.geometry = g;
+              mat.vertexColors = true;
+              mat.color.setHex(0xffffff);
+              mat.roughness = 0.62;
             } else {
-              // Clean uniform skin tone for ALL fighters (eliminates blotchy dark baked beard/face vertex colors!)
               mat.vertexColors = false;
               mat.color.setHex(palette.skin);
               mat.roughness = 0.80;
@@ -4850,67 +4880,22 @@
           rigBones['Head'].add(headFeatMesh);
         }
 
-        // Clean Tailored Suit (کت و شلوار تمیز) for Shahrokh & Yasin — white dress shirt, lapels, tie, pocket square, belt, sleeves & trousers!
+        // Flush silk tie, knot, pocket square & gold buttons (attached cleanly on front chest — ZERO floating boxes!)
         if (palette.suited && rigBones['Spine']) {
-          const jCol = palette.chest;
-          const pCol = palette.shorts;
-          const sCol = 0xf8fafc; // crisp white dress shirt
           const tCol = palette.tie || 0xdc2626;
-          const gCol = 0xfacc15; // gold buttons & belt buckle
-          const lapelCol = f.type === 'shahrokh' ? 0x0f172a : 0x27272a;
-          const suitMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-
+          const gCol = 0xfacc15;
+          const sCol = 0xf8fafc;
           const sParts = [];
-          const addS = (geo, col, x, y, z, rx = 0, ry = 0, rz = 0) => {
-            sParts.push({
-              geo, color: col,
-              matrix: new THREE.Matrix4().compose(
-                new THREE.Vector3(x, y, z),
-                new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
-                new THREE.Vector3(1, 1, 1)
-              )
-            });
-          };
-          // Suit jacket front & clean white V-shirt chest
-          addS(new THREE.BoxGeometry(0.145, 0.29, 0.032), sCol, 0, 0.23, 0.122);
-          addS(new THREE.BoxGeometry(0.042, 0.23, 0.038), tCol, 0, 0.20, 0.128); // silk tie
-          addS(new THREE.BoxGeometry(0.056, 0.042, 0.040), tCol, 0, 0.32, 0.130); // tie knot
-          // Crisp angled suit lapels
-          addS(new THREE.BoxGeometry(0.058, 0.27, 0.036), lapelCol,  0.072, 0.235, 0.128, 0, 0, -0.22);
-          addS(new THREE.BoxGeometry(0.058, 0.27, 0.036), lapelCol, -0.072, 0.235, 0.128, 0, 0,  0.22);
-          // Pocket square + gold blazer buttons
-          addS(new THREE.BoxGeometry(0.046, 0.026, 0.020), tCol, 0.115, 0.275, 0.130);
-          addS(new THREE.SphereGeometry(0.013, 6, 6), gCol, 0, 0.075, 0.138);
-          addS(new THREE.SphereGeometry(0.013, 6, 6), gCol, 0, 0.020, 0.138);
-          // Tailored jacket lower hem covering hips + leather belt & gold buckle
-          addS(new THREE.BoxGeometry(0.36, 0.11, 0.265), jCol, 0, -0.04, -0.01);
-          addS(new THREE.BoxGeometry(0.37, 0.042, 0.275), 0x09090b, 0, -0.01, -0.01);
-          addS(new THREE.BoxGeometry(0.056, 0.046, 0.024), gCol, 0, -0.01, 0.132);
-          const suitTorsoMesh = new THREE.Mesh(mergePartList(sParts, false), suitMat);
-          suitTorsoMesh.frustumCulled = false;
-          rigBones['Spine'].add(suitTorsoMesh);
-
-          // Tailored suit jacket sleeves with crisp white shirt cuffs!
-          ['Left', 'Right'].forEach((side) => {
-            const up = rigBones[side + 'Arm'];
-            const lo = rigBones[side + 'ForeArm'];
-            if (up) {
-              const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.060, 0.29, 8), new THREE.MeshLambertMaterial({ color: jCol }));
-              sm.position.set(0, 0.135, 0); sm.frustumCulled = false; up.add(sm);
-            }
-            if (lo) {
-              const fm = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.046, 0.24, 8), new THREE.MeshLambertMaterial({ color: jCol }));
-              fm.position.set(0, 0.115, 0); fm.frustumCulled = false; lo.add(fm);
-              const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.036, 8), new THREE.MeshLambertMaterial({ color: sCol }));
-              cuff.position.set(0, 0.24, 0); cuff.frustumCulled = false; lo.add(cuff);
-            }
-            // Full tailored suit trousers down to polished shoes!
-            const lg = rigBones[side + 'Leg'];
-            if (lg) {
-              const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.42, 8), new THREE.MeshLambertMaterial({ color: pCol }));
-              pm.position.set(0, 0.19, 0); pm.frustumCulled = false; lg.add(pm);
-            }
-          });
+          const addS = (geo, col, x, y, z) => sParts.push({ geo, color: col, matrix: new THREE.Matrix4().makeTranslation(x, y, z) });
+          addS(new THREE.BoxGeometry(0.095, 0.20, 0.018), sCol, 0, 0.24, 0.120); // crisp shirt front
+          addS(new THREE.BoxGeometry(0.032, 0.18, 0.022), tCol, 0, 0.22, 0.126); // silk tie
+          addS(new THREE.BoxGeometry(0.046, 0.034, 0.026), tCol, 0, 0.31, 0.128); // tie knot
+          addS(new THREE.BoxGeometry(0.042, 0.022, 0.016), tCol, 0.095, 0.275, 0.124); // pocket square
+          addS(new THREE.SphereGeometry(0.011, 6, 6), gCol, 0, 0.09, 0.130); // gold button 1
+          addS(new THREE.SphereGeometry(0.011, 6, 6), gCol, 0, 0.04, 0.130); // gold button 2
+          const tieMesh = new THREE.Mesh(mergePartList(sParts, false), new THREE.MeshLambertMaterial({ vertexColors: true }));
+          tieMesh.frustumCulled = false;
+          rigBones['Spine'].add(tieMesh);
         }
 
         f.root.children.forEach((ch) => { ch.visible = false; });
@@ -6427,6 +6412,7 @@
           ch.frustumCulled = false;
         }
       });
+      clone.scale.setScalar(1.12);
       root.add(clone);
 
       // Glowing emerald eyes under Doctor Doom's hood + subtle steel mask sheen
@@ -6541,6 +6527,16 @@
 
       sub.textContent = 'فرمان خودت رو به دکتر دوم بده:';
 
+      const bindDoomCmd = (btn, fn) => {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (state._doomUiGuard && performance.now() < state._doomUiGuard) return;
+          state._doomUiGuard = performance.now() + 360;
+          fn();
+        });
+        btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
+      };
+
       // 1. Revive / Spawn dead fighter (or heal ally if nobody dead)
       const reviveBtn = document.createElement('button');
       reviveBtn.type = 'button';
@@ -6548,10 +6544,10 @@
       if (deadFighters.length > 0) {
         const df = deadFighters[0];
         reviveBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#34d399;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-revive"/></svg>احیا و اسپان ${df.name}</span><small>بازگشت با ۱۰۰٪ جون</small>`;
-        reviveBtn.onclick = () => commandDoomRevive(df);
+        bindDoomCmd(reviveBtn, () => commandDoomRevive(df));
       } else {
         reviveBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#34d399;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-revive"/></svg>احضار حریف جدید / احیای یار</span><small>شارژ کامل یا اسپان حریف</small>`;
-        reviveBtn.onclick = () => commandDoomRevive(null);
+        bindDoomCmd(reviveBtn, () => commandDoomRevive(null));
       }
       cmds.appendChild(reviveBtn);
 
@@ -6562,7 +6558,7 @@
       if (aliveRivals.length > 0) {
         const nearest = aliveRivals.slice().sort((a, b) => a.pos.distanceTo(doomState.pos) - b.pos.distanceTo(doomState.pos))[0];
         killBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#f87171;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-skull"/></svg>اعدام فوری ${nearest.name}</span><small>پرتو مرگ زمردی</small>`;
-        killBtn.onclick = () => commandDoomKill(nearest);
+        bindDoomCmd(killBtn, () => commandDoomKill(nearest));
       } else {
         killBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#f87171;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-skull"/></svg>اعدام فوری (حریفی زنده نیست)</span><small>فعلاً امنه</small>`;
         killBtn.disabled = true; killBtn.style.opacity = '0.5';
@@ -6586,7 +6582,7 @@
       const tortName = tortTargetF ? tortTargetF.name : (tortTargetNpc ? tortTargetNpc.name : 'نزدیک‌ترین هدف');
       tortBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#c084fc;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-bolt"/></svg>شکنجه جادویی ${tortName}</span><small>معلق + صاعقه</small>`;
       if (tortTargetF || tortTargetNpc) {
-        tortBtn.onclick = () => commandDoomTorture(tortTargetF, tortTargetNpc);
+        bindDoomCmd(tortBtn, () => commandDoomTorture(tortTargetF, tortTargetNpc));
       } else {
         tortBtn.disabled = true; tortBtn.style.opacity = '0.5';
       }
@@ -6598,7 +6594,7 @@
       leaveBtn.className = 'doom-cmd';
       leaveBtn.style.opacity = '0.82';
       leaveBtn.innerHTML = `<span style="display:flex;align-items:center"><svg style="width:16px;height:16px;vertical-align:-3px;margin-left:5px;fill:none;stroke:#a7f3d0;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-portal"/></svg>بازگشت به پورتال آسمون</span><small>پایان احضار</small>`;
-      leaveBtn.onclick = () => dismissDoom();
+      bindDoomCmd(leaveBtn, () => dismissDoom());
       cmds.appendChild(leaveBtn);
 
       p.classList.remove('hidden');
@@ -6722,15 +6718,15 @@
         b.LegR.rotation.x = -0.08; b.ShinR.rotation.x = 0.18;
         b.Cloak.rotation.x = 0.42 + Math.sin(t * 9.0) * 0.12;
       } else if (mode === 'idle') {
-        // Commanding regal breathing & slow proud head scan
+        // Commanding regal folded/relaxed stance (no T-pose spread!) + proud head scan
         const br = Math.sin(t * 2.2);
-        b.Torso.rotation.x = br * 0.03;
-        b.Head.rotation.y = Math.sin(t * 0.9) * 0.22;
-        b.ArmL.rotation.set(-0.08, 0, -0.14);
-        b.ArmR.rotation.set(-0.12, 0, 0.14);
-        b.ForeArmL.rotation.x = -0.22;
-        b.ForeArmR.rotation.x = -0.26;
-        b.Cloak.rotation.x = 0.12 + Math.sin(t * 2.6) * 0.06;
+        b.Torso.rotation.x = br * 0.028;
+        b.Head.rotation.y = Math.sin(t * 0.85) * 0.18;
+        b.ArmL.rotation.set(-0.22, 0.20, -0.68);
+        b.ForeArmL.rotation.set(-0.55, 0.35, 0);
+        b.ArmR.rotation.set(-0.22, -0.20, 0.68);
+        b.ForeArmR.rotation.set(-0.55, -0.35, 0);
+        b.Cloak.rotation.x = 0.10 + Math.sin(t * 2.4) * 0.05;
       } else if (mode === 'walk_kill' || mode === 'walk_torture') {
         // Heavy, majestic, commanding Doctor Doom stride!
         const sw = Math.sin(phase);
@@ -7347,10 +7343,20 @@
     bindBtn('btn-punch', doPunch); bindBtn('btn-whip', doWhip); bindBtn('btn-cage', doCage); bindBtn('btn-prison', doPrison); bindBtn('btn-dash', doDash); bindBtn('btn-combo', doAllyCombo);
     bindBtn('btn-car', toggleEnterExitCar);
     bindBtn('btn-talk', triggerNearestTalk);
+    const doomPanelEl = document.getElementById('doom-panel');
+    if (doomPanelEl) {
+      ['pointerdown', 'touchstart', 'click'].forEach((ev) => doomPanelEl.addEventListener(ev, (e) => e.stopPropagation()));
+    }
     const doomCloseBtn = document.getElementById('btn-doom-close');
-    if (doomCloseBtn) doomCloseBtn.addEventListener('click', () => hideDoomPanel());
+    if (doomCloseBtn) doomCloseBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); hideDoomPanel(); });
     const doomTalkBtn = document.getElementById('doom-talk-btn');
-    if (doomTalkBtn) doomTalkBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sfx.init(); if (doomState.active) openDoomCommandMenu(); });
+    if (doomTalkBtn) doomTalkBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (state._doomUiGuard && performance.now() < state._doomUiGuard) return;
+      state._doomUiGuard = performance.now() + 260;
+      sfx.init();
+      if (doomState.active) openDoomCommandMenu();
+    });
 
     // ==================== GAME FLOW ====================
     function spawnWaveEnemies() {
