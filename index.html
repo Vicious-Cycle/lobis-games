@@ -4910,21 +4910,21 @@
                   col = cSkin; // hands
                 } else if (ax >= 0.32 && vy >= 0.855 && vy < 0.91) {
                   col = cShirt; // crisp white shirt cuffs
-                } else if (vy >= 0.88 && vy < 1.552) {
-                  // Relaxed suit jacket body & full upper shoulders (zero bare shoulder line!)
+                } else if (vy >= 0.88 && vy < 1.575) {
+                  // Relaxed suit jacket body & full upper shoulders (ZERO bare shoulder/back gap!)
                   if (vy >= 0.88 && vy < 1.12 && ax < 0.24) {
                     vx *= 1.07;
                     if (vz < -0.01) vz = Math.min(vz - 0.016, -0.115);
                     if (vz > 0.01) vz += 0.014;
-                  } else if (ax >= 0.21 && vy >= 0.90 && vy < 1.48) {
+                  } else if (ax >= 0.21 && vy >= 0.90 && vy < 1.50) {
                     vz *= 1.12;
                     vx += Math.sign(vx) * 0.010;
                   }
-                  const neckZone = (vy >= 1.505 && ax < 0.072);
+                  const neckZone = (vy >= 1.515 && ax < 0.058 && vz > -0.055);
                   if (neckZone) {
-                    col = (vz > 0.04 && ax < 0.058 && vy < 1.525) ? cShirt : cSkin;
-                  } else if (vz >= 0.035 && vy >= 1.18 && vy < 1.505) {
-                    const vHalf = 0.020 + ((vy - 1.18) / 0.325) * 0.050;
+                    col = (vz > 0.038 && ax < 0.046 && vy < 1.535) ? cShirt : cSkin;
+                  } else if (vz >= 0.032 && vy >= 1.22 && vy < 1.515) {
+                    const vHalf = 0.016 + ((vy - 1.22) / 0.295) * 0.044;
                     col = (ax < vHalf) ? cShirt : cJacket;
                   } else {
                     col = cJacket;
@@ -5005,19 +5005,35 @@
           rigBones['Head'].add(headFeatMesh);
         }
 
-        // Flush silk tie, knot, pocket square & gold buttons (attached cleanly on front chest — ZERO floating boxes!)
+        // Flush tailored dress shirt V-insert, jacket lapels, tapered silk tie & buttons (NO floating red T!)
         if (palette.suited && rigBones['Spine']) {
           const tCol = palette.tie || 0xdc2626;
           const gCol = 0xfacc15;
           const sCol = 0xf8fafc;
+          const jCol = palette.chest;
           const sParts = [];
-          const addS = (geo, col, x, y, z) => sParts.push({ geo, color: col, matrix: new THREE.Matrix4().makeTranslation(x, y, z) });
-          addS(new THREE.BoxGeometry(0.095, 0.20, 0.018), sCol, 0, 0.24, 0.120); // crisp shirt front
-          addS(new THREE.BoxGeometry(0.032, 0.18, 0.022), tCol, 0, 0.22, 0.126); // silk tie
-          addS(new THREE.BoxGeometry(0.046, 0.034, 0.026), tCol, 0, 0.31, 0.128); // tie knot
-          addS(new THREE.BoxGeometry(0.042, 0.022, 0.016), tCol, 0.095, 0.275, 0.124); // pocket square
-          addS(new THREE.SphereGeometry(0.011, 6, 6), gCol, 0, 0.09, 0.130); // gold button 1
-          addS(new THREE.SphereGeometry(0.011, 6, 6), gCol, 0, 0.04, 0.130); // gold button 2
+          const addS = (geo, col, x, y, z, rx = 0, ry = 0, rz = 0) => sParts.push({
+            geo, color: col,
+            matrix: new THREE.Matrix4().compose(
+              new THREE.Vector3(x, y, z),
+              new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
+              new THREE.Vector3(1, 1, 1)
+            )
+          });
+          // Tapered white shirt V-front sitting flush on chest
+          addS(new THREE.CylinderGeometry(0.052, 0.014, 0.19, 4), sCol, 0, 0.255, 0.104, 0, Math.PI * 0.25, 0);
+          // Subtle tailored lapels flanking the shirt V
+          addS(new THREE.BoxGeometry(0.024, 0.20, 0.012), jCol,  0.040, 0.25, 0.106, 0, 0, -0.22);
+          addS(new THREE.BoxGeometry(0.024, 0.20, 0.012), jCol, -0.040, 0.25, 0.106, 0, 0,  0.22);
+          // Proper slim tapered silk tie: small knot -> narrow body -> pointed tip
+          addS(new THREE.BoxGeometry(0.022, 0.022, 0.014), tCol, 0, 0.328, 0.112);
+          addS(new THREE.CylinderGeometry(0.008, 0.016, 0.16, 4), tCol, 0, 0.238, 0.112, 0, Math.PI * 0.25, 0);
+          addS(new THREE.ConeGeometry(0.016, 0.032, 4), tCol, 0, 0.144, 0.112, Math.PI, Math.PI * 0.25, 0);
+          // Small tucked pocket square
+          addS(new THREE.BoxGeometry(0.032, 0.016, 0.010), tCol, 0.082, 0.255, 0.108);
+          // Flush brass jacket buttons
+          addS(new THREE.SphereGeometry(0.009, 6, 6), gCol, 0, 0.10, 0.114);
+          addS(new THREE.SphereGeometry(0.009, 6, 6), gCol, 0, 0.05, 0.114);
           const tieMesh = new THREE.Mesh(mergePartList(sParts, false), new THREE.MeshLambertMaterial({ vertexColors: true }));
           tieMesh.frustumCulled = false;
           rigBones['Spine'].add(tieMesh);
@@ -6663,6 +6679,7 @@
           // Bright Lambert material (zero dark metalness washout!) so emerald cloak & silver mask POP vividly!
           ch.material = new THREE.MeshLambertMaterial({
             vertexColors: true,
+            skinning: true,
             side: THREE.DoubleSide,
             emissive: 0x052e16,
             emissiveIntensity: 0.22
@@ -7089,14 +7106,39 @@
         }
       } else if (d.mode === 'idle') {
         d.idleTimeout -= dt;
-        // Slowly face player imperiously
+        let isFollowing = false;
         if (player) {
-          const ty = Math.atan2(player.pos.x - d.pos.x, player.pos.z - d.pos.z);
-          d.yaw += (Math.atan2(Math.sin(ty - d.yaw), Math.cos(ty - d.yaw))) * Math.min(1, dt * 4);
+          const dx = player.pos.x - d.pos.x, dz = player.pos.z - d.pos.z;
+          const distP = Math.hypot(dx, dz);
+          const ty = Math.atan2(dx, dz);
+          d.yaw += Math.atan2(Math.sin(ty - d.yaw), Math.cos(ty - d.yaw)) * Math.min(1, dt * 6);
+          if (distP > 26.0) {
+            // Emerald portal blink close behind player if far away!
+            spawnShockwave(d.pos, 0x10b981, 6, 0.35);
+            d.pos.set(player.pos.x - Math.sin(player.yaw) * 6.5, 0, player.pos.z - Math.cos(player.yaw) * 6.5);
+            resolveNpcObstacles(d.pos, 0.9);
+            spawnShockwave(d.pos, 0x10b981, 7, 0.4);
+            sfx.playDoomSummon();
+          } else if (distP > 7.2) {
+            isFollowing = true;
+            const spd = 11.5;
+            d.pos.x += (dx / distP) * spd * dt;
+            d.pos.z += (dz / distP) * spd * dt;
+            resolveNpcObstacles(d.pos, 0.9);
+            d.stepAccum += dt * 6.8;
+            if (Math.floor(d.stepAccum / Math.PI) !== Math.floor((d.stepAccum - dt * 6.8) / Math.PI)) {
+              sfx.playDoomStep();
+            }
+            d.root.position.set(d.pos.x, Math.abs(Math.sin(d.stepAccum)) * 0.10, d.pos.z);
+            d.root.rotation.set(0, d.yaw, 0);
+            poseDoomBones('walk_kill', time, d.stepAccum);
+          }
         }
-        d.root.position.set(d.pos.x, 0, d.pos.z);
-        d.root.rotation.set(0, d.yaw, 0);
-        poseDoomBones('idle', time, 0);
+        if (!isFollowing) {
+          d.root.position.set(d.pos.x, 0, d.pos.z);
+          d.root.rotation.set(0, d.yaw, 0);
+          poseDoomBones('idle', time, 0);
+        }
         if (d.idleTimeout <= 0) dismissDoom();
       } else if (d.mode === 'cast_revive') {
         d.orb.visible = true;
