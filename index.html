@@ -696,11 +696,11 @@
     #btn-dash   { width: 46px; height: 46px; right: 142px; bottom: 20px; background: radial-gradient(circle at 30% 30%, #34d399, #047857); }
     #btn-combo  { width: 52px; height: 52px; right: 136px; bottom: 80px; background: radial-gradient(circle at 30% 30%, #10b981, #064e3b); border-color: rgba(52, 211, 153, 0.88); box-shadow: 0 0 14px rgba(16, 185, 129, 0.55); }
     #doom-panel {
-      position: fixed; left: 50%; bottom: 148px; transform: translateX(-50%);
-      width: min(335px, 90vw); z-index: 66; pointer-events: auto;
+      position: fixed; left: 50%; bottom: 224px; transform: translateX(-50%);
+      width: min(320px, 88vw); z-index: 66; pointer-events: auto;
       background: linear-gradient(160deg, rgba(6, 26, 20, 0.96), rgba(9, 15, 22, 0.96));
       border: 1.5px solid rgba(52, 211, 153, 0.72); border-radius: 16px;
-      padding: 12px 13px; color: #ecfdf5;
+      padding: 10px 12px; color: #ecfdf5;
       box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65), 0 0 22px rgba(16, 185, 129, 0.25);
       backdrop-filter: blur(8px);
     }
@@ -713,7 +713,7 @@
     .doom-cmd {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(52, 211, 153, 0.42);
-      color: #ecfdf5; border-radius: 11px; padding: 8px 11px; cursor: pointer;
+      color: #ecfdf5; border-radius: 11px; padding: 6px 10px; cursor: pointer;
       font-family: inherit; font-size: 0.80rem; font-weight: 800; text-align: right;
       transition: transform 0.12s, background 0.15s;
     }
@@ -967,7 +967,7 @@
             <span class="profile-best" id="profile-best-display">رکورد: 0</span>
           </div>
         </button>
-        <div class="ver-badge">v3.6 · 3D</div>
+        <div class="ver-badge">v4.16 · 3D</div>
       </div>
 
       <div class="gta-hero-logo">
@@ -2827,11 +2827,11 @@
 
       const themes = {
         ahvaz: {
-          sky: 0xf59e0b, fog: 0xfde6c4, fogNear: 145, fogFar: 465,
-          sun: 0xffd28e, sunInt: 1.42, sunPos: [-55, 38, 45],
-          hemiSky: 0xffdfc2, hemiGnd: 0x452846, hemiInt: 0.80,
-          rimCol: 0x818cf8, rimInt: 0.64, exposure: 1.11,
-          skyTop: '#1e3a5f', skyMid: '#c2410c', skyLow: '#f59e0b', skyHor: '#fde68a',
+          sky: 0x5ca4e8, fog: 0xe8dcc8, fogNear: 155, fogFar: 485,
+          sun: 0xffdfa8, sunInt: 1.38, sunPos: [-55, 48, 45],
+          hemiSky: 0xdbeafe, hemiGnd: 0x4a3430, hemiInt: 0.82,
+          rimCol: 0x93c5fd, rimInt: 0.56, exposure: 1.07,
+          skyTop: '#1e3a8a', skyMid: '#3b82f6', skyLow: '#93c5fd', skyHor: '#fde6b8',
           ground: '#d2aa7d', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm'
         },
         jiroft: {
@@ -3489,17 +3489,19 @@
         g.fillStyle = '#1e293b';
         g.fillRect(px, py, pw, ph);
         if (img && img.complete && img.naturalWidth > 0) {
+          g.fillStyle = '#090f1d';
+          g.fillRect(px, py, pw, ph);
           const ir = img.naturalWidth / img.naturalHeight;
           const br = pw / ph;
-          let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+          let dw = pw, dh = ph, dx = px, dy = py;
           if (ir > br) {
-            sw = img.naturalHeight * br;
-            sx = (img.naturalWidth - sw) / 2;
+            dh = pw / ir;
+            dy = py + (ph - dh) * 0.5;
           } else {
-            sh = img.naturalWidth / br;
-            sy = (img.naturalHeight - sh) / 2;
+            dw = ph * ir;
+            dx = px + (pw - dw) * 0.5;
           }
-          g.drawImage(img, sx, sy, sw, sh, px, py, pw, ph);
+          g.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, dx, dy, dw, dh);
         }
         g.strokeStyle = '#f8fafc';
         g.lineWidth = 6;
@@ -3797,59 +3799,7 @@
     }
 
     function attachOptimizedCityGLBs() {
-      const targetGroup = worldGroup;
-      // ALL spots sit strictly inside city blocks (between ring roads ±90 and outer loop ±178, OR at ±56 inside plaza), NEVER overlapping asphalt!
-      const specs = [
-        {
-          url: 'assets/downtown-city-diorama.glb?v=20261219b',
-          height: 26,
-          spots: [
-            { x: -134, z: -134, ry: 0, s: 1.5 },
-            { x:  134, z: -134, ry: Math.PI * 0.5, s: 1.5 },
-            { x: -134, z:  134, ry: -Math.PI * 0.5, s: 1.5 },
-            { x:  134, z:  134, ry: Math.PI, s: 1.5 },
-          ],
-          colHalf: 18,
-        },
-        {
-          url: 'assets/middle-eastern-town-building.glb?v=20261219b',
-          height: 18,
-          spots: [
-            { x: -58, z: -58, ry: Math.PI * 0.25, s: 1.15 },
-            { x:  58, z: -58, ry: -Math.PI * 0.25, s: 1.15 },
-            { x: -58, z:  58, ry: Math.PI * 0.75, s: 1.15 },
-            { x:  58, z:  58, ry: -Math.PI * 0.75, s: 1.15 },
-          ],
-          colHalf: 11,
-        },
-        {
-          url: 'assets/brutalist-concrete-building.glb?v=20261219b',
-          height: 28,
-          spots: [
-            { x: -134, z: -50, ry: Math.PI * 0.5, s: 1.1 },
-            { x:  134, z: -50, ry: -Math.PI * 0.5, s: 1.1 },
-            { x: -134, z:  50, ry: Math.PI * 0.5, s: 1.1 },
-            { x:  134, z:  50, ry: -Math.PI * 0.5, s: 1.1 },
-          ],
-          colHalf: 12,
-        },
-      ];
-
-      specs.forEach(({ url, height, spots, colHalf }) => {
-        spots.forEach(({ x, z }) => {
-          obstacles.push({ x, z, halfW: colHalf, halfD: colHalf });
-        });
-        loadGlbTemplate(url, height, (template) => {
-          if (targetGroup !== worldGroup) return;
-          spots.forEach(({ x, z, ry, s }) => {
-            const inst = template.clone(true);
-            inst.position.set(x, 0, z);
-            inst.rotation.y = ry;
-            inst.scale.setScalar(s);
-            worldGroup.add(inst);
-          });
-        });
-      });
+      // Removed 3 missing legacy GLB building specs & their ghost collision boxes (v4.16).
     }
 
     function getNearestDrivableCar(pos, maxDist = 7.5) {
@@ -4748,9 +4698,9 @@
           if (ch.isMesh && ch.material) {
             const m = ch.material.clone();
             const nm = (m.name || '').toLowerCase();
-            if (nm.includes('chest')) m.color.setHex(topHex);
-            else if (nm.includes('shorts')) m.color.setHex(pantsHex);
-            else if (nm.includes('skin')) { m.vertexColors = true; m.color.setHex(0xffffff); }
+            if (nm.includes('chest')) { m.color.setHex(topHex); m.roughness = 0.88; }
+            else if (nm.includes('shorts')) { m.color.setHex(pantsHex); m.roughness = 0.88; }
+            else if (nm.includes('skin')) { m.vertexColors = false; m.color.setHex(0xdca989); m.roughness = 0.90; }
             ch.material = m;
             ch.frustumCulled = false;
           }
@@ -4782,7 +4732,7 @@
           shahrokh:        { skin: 0xd8a888, chest: 0x1e293b, hair: 0x181310, shorts: 0x0f172a, shoes: 0x09090b, tie: 0xdc2626, sx: 1.14, sy: 1.04, sz: 1.14, cleanFace: true, suited: true },
           yasin:           { skin: 0xdba98a, chest: 0x18181b, hair: 0x181310, shorts: 0x09090b, shoes: 0x09090b, tie: 0x10b981, sx: 1.12, sy: 1.03, sz: 1.12, cleanFace: true, suited: true },
           mahdi:           { skin: 0xf0cbb2, chest: 0x7e22ce, hair: 0x1f1612, shorts: 0x3b1870, shoes: 0x1e293b, sx: 1.08, sy: 0.96, sz: 1.10, femboyFace: true },
-          mohammadhossein: { skin: 0xffe8d9, chest: 0x7dd3fc, hair: 0xfde047, shorts: 0x1e3a8a, shoes: 0xf8fafc, sx: 0.90, sy: 0.96, sz: 0.90, cuteBlonde: true },
+          mohammadhossein: { skin: 0xeac0a0, chest: 0x7dd3fc, hair: 0xf5cf45, shorts: 0x1e3a8a, shoes: 0xf1f5f9, sx: 0.90, sy: 0.96, sz: 0.90, cuteBlonde: true },
         }[f.type] || { skin: 0xd2a183, chest: 0x334155, hair: 0x181412, shorts: 0x1e293b, shoes: 0x0f172a, sx: 1, sy: 1, sz: 1, cleanFace: true };
 
         // Male-Low is 1.83m tall; scale cleanly to match ~3.1m hero proportions in our city
@@ -7462,10 +7412,10 @@
       const dtb = document.getElementById('doom-talk-btn');
       if (dtb) {
         if (d.active && d.mode === 'idle') {
-          tmpVec.copy(d.pos); tmpVec.y = 0.25; tmpVec.project(camera);
+          tmpVec.copy(d.pos); tmpVec.y = -0.05; tmpVec.project(camera);
           if (tmpVec.z <= 1 && Math.abs(tmpVec.x) < 0.96 && Math.abs(tmpVec.y) < 0.96) {
-            const sx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
-            const sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
+            const sx = Math.max(92, Math.min(window.innerWidth - 92, Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth)));
+            const sy = Math.max(105, Math.min(window.innerHeight - 190, Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight) + 10));
             dtb.style.display = 'block';
             dtb.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, 0)`;
           } else dtb.style.display = 'none';
@@ -8397,7 +8347,22 @@
         if (f.dead || f.isPlayer) { f.labelEl.style.display = 'none'; continue; }
         tmpVec.copy(f.pos); tmpVec.y += f.team === 'heroes' ? 3.8 : 3.4; tmpVec.project(camera);
         if (tmpVec.z > 1) { f.labelEl.style.display = 'none'; continue; }
-        const sx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth), sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
+        let sx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
+        let sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
+        const maxRight = window.innerWidth > 520 ? window.innerWidth - 205 : window.innerWidth - 66;
+        sx = Math.max(66, Math.min(maxRight, sx));
+        sy = Math.max(108, Math.min(window.innerHeight - 175, sy));
+        for (let iter = 0; iter < 5; iter++) {
+          let collided = false;
+          for (const r of _enemyLabelRects) {
+            if (Math.abs(sx - r.x) < 118 && Math.abs(sy - r.y) < 30) {
+              sy = r.y - 32;
+              collided = true;
+            }
+          }
+          if (!collided) break;
+        }
+        sy = Math.max(94, sy);
         _enemyLabelRects.push({ x: sx, y: sy });
         f.labelEl.style.display = 'block';
         f.labelEl.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`;
