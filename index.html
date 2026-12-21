@@ -5226,10 +5226,15 @@
 
           c.pos.x += c.vx * dt;
           c.pos.z += c.vz * dt;
-          c.pos.x = THREE.MathUtils.clamp(c.pos.x, CITY_BOUNDS.minX + c.radius, CITY_BOUNDS.maxX - c.radius);
-          c.pos.z = THREE.MathUtils.clamp(c.pos.z, CITY_BOUNDS.minZ + c.radius, CITY_BOUNDS.maxZ - c.radius);
+          // Elastic guardrail deflection (preserves parallel speed along highway barriers!)
+          const gMinX = CITY_BOUNDS.minX + c.radius, gMaxX = CITY_BOUNDS.maxX - c.radius;
+          const gMinZ = CITY_BOUNDS.minZ + c.radius, gMaxZ = CITY_BOUNDS.maxZ - c.radius;
+          if (c.pos.x < gMinX) { c.pos.x = gMinX; if (c.vx < 0) c.vx = -c.vx * 0.28; c.vz *= 0.88; }
+          else if (c.pos.x > gMaxX) { c.pos.x = gMaxX; if (c.vx > 0) c.vx = -c.vx * 0.28; c.vz *= 0.88; }
+          if (c.pos.z < gMinZ) { c.pos.z = gMinZ; if (c.vz < 0) c.vz = -c.vz * 0.28; c.vx *= 0.88; }
+          else if (c.pos.z > gMaxZ) { c.pos.z = gMaxZ; if (c.vz > 0) c.vz = -c.vz * 0.28; c.vx *= 0.88; }
 
-          // Bounce off buildings softly
+          // Realistic normal-based wall-slide & crash deflection with sparks!
           for (let j = 0; j < obstacles.length; j++) {
             const ob = obstacles[j];
             if (ob.halfW) {
@@ -5238,8 +5243,23 @@
               const dx = c.pos.x - cx, dz = c.pos.z - cz, dSq = dx * dx + dz * dz;
               if (dSq < c.radius * c.radius && dSq > 0.0001) {
                 const d = Math.sqrt(dSq), ov = c.radius - d;
-                c.pos.x += (dx / d) * ov; c.pos.z += (dz / d) * ov;
-                c.vx *= 0.35; c.vz *= 0.35; c.speedCur *= 0.35;
+                const nx = dx / d, nz = dz / d;
+                c.pos.x += nx * ov; c.pos.z += nz * ov;
+                const vDotN = c.vx * nx + c.vz * nz;
+                if (vDotN < 0) {
+                  // Reflect inward normal component, keep smooth tangential slide!
+                  const vnX = nx * vDotN, vnZ = nz * vDotN;
+                  const vtX = c.vx - vnX, vtZ = c.vz - vnZ;
+                  c.vx = vtX * 0.86 - vnX * 0.28;
+                  c.vz = vtZ * 0.86 - vnZ * 0.28;
+                  c.speedCur = c.vx * nfx + c.vz * nfz;
+                  if (Math.abs(vDotN) > 6.5) {
+                    const hitStrength = Math.min(1.0, (Math.abs(vDotN) - 6.0) / 18.0);
+                    addScreenShake(0.18 + hitStrength * 0.45, 0.16);
+                    sfx.playPunch(true, c.pos);
+                    spawnParticles(_tmpVecA.set(cx, 0.9, cz), 0xfde047, 6 + Math.round(hitStrength * 8), 9);
+                  }
+                }
               }
             }
           }
@@ -5258,11 +5278,11 @@
             }
           }
 
-          // Low-slung sports-car body roll/pitch + rear brake lights + twin exhaust smoke!
+          // Suspension roll/pitch + subtle speed vibration
           const driftAmt = Math.abs(latVel);
-          c.body.rotation.z = THREE.MathUtils.lerp(c.body.rotation.z, -steerInput * speedFactor * 0.042, 1 - Math.exp(-10 * dt));
-          c.body.rotation.x = THREE.MathUtils.lerp(c.body.rotation.x, -throttle * 0.036, 1 - Math.exp(-9 * dt));
-          c.body.position.y = Math.sin(state.elapsed * 18) * 0.010 * Math.min(1, speedAbs / 20);
+          c.body.rotation.z = THREE.MathUtils.lerp(c.body.rotation.z, -steerInput * speedFactor * 0.056 - (latVel * 0.004), 1 - Math.exp(-10 * dt));
+          c.body.rotation.x = THREE.MathUtils.lerp(c.body.rotation.x, (brakePressed && speedAbs > 3 ? 0.048 : -throttle * 0.042), 1 - Math.exp(-9 * dt));
+          c.body.position.y = Math.sin(state.elapsed * 18) * 0.011 * Math.min(1, speedAbs / 20);
           // Rear tail/brake lights flare blazing red on brake, reverse, or coasting deceleration!
           if (c.tailLightMat && c.tailGlowMat) {
             const isBraking = brakePressed || throttle < -0.1 || (throttle <= 0.02 && speedAbs > 3.5);
@@ -10414,27 +10434,48 @@
       }
 
       if (!f.imprisoned && f.cagedTimer <= 0 && !f.prisonMesh) { f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt; }
-      const fr = Math.exp(-7.2 * dt); f.vel.x *= fr; f.vel.z *= fr;
+      // Realistic split Ground Friction vs. Air Drag (launched fighters keep smooth parabolic arcs!)
+      const isAirborne = f.pos.y > 0.08;
+      const fr = Math.exp((isAirborne ? -1.45 : -7.6) * dt);
+      f.vel.x *= fr; f.vel.z *= fr;
 
-      if (f.pos.x < -240) { f.pos.x = -240; f.vel.x = 0; } if (f.pos.x > 270) { f.pos.x = 270; f.vel.x = 0; }
-      if (f.pos.z < -168) { f.pos.z = -168; f.vel.z = 0; } if (f.pos.z > 84)  { f.pos.z = 84;  f.vel.z = 0; }
+      if (f.pos.x < -240) { f.pos.x = -240; f.vel.x = f.vel.x < -7 ? -f.vel.x * 0.35 : 0; }
+      if (f.pos.x > 270)  { f.pos.x = 270;  f.vel.x = f.vel.x > 7 ? -f.vel.x * 0.35 : 0; }
+      if (f.pos.z < -168) { f.pos.z = -168; f.vel.z = f.vel.z < -7 ? -f.vel.z * 0.35 : 0; }
+      if (f.pos.z > 84)   { f.pos.z = 84;   f.vel.z = f.vel.z > 7 ? -f.vel.z * 0.35 : 0; }
 
-      // Building AABB + Tree Circle collisions
+      // Building AABB + Tree Circle collisions with normal velocity stripping & knockback wall-bounce!
       for (let i = 0; i < obstacles.length; i++) {
         const ob = obstacles[i];
+        let nx = 0, nz = 0, ov = 0;
         if (ob.halfW) {
           const cx = Math.max(ob.x - ob.halfW, Math.min(f.pos.x, ob.x + ob.halfW));
           const cz = Math.max(ob.z - ob.halfD, Math.min(f.pos.z, ob.z + ob.halfD));
           const dx = f.pos.x - cx, dz = f.pos.z - cz, dSq = dx * dx + dz * dz;
           if (dSq < f.radius * f.radius && dSq > 0.0001) {
-            const d = Math.sqrt(dSq), ov = f.radius - d;
-            f.pos.x += (dx / d) * ov; f.pos.z += (dz / d) * ov;
+            const d = Math.sqrt(dSq); ov = f.radius - d; nx = dx / d; nz = dz / d;
           }
         } else {
           const dx = f.pos.x - ob.x, dz = f.pos.z - ob.z, minD = f.radius + ob.r, dSq = dx * dx + dz * dz;
           if (dSq < minD * minD && dSq > 0.0001) {
-            const d = Math.sqrt(dSq), ov = minD - d;
-            f.pos.x += (dx / d) * ov; f.pos.z += (dz / d) * ov;
+            const d = Math.sqrt(dSq); ov = minD - d; nx = dx / d; nz = dz / d;
+          }
+        }
+        if (ov > 0) {
+          f.pos.x += nx * ov; f.pos.z += nz * ov;
+          const vDotN = f.vel.x * nx + f.vel.z * nz;
+          if (vDotN < 0) {
+            if (vDotN < -7.5) {
+              // Dramatic wall-bounce on heavy punch/car knockback!
+              f.vel.x -= nx * vDotN * 1.38;
+              f.vel.z -= nz * vDotN * 1.38;
+              f.stunTimer = Math.max(f.stunTimer, 0.28);
+              spawnParticles(_tmpVecA.set(f.pos.x - nx * f.radius, Math.max(0.8, f.pos.y + 1.0), f.pos.z - nz * f.radius), 0xe2e8f0, 5, 6);
+            } else {
+              // Clean frictionless wall slide while walking/running
+              f.vel.x -= nx * vDotN;
+              f.vel.z -= nz * vDotN;
+            }
           }
         }
       }
@@ -10690,7 +10731,7 @@
 
     function animate() {
       requestAnimationFrame(animate);
-      let dt = Math.min(clock.getDelta(), 0.05); const time = clock.elapsedTime;
+      let dt = Math.min(clock.getDelta(), 0.04); const time = clock.elapsedTime;
 
       if (state.screen === 'lobby') {
         const ang = time * 0.14;
