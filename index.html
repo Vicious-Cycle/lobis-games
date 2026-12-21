@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>شهر رفقای بامرام v4.30 | بازی سه‌بعدی جهان‌باز</title>
+  <title>شهر رفقای بامرام v4.32 | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-  <script src="dialogs-data.js?v=4.30"></script>
+  <script src="dialogs-data.js?v=4.32"></script>
   <style>
     :root {
       --bg-dark: #0b0f19;
@@ -2316,13 +2316,44 @@
     const initFov = window.innerHeight > window.innerWidth ? 62 : 55;
     const camera = new THREE.PerspectiveCamera(initFov, window.innerWidth / window.innerHeight, 0.4, 850);
     const renderer = new THREE.WebGLRenderer({ antialias: !isTouchMobile, powerPreference: 'high-performance' });
+    // Merges all untextured solid-color MeshLambertMaterial children of a static Group into 1 single Draw Call!
+    function mergeStaticGroupMeshes(grp) {
+      if (!grp || !grp.updateMatrixWorld) return 0;
+      grp.updateMatrixWorld(true);
+      const grpInv = new THREE.Matrix4().copy(grp.matrixWorld).invert();
+      const parts = [];
+      const toRemove = [];
+      grp.traverse((ch) => {
+        if (!ch.isMesh || ch.isInstancedMesh || ch.isSkinnedMesh) return;
+        const m = ch.material;
+        if (!m || Array.isArray(m) || !m.isMeshLambertMaterial || m.map || m.transparent || !m.color) return;
+        if (ch.userData && ch.userData.noMerge) return;
+        const mat4 = new THREE.Matrix4().multiplyMatrices(grpInv, ch.matrixWorld);
+        parts.push({ geo: ch.geometry, matrix: mat4, color: m.color.getHex() });
+        toRemove.push(ch);
+      });
+      if (parts.length < 2) return 0;
+      try {
+        const merged = new THREE.Mesh(mergePartList(parts, false), sharedStaticMat);
+        merged.matrixAutoUpdate = true;
+        grp.add(merged);
+        for (let i = 0; i < toRemove.length; i++) {
+          const rm = toRemove[i];
+          if (rm.parent) rm.parent.remove(rm);
+        }
+        return parts.length - 1;
+      } catch (_) {
+        return 0;
+      }
+    }
+
     function applyTargetResolution() {
       const dpr = window.devicePixelRatio || 1;
       const w = Math.max(1, window.innerWidth || 390);
       if (isTouchMobile) {
-        const targetW = state.highQuality ? 560 : 440;
-        const maxPr = state.highQuality ? 1.25 : 0.95;
-        const prTarget = Math.min(maxPr, Math.max(0.75, targetW / w));
+        const targetW = state.highQuality ? 720 : 600;
+        const maxPr = state.highQuality ? 1.85 : 1.35;
+        const prTarget = Math.min(maxPr, Math.max(0.95, targetW / w));
         renderer.setPixelRatio(Math.min(dpr, prTarget));
       } else {
         renderer.setPixelRatio(Math.min(dpr, state.highQuality ? 1.5 : 1.0));
@@ -5223,17 +5254,31 @@
 
         const isYellow = (f.type === 'yasin');
         const rigBones = {};
+        const rigBonesNorm = {};
         clone.traverse((child) => {
-          if (child.isBone) rigBones[child.name] = child;
+          if (child.isBone) {
+            rigBones[child.name] = child;
+            rigBonesNorm[child.name.toLowerCase().replace(/[^a-z0-9]/g, '')] = child;
+          }
           if (child.isMesh && child.material) {
             const mat = child.material.clone();
             const n = (child.name || '').toLowerCase();
-            if (isYellow && (n.includes('body') || n.includes('hood') || n.includes('arm'))) {
-              mat.color = new THREE.Color(0xfde047);
+            const gn = (child.geometry && child.geometry.name ? child.geometry.name : '').toLowerCase();
+            const mn = (mat.name || '').toLowerCase();
+            // Object_68=Arm, Object_70=Body, Object_74=Hood (skinned meshes in cyberpunk-hero.glb)
+            const isOutfit = n === 'object_68' || n === 'object_70' || n === 'object_74' ||
+              gn.includes('body') || gn.includes('hood') || gn.includes('arm') ||
+              n.includes('body') || n.includes('hood') || n.includes('arm');
+            if (isYellow && isOutfit) {
+              mat.color = new THREE.Color(0xfacc15);
               if (mat.emissive) {
                 mat.emissive = new THREE.Color(0xca8a04);
-                mat.emissiveIntensity = 0.28;
+                mat.emissiveIntensity = 0.34;
               }
+            } else if (!isYellow && isOutfit && mat.emissive) {
+              // Slight cool steel rim readability on dark cyberpunk outfit
+              mat.emissive = new THREE.Color(0x1e293b);
+              mat.emissiveIntensity = 0.16;
             }
             if ('envMapIntensity' in mat) mat.envMapIntensity = 0.25;
             child.material = mat;
@@ -5245,25 +5290,26 @@
         f.root.add(clone);
         f.root.updateMatrixWorld(true);
 
-        // Precompute exact character-space parent inverse quaternions so procedural anim works cleanly on ANY bone axis!
+        // Precompute exact character-space parent inverse quaternions using normalized bone lookup (handles GLTFLoader space->underscore!)
         const rootWorldQInv = new THREE.Quaternion();
         f.root.getWorldQuaternion(rootWorldQInv).invert();
         const boneMeta = {};
-        const keyBones = [
-          'hips_00', 'spine1_01', 'spine2_02', 'spine3_03', 'neck_04', 'head_05',
-          'l leg_047', 'l knee_048', 'l foot_049',
-          'r leg_051', 'r knee_052', 'r foot_053',
-          'l arm_028', 'l forearm_029', 'l hand_030',
-          'r arm_09', 'r forearm_010', 'r hand_011'
-        ];
-        keyBones.forEach((bn) => {
-          const b = rigBones[bn];
+        const keyMap = {
+          hips: 'hips00', spine1: 'spine101', spine2: 'spine202', spine3: 'spine303',
+          neck: 'neck04', head: 'head05',
+          lShoulder: 'lshoulder027', rShoulder: 'rshoulder08',
+          lLeg: 'lleg047', lKnee: 'lknee048', lFoot: 'lfoot049',
+          rLeg: 'rleg051', rKnee: 'rknee052', rFoot: 'rfoot053',
+          lArm: 'larm028', lForeArm: 'lforearm029', lHand: 'lhand030',
+          rArm: 'rarm09', rForeArm: 'rforearm010', rHand: 'rhand011'
+        };
+        Object.keys(keyMap).forEach((alias) => {
+          const b = rigBonesNorm[keyMap[alias]];
           if (!b) return;
           const pq = new THREE.Quaternion();
           if (b.parent) b.parent.getWorldQuaternion(pq);
-          // parent rotation relative to f.root
           const relParentQ = rootWorldQInv.clone().multiply(pq);
-          boneMeta[bn] = {
+          boneMeta[alias] = {
             bone: b,
             restQ: b.quaternion.clone(),
             restP: b.position.clone(),
@@ -5276,8 +5322,9 @@
         f.rigClone = clone;
         f.cyberBones = boneMeta;
         f.cyberPhase = 0;
+        f.cyberIdleTime = Math.random() * 6.0;
         f.rigBones = rigBones;
-        if (rigBones['r hand_011']) f.rightHandAnchor = rigBones['r hand_011'];
+        if (boneMeta.rHand) f.rightHandAnchor = boneMeta.rHand.bone;
       } catch (err) {
         // Keep procedural fallback safely
       }
@@ -5305,10 +5352,11 @@
       f.root.rotation.x = THREE.MathUtils.lerp(f.root.rotation.x, f.tumble > 0 ? -f.tumble * 0.9 : 0, dt * 10);
       if (f.tumble > 0) f.tumble = Math.max(0, f.tumble - dt * 1.9);
 
-      const isMoving = hSpd > 0.65 && f.cagedTimer <= 0 && !f.imprisoned && !f.prisonMesh && f.stunTimer <= 0;
-      const isRun = hSpd > 6.5;
-      const freq = isRun ? Math.min(13.5, 7.5 + hSpd * 0.34) : (isMoving ? 6.2 : 2.1);
+      const isMoving = hSpd > 0.55 && f.cagedTimer <= 0 && !f.imprisoned && !f.prisonMesh && f.stunTimer <= 0;
+      const isRun = hSpd > 5.8;
+      const freq = isRun ? Math.min(13.5, 7.8 + hSpd * 0.32) : (isMoving ? 6.4 : 2.3);
       f.cyberPhase = (f.cyberPhase || 0) + dt * freq;
+      f.cyberIdleTime = (f.cyberIdleTime || 0) + dt;
       const ph = f.cyberPhase;
       const s = Math.sin(ph);
       const c = Math.cos(ph);
@@ -5317,50 +5365,71 @@
       for (const k in bm) bm[k].bone.quaternion.copy(bm[k].restQ);
 
       if (f.cagedTimer > 0 || f.imprisoned || f.prisonMesh || f.stunTimer > 0) {
-        poseCyberBone(bm['spine2_02'], 1, 0, 0, 0.32, false);
-        poseCyberBone(bm['head_05'], 1, 0, 0, 0.38, false);
-        poseCyberBone(bm['l arm_028'], 1, 0, 0, 0.25, false);
-        poseCyberBone(bm['r arm_09'], 1, 0, 0, 0.25, false);
+        poseCyberBone(bm.spine2, 1, 0, 0, 0.34, false);
+        poseCyberBone(bm.head, 1, 0, 0, 0.40, false);
+        poseCyberBone(bm.lArm, 1, 0, 0, 0.28, false);
+        poseCyberBone(bm.rArm, 1, 0, 0, 0.28, false);
       } else if (isMoving) {
-        const amp = isRun ? 0.78 : 0.42;
-        const armAmp = isRun ? 0.68 : 0.34;
-        // Clean forward/back leg swing (around +X axis, zero circular drift!)
-        poseCyberBone(bm['l leg_047'], 1, 0, 0, -s * amp, false);
-        poseCyberBone(bm['r leg_051'], 1, 0, 0,  s * amp, false);
-        // Natural knee flexion during swing-back & lift
-        poseCyberBone(bm['l knee_048'], 1, 0, 0, Math.max(0, c * (isRun ? 0.95 : 0.48)) + (isRun ? 0.14 : 0.05), false);
-        poseCyberBone(bm['r knee_052'], 1, 0, 0, Math.max(0, -c * (isRun ? 0.95 : 0.48)) + (isRun ? 0.14 : 0.05), false);
-        // Athletic opposite arm swing + crisp bent elbows
-        poseCyberBone(bm['l arm_028'], 1, 0, 0,  s * armAmp, false);
-        poseCyberBone(bm['r arm_09'],  1, 0, 0, -s * armAmp, false);
-        poseCyberBone(bm['l arm_028'], 0, 0, 1, -0.32, false); // keep arms tucked near torso (out of A-pose)
-        poseCyberBone(bm['r arm_09'],  0, 0, 1,  0.32, false);
-        poseCyberBone(bm['l forearm_029'], 1, 0, 0, isRun ? -0.95 : -0.42, false);
-        poseCyberBone(bm['r forearm_010'], 1, 0, 0, isRun ? -0.95 : -0.42, false);
-        // Slight athletic forward lean + subtle torso counter-twist
-        poseCyberBone(bm['spine2_02'], 1, 0, 0, isRun ? 0.18 : 0.07, false);
-        poseCyberBone(bm['spine2_02'], 0, 1, 0, -s * (isRun ? 0.16 : 0.07), false);
+        const amp = isRun ? 0.86 : 0.45;
+        const armAmp = isRun ? 0.78 : 0.36;
+        // Crisp forward/back leg stride (around +X axis, zero circular drift!)
+        poseCyberBone(bm.lLeg, 1, 0, 0, -s * amp, false);
+        poseCyberBone(bm.rLeg, 1, 0, 0,  s * amp, false);
+        // Natural knee flexion during swing-back & drive
+        poseCyberBone(bm.lKnee, 1, 0, 0, Math.max(0, c * (isRun ? 1.05 : 0.52)) + (isRun ? 0.16 : 0.06), false);
+        poseCyberBone(bm.rKnee, 1, 0, 0, Math.max(0, -c * (isRun ? 1.05 : 0.52)) + (isRun ? 0.16 : 0.06), false);
+        // Opposite athletic arm swing + bent elbows
+        poseCyberBone(bm.lArm, 1, 0, 0,  s * armAmp, false);
+        poseCyberBone(bm.rArm, 1, 0, 0, -s * armAmp, false);
+        poseCyberBone(bm.lArm, 0, 0, 1, -0.26, false);
+        poseCyberBone(bm.rArm, 0, 0, 1,  0.26, false);
+        poseCyberBone(bm.lForeArm, 1, 0, 0, isRun ? -1.05 : -0.46, false);
+        poseCyberBone(bm.rForeArm, 1, 0, 0, isRun ? -1.05 : -0.46, false);
+        // Athletic forward sprint lean + counter-twist torso
+        poseCyberBone(bm.spine2, 1, 0, 0, isRun ? 0.20 : 0.08, false);
+        poseCyberBone(bm.spine2, 0, 1, 0, -s * (isRun ? 0.18 : 0.08), false);
+        poseCyberBone(bm.head, 1, 0, 0, isRun ? -0.14 : -0.04, false);
         // Ground bounce on hips
-        if (bm['hips_00']) {
-          bm['hips_00'].bone.position.copy(bm['hips_00'].restP);
-          bm['hips_00'].bone.position.z = bm['hips_00'].restP.z + Math.abs(c) * (isRun ? 6.5 : 2.2);
+        if (bm.hips) {
+          bm.hips.bone.position.copy(bm.hips.restP);
+          bm.hips.bone.position.z = bm.hips.restP.z + Math.abs(c) * (isRun ? 7.5 : 2.5);
         }
       } else {
-        // Relaxed athletic idle (tuck arms slightly down from A-pose + gentle breathing)
-        poseCyberBone(bm['l arm_028'], 0, 0, 1, -0.40 + s * 0.03, false);
-        poseCyberBone(bm['r arm_09'],  0, 0, 1,  0.40 - s * 0.03, false);
-        poseCyberBone(bm['l forearm_029'], 1, 0, 0, -0.22, false);
-        poseCyberBone(bm['r forearm_010'], 1, 0, 0, -0.22, false);
-        poseCyberBone(bm['spine2_02'], 1, 0, 0, s * 0.025, false);
-        if (bm['hips_00']) bm['hips_00'].bone.position.copy(bm['hips_00'].restP);
+        // Alive Idle: smooth chest breathing + shoulder rise + looking left & right!
+        const it = f.cyberIdleTime;
+        const breath = Math.sin(it * 2.4);
+        // Chest & shoulders breathing
+        poseCyberBone(bm.spine2, 1, 0, 0, breath * 0.045, false);
+        poseCyberBone(bm.spine3, 1, 0, 0, breath * 0.035, false);
+        poseCyberBone(bm.lShoulder, 0, 0, 1, breath * 0.04, false);
+        poseCyberBone(bm.rShoulder, 0, 0, 1, -breath * 0.04, false);
+        // Relaxed arms at sides with gentle sway
+        poseCyberBone(bm.lArm, 0, 0, 1, -0.24 + breath * 0.03, false);
+        poseCyberBone(bm.rArm, 0, 0, 1,  0.24 - breath * 0.03, false);
+        poseCyberBone(bm.lArm, 1, 0, 0, Math.sin(it * 1.1) * 0.04, false);
+        poseCyberBone(bm.rArm, 1, 0, 0, -Math.sin(it * 1.1) * 0.04, false);
+        poseCyberBone(bm.lForeArm, 1, 0, 0, -0.24 - breath * 0.04, false);
+        poseCyberBone(bm.rForeArm, 1, 0, 0, -0.24 - breath * 0.04, false);
+        // Smooth looking left & right cycle (~5.5s cycle with natural pauses)
+        const lookWave = Math.sin(it * 0.85) * 0.5 + Math.sin(it * 0.42) * 0.5;
+        const lookYaw = Math.max(-0.52, Math.min(0.52, lookWave * 0.62));
+        poseCyberBone(bm.neck, 0, 1, 0, lookYaw * 0.38, false);
+        poseCyberBone(bm.head, 0, 1, 0, lookYaw * 0.62, false);
+        poseCyberBone(bm.head, 0, 0, 1, lookYaw * 0.12, false);
+        poseCyberBone(bm.head, 1, 0, 0, -breath * 0.03, false);
+        // Subtle weight shift on hips
+        if (bm.hips) {
+          bm.hips.bone.position.copy(bm.hips.restP);
+          bm.hips.bone.position.z = bm.hips.restP.z + breath * 1.4;
+        }
       }
 
       // Punch strike overlay
       if (f.attackAnim > 0) {
         const p = Math.sin(Math.min(1, f.attackAnim * 3.8) * Math.PI);
-        poseCyberBone(bm['spine2_02'], 0, 1, 0, p * 0.45, false);
-        poseCyberBone(bm['r arm_09'],  1, 0, 0, -p * 1.45, false);
-        poseCyberBone(bm['r forearm_010'], 1, 0, 0, -p * 0.35, false);
+        poseCyberBone(bm.spine2, 0, 1, 0, p * 0.48, false);
+        poseCyberBone(bm.rArm, 1, 0, 0, -p * 1.50, false);
+        poseCyberBone(bm.rForeArm, 1, 0, 0, -p * 0.32, false);
       }
     }
 
@@ -5869,6 +5938,7 @@
       const shSign = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 0.88), new THREE.MeshBasicMaterial({ map: shTex, side: THREE.DoubleSide }));
       shSign.position.set(0, 3.55, 0.82);
       sharbatGrp.add(shSign);
+      mergeStaticGroupMeshes(sharbatGrp);
       ambientGroup.add(sharbatGrp);
       wallPeekers.forEach(wp => { wp.mesh.root.position.copy(wp.basePos); wp.mesh.root.rotation.y = wp.yaw; ambientGroup.add(wp.mesh.root); });
 
@@ -5913,6 +5983,7 @@
       boardGrp.add(board, legL, legR, legBack);
       const zara = createHumanSkinnedMesh('girl', { topColor: 0x6d28d9, pantsColor: 0x1e1b4b, hairColor: 0x18181b });
       zara.root.position.set(-14.0, 0, 16); zara.root.rotation.y = -Math.PI * 0.5;
+      mergeStaticGroupMeshes(boardGrp);
       ambientGroup.add(boardGrp, zara.root);
 
       // NEW 1: DINA (right sidewalk at x=15, z=54, eating green یونجه hay bundle!)
@@ -5989,6 +6060,7 @@
       dSign.position.set(-1.55, 1.85, -0.2);
       dSign.rotation.y = -Math.PI * 0.5;
       moneyGrp.add(dSign);
+      mergeStaticGroupMeshes(elevProp); mergeStaticGroupMeshes(moneyGrp);
       ambientGroup.add(elevProp, mahdiElev.root, moneyGrp);
 
       // Pickupable glowing یونجه (hay bundle) sitting right next to Dina on the sidewalk!
@@ -6008,6 +6080,7 @@
       );
       hpRing.position.y = -0.45;
       hayPickup.add(hpRing);
+      mergeStaticGroupMeshes(hayPickup);
       ambientGroup.add(hayPickup);
 
       // Coins removed completely per user request!
@@ -6048,6 +6121,7 @@
       const pEmber = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
       pEmber.position.y = 1.14;
       picnicGrp.add(pTank, pTop, pEmber);
+      mergeStaticGroupMeshes(picnicGrp);
       ambientGroup.add(yasharRug, yashar.root, picnicGrp);
 
       // 8. FARHAD (half-height singer/blogger along left sidewalk across from Dina!)
@@ -6094,6 +6168,7 @@
       const fPanel = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.12), new THREE.MeshBasicMaterial({ map: fTex, side: THREE.DoubleSide }));
       fPanel.position.set(0, 2.35, 0.05);
       farhadSignGrp.add(fPostL, fPostR, fPanel);
+      mergeStaticGroupMeshes(giantMicGrp); mergeStaticGroupMeshes(farhadSignGrp);
       ambientGroup.add(farhad.root, giantMicGrp, farhadSignGrp);
 
       // 9. SHIMA MONKEY (شیما میمون — bone-attached monkey ears, muzzle, tail & brown fur in attachMaleGlbToNpc!)
@@ -6159,6 +6234,7 @@
       const cctvLed = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
       cctvLed.position.set(17.5, 4.14, 39.94);
       stealthGrp.add(sWall, sSign, cctvPole, cctvCam, cctvLed);
+      mergeStaticGroupMeshes(stealthGrp);
       ambientGroup.add(alirezaHidden.root, stealthGrp);
 
       // 14. MAMAL (ممل — full dark-skinned Flutter developer holding a briefcase wanting to go to Karaj!)
