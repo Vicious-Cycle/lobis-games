@@ -5963,8 +5963,8 @@
       if (!slot || !slot.loaded || npcObj._glbDone) return;
       try {
         const clone = THREE.SkeletonUtils.clone(slot.gltf.scene);
-        if (scaleVec) clone.scale.set(scaleVec[0], scaleVec[1], scaleVec[2]);
-        else clone.scale.setScalar(1.62);
+        if (scaleVec) clone.scale.set(scaleVec[0] * 0.76, scaleVec[1] * 0.76, scaleVec[2] * 0.76);
+        else clone.scale.setScalar(1.24);
         const overrideAllSkin = (extraType === 'gorilla' || extraType === 'monkey' || extraType === 'hyena' || extraType === 'darkskin' || extraType === 'mamal');
         clone.traverse((ch) => {
           if (ch.isMesh && ch.material) {
@@ -6144,7 +6144,7 @@
       if (!slot || !slot.loaded || npcObj._glbDone) return;
       try {
         const clone = THREE.SkeletonUtils.clone(slot.gltf.scene);
-        clone.scale.set(1.50, 1.56, 1.50);
+        clone.scale.set(1.14, 1.19, 1.14);
         clone.traverse((ch) => {
           if (ch.isMesh && ch.material) {
             const m = ch.material.clone();
@@ -6225,7 +6225,7 @@
         const center = new THREE.Vector3();
         box.getSize(size);
         box.getCenter(center);
-        const targetH = f.type === 'shahrokh' ? 3.08 : 3.02;
+        const targetH = f.type === 'shahrokh' ? 2.34 : 2.30;
         const sc = size.y > 0.01 ? (targetH / size.y) : 0.017;
         clone.scale.setScalar(sc);
         // Flip 180° so character faces forward (+Z) away from the chase camera instead of backwards!
@@ -6762,8 +6762,8 @@
           mohammadhossein: { skin: 0xeac0a0, chest: 0x7dd3fc, hair: 0xf5cf45, shorts: 0x1e3a8a, shoes: 0xf1f5f9, sx: 0.90, sy: 0.96, sz: 0.90, cuteBlonde: true },
         }[f.type] || { skin: 0xd2a183, chest: 0x334155, hair: 0x181412, shorts: 0x1e293b, shoes: 0x0f172a, sx: 1, sy: 1, sz: 1, cleanFace: true };
 
-        // Male-Low is 1.83m tall; scale cleanly to match ~3.1m hero proportions in our city
-        const baseScale = 1.68;
+        // Match city, guardrail & Lotus Elise proportions (~2.34m)
+        const baseScale = 1.28;
         clone.scale.set(baseScale * palette.sx, baseScale * palette.sy, baseScale * palette.sz);
 
         const rigBones = {};
@@ -8998,7 +8998,7 @@
           ch.frustumCulled = false;
         }
       });
-      clone.scale.setScalar(1.12);
+      clone.scale.setScalar(0.86);
       root.add(clone);
 
       // Glowing emerald eyes under Doctor Doom's hood + soft additive eye halos
