@@ -1979,7 +1979,12 @@
           whip_crack: 'assets/sfx/whip-crack.mp3?v=20261221v1',
           car_crash: 'assets/sfx/car-crash.mp3?v=20261221v2',
           doom_blast: 'assets/sfx/doom-blast.mp3?v=20261221v1',
-          finisher_boom: 'assets/sfx/finisher-boom.mp3?v=20261221v1'
+          finisher_boom: 'assets/sfx/finisher-boom.mp3?v=20261221v1',
+          // Real concrete footsteps (CC-BY-3.0: derived from footstep-concrete.wav by swuing, freesound #38873)
+          step_1: 'assets/sfx/step-1.mp3?v=20261221v1',
+          step_2: 'assets/sfx/step-2.mp3?v=20261221v1',
+          step_3: 'assets/sfx/step-3.mp3?v=20261221v1',
+          step_4: 'assets/sfx/step-4.mp3?v=20261221v1'
         };
       }
       init() {
@@ -2568,6 +2573,29 @@
         const sp = this.computeSpatial(worldPos, 24);
         if (sp.gain <= 0.04) return;
         this.playSfxClip('boxer_hit', 0.82 * sp.gain, sp.pan, sp.lpf, sp.distRatio);
+      }
+      playFootstep(isRun = false) {
+        if (this.muted || !this.ctx) return;
+        const idx = 1 + Math.floor(Math.random() * 4);
+        const k = 'sfx_step_' + idx;
+        const buf = this._voiceBuffers[k];
+        if (!buf) {
+          const url = this._sfxUrls && this._sfxUrls['step_' + idx];
+          if (url) this._loadVoiceBuffer(k, url);
+          return;
+        }
+        const launch = () => {
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.playbackRate.value = (isRun ? 1.06 : 0.94) + (Math.random() - 0.5) * 0.14;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(isRun ? 0.34 : 0.22, this.ctx.currentTime);
+          src.connect(g);
+          g.connect(this.ctx.destination);
+          src.start(this.ctx.currentTime);
+        };
+        if (this.ctx.state === 'suspended') this.ctx.resume().then(launch).catch(() => {});
+        else launch();
       }
       playCoinBling() {
         if (this.muted) return;
@@ -6180,12 +6208,12 @@
               child.visible = false;
               return;
             }
-            // Brighten head skin so face isn't dark/black
+            // Brighten head skin naturally (avoid reddish tint)
             if (n === 'object_78' || gn.includes('head') || n.includes('head')) {
-              mat.color = new THREE.Color(0xffe0c4);
+              mat.color = new THREE.Color(0xf7dfc9);
               if (mat.emissive) {
-                mat.emissive = new THREE.Color(0x6b4730);
-                mat.emissiveIntensity = 0.28;
+                mat.emissive = new THREE.Color(0x40352c);
+                mat.emissiveIntensity = 0.12;
               }
             }
             // Object_68=Arm, Object_70=Body, Object_74=Hood (skinned meshes in cyberpunk-hero.glb)
@@ -6432,7 +6460,12 @@
       }
       f._lastAttackAnim = f.attackAnim || 0;
       const freq = isRun ? Math.min(13.5, 7.8 + hSpd * 0.32) : (isMoving ? 6.4 : 2.3);
+      const prevStepIdx = Math.floor((f.cyberPhase || 0) / Math.PI);
       f.cyberPhase = (f.cyberPhase || 0) + dt * freq;
+      const curStepIdx = Math.floor(f.cyberPhase / Math.PI);
+      if (f.isPlayer && isMoving && !isFin && curStepIdx !== prevStepIdx && typeof sfx !== 'undefined' && sfx.playFootstep) {
+        sfx.playFootstep(isRun);
+      }
       f.cyberIdleTime = (f.cyberIdleTime || 0) + dt;
       const ph = f.cyberPhase;
       const s = Math.sin(ph);
