@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>شهر رفقای بامرام | بازی سه‌بعدی جهان‌باز</title>
+  <title>شهر رفقای بامرام v4.29 | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-  <script src="dialogs-data.js?v=20261220"></script>
+  <script src="dialogs-data.js?v=4.29"></script>
   <style>
     :root {
       --bg-dark: #0b0f19;
@@ -102,7 +102,6 @@
       border-radius: 999px;
       background: rgba(10, 15, 28, 0.76);
       border: 1px solid rgba(255, 210, 110, 0.35);
-      backdrop-filter: blur(10px);
       cursor: pointer;
     }
     .profile-avatar {
@@ -123,7 +122,6 @@
       color: #38bdf8;
       background: rgba(10, 15, 28, 0.74);
       border: 1px solid rgba(56, 189, 248, 0.38);
-      backdrop-filter: blur(10px);
       direction: ltr;
     }
 
@@ -185,7 +183,6 @@
       border-radius: 12px;
       background: rgba(10, 15, 28, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(10px);
     }
     .qs-sep { color: var(--gold); opacity: 0.7; }
 
@@ -223,7 +220,6 @@
       font-family: inherit;
       font-size: 0.76rem;
       font-weight: 700;
-      backdrop-filter: blur(10px);
       cursor: pointer;
       display: flex;
       flex-direction: column;
@@ -238,7 +234,6 @@
       inset: 0;
       z-index: 35;
       background: rgba(4, 7, 14, 0.72);
-      backdrop-filter: blur(6px);
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -702,7 +697,6 @@
       border: 1.5px solid rgba(52, 211, 153, 0.72); border-radius: 16px;
       padding: 10px 12px; color: #ecfdf5;
       box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65), 0 0 22px rgba(16, 185, 129, 0.25);
-      backdrop-filter: blur(8px);
     }
     #doom-panel.hidden { display: none !important; }
     .doom-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -738,7 +732,6 @@
       border-radius: 999px; padding: 7px 16px; font-family: inherit;
       font-size: 0.78rem; font-weight: 800; cursor: pointer; pointer-events: auto;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 14px rgba(16, 185, 129, 0.3);
-      backdrop-filter: blur(6px);
     }
     #doom-skip-btn.show { display: inline-flex; }
     #btn-car    { width: 54px; height: 54px; right: 10px;  bottom: 150px; background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7); border-color: #bae6fd; transition: opacity 0.2s ease, transform 0.15s ease; }
@@ -746,6 +739,40 @@
     #btn-car.dimmed { opacity: 0.45; }
     #btn-talk   { width: 54px; height: 54px; right: 72px;  bottom: 150px; background: radial-gradient(circle at 30% 30%, #22c55e, #15803d); border-color: #bbf7d0; transition: opacity 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease; }
     #btn-talk.dimmed { opacity: 0.36; }
+    #btn-finisher { width: 56px; height: 56px; right: 134px; bottom: 146px; z-index: 6; background: radial-gradient(circle at 30% 30%, #ef4444, #7f1d1d); border-color: #fde047; box-shadow: 0 0 18px rgba(239,68,68,0.72); }
+    #btn-finisher.dimmed { opacity: 0.55; box-shadow: 0 4px 12px rgba(0,0,0,0.45); }
+    #quick-service-btn {
+      position: fixed; left: 50%; bottom: 208px; transform: translateX(-50%);
+      z-index: 60; display: none; align-items: center; gap: 7px;
+      padding: 9px 18px; border-radius: 999px; font-family: inherit;
+      font-size: 0.84rem; font-weight: 900; color: #fff; cursor: pointer; pointer-events: auto;
+      border: 2px solid #fde047; white-space: nowrap;
+      background: linear-gradient(135deg, #16a34a, #047857);
+      box-shadow: 0 6px 22px rgba(0,0,0,0.55), 0 0 18px rgba(34,197,94,0.65);
+    }
+    #quick-service-btn.therapy-mode {
+      background: linear-gradient(135deg, #2563eb, #6d28d9);
+      border-color: #bae6fd;
+      box-shadow: 0 6px 22px rgba(0,0,0,0.55), 0 0 18px rgba(96,165,250,0.65);
+    }
+    #quick-service-btn.show { display: inline-flex; }
+    #quick-service-btn:active { transform: translateX(-50%) scale(0.94); }
+    #btn-dash.nitro-mode { background: radial-gradient(circle at 30% 30%, #38bdf8, #1d4ed8) !important; border-color: #bae6fd !important; box-shadow: 0 0 18px rgba(56,189,248,0.75); }
+    #mk-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 48; opacity: 0;
+      background: radial-gradient(circle at center, rgba(0,0,0,0) 35%, rgba(127,29,29,0.78) 100%);
+      transition: opacity 0.22s ease;
+    }
+    #mk-vignette.show { opacity: 1; }
+    #mk-banner {
+      position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%) scale(0.7);
+      z-index: 52; pointer-events: none; opacity: 0; text-align: center;
+      font-weight: 900; font-size: clamp(1.6rem, 5vw, 3.1rem); letter-spacing: 2px;
+      color: #fef08a; text-shadow: 0 4px 0 #7f1d1d, 0 0 28px rgba(239,68,68,0.95);
+      transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22,1,0.36,1);
+    }
+    #mk-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+    #mk-banner small { display: block; font-size: 0.46em; letter-spacing: 0; color: #fecaca; margin-top: 2px; }
     #btn-talk.ready { opacity: 1; box-shadow: 0 0 18px rgba(34, 197, 94, 0.72), 0 6px 16px rgba(0, 0, 0, 0.48); animation: talkPulse 1.4s ease-in-out infinite; }
     @keyframes talkPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 
@@ -950,6 +977,7 @@
       <symbol id="ico-car" viewBox="0 0 24 24"><path d="M5 13l2-5h10l2 5"/><rect x="3" y="13" width="18" height="6" rx="2"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/><path d="M6 15.5h2M16 15.5h2"/></symbol>
       <symbol id="ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+      <symbol id="ico-skull" viewBox="0 0 24 24"><path d="M12 2C7 2 3.5 5.6 3.5 10.2c0 2.7 1.3 5 3.3 6.5V20a1 1 0 0 0 1 1h8.4a1 1 0 0 0 1-1v-3.3c2-1.5 3.3-3.8 3.3-6.5C20.5 5.6 17 2 12 2zm-3 9.5a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm6 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zM9.5 17.5h1.5V20H9.5zm3.5 0h1.5V20H13z" fill="currentColor"/></symbol>
       <symbol id="ico-talk" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></symbol>
     </defs>
   </svg>
@@ -1295,8 +1323,12 @@
       <button type="button" class="act-btn" id="btn-combo"><svg class="svg-ico"><use href="#ico-doom"/></svg><span class="lbl">احضار</span><div class="cd-mask"></div></button>
       <button type="button" class="act-btn dimmed" id="btn-car"><svg class="svg-ico"><use href="#ico-car"/></svg><span class="lbl" id="btn-car-lbl">سوار</span></button>
       <button type="button" class="act-btn dimmed" id="btn-talk"><svg class="svg-ico"><use href="#ico-talk"/></svg><span class="lbl" id="btn-talk-lbl">صحبت</span></button>
+      <button type="button" class="act-btn dimmed" id="btn-finisher"><svg class="svg-ico"><use href="#ico-skull"/></svg><span class="lbl">فینیشر</span><div class="cd-mask" id="cd-finisher"></div></button>
     </div>
+    <div id="mk-vignette"></div>
+    <div id="mk-banner"></div>
     <div id="speedometer"><span id="speed-val">0</span> km/h</div>
+    <button type="button" id="quick-service-btn"></button>
 
     <div id="talk-panel" class="hidden">
       <div class="talk-head">
@@ -1559,6 +1591,26 @@
         g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
         o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.54);
         this.playCage(worldPos);
+      }
+      playNitro() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(340, t + 0.55); o.frequency.exponentialRampToValueAtTime(190, t + 1.3);
+        g.gain.setValueAtTime(0.01, t); g.gain.linearRampToValueAtTime(0.16, t + 0.12); g.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(600, t); f.frequency.exponentialRampToValueAtTime(2400, t + 0.5);
+        o.connect(f); f.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 1.45);
+      }
+      playFinisherGong() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        [65.41, 98.0, 146.83].forEach((fr, idx) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = idx === 0 ? 'sine' : 'sawtooth';
+          o.frequency.setValueAtTime(fr, t); o.frequency.exponentialRampToValueAtTime(fr * 0.65, t + 0.9);
+          g.gain.setValueAtTime(idx === 0 ? 0.34 : 0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+          o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 1.0);
+        });
       }
       playDash(worldPos = null) {
         if (this.muted || !this.ctx) return;
@@ -2093,6 +2145,9 @@
       dialogueTimer: 0,
       dialogueCooldown: 0,
       hitStop: 0,
+      nitroTimer: 0,
+      nitroCd: 0,
+      finisherCd: 0,
       hudAccum: 0,
       fpsFrames: 0,
       fpsAccum: 0
@@ -2259,15 +2314,15 @@
     const scene = new THREE.Scene();
     const isTouchMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     const initFov = window.innerHeight > window.innerWidth ? 62 : 55;
-    const camera = new THREE.PerspectiveCamera(initFov, window.innerWidth / window.innerHeight, 0.4, 520);
+    const camera = new THREE.PerspectiveCamera(initFov, window.innerWidth / window.innerHeight, 0.4, 850);
     const renderer = new THREE.WebGLRenderer({ antialias: !isTouchMobile, powerPreference: 'high-performance' });
     function applyTargetResolution() {
       const dpr = window.devicePixelRatio || 1;
       const w = Math.max(1, window.innerWidth || 390);
       if (isTouchMobile) {
-        const targetW = state.highQuality ? 720 : 500;
-        const maxPr = state.highQuality ? 2.0 : 1.15;
-        const prTarget = Math.min(maxPr, Math.max(0.85, targetW / w));
+        const targetW = state.highQuality ? 560 : 440;
+        const maxPr = state.highQuality ? 1.25 : 0.95;
+        const prTarget = Math.min(maxPr, Math.max(0.75, targetW / w));
         renderer.setPixelRatio(Math.min(dpr, prTarget));
       } else {
         renderer.setPixelRatio(Math.min(dpr, state.highQuality ? 1.5 : 1.0));
@@ -2282,7 +2337,7 @@
 
     // Lightweight Procedural PMREM Environment Map (real sky/horizon reflections on cars, rims, glass & skin — 0 extra DC!)
     (function buildEnvReflections() {
-      if (!THREE.PMREMGenerator) return;
+      if (isTouchMobile || !THREE.PMREMGenerator) return;
       const pmrem = new THREE.PMREMGenerator(renderer);
       const envScene = new THREE.Scene();
       const skyC = document.createElement('canvas'); skyC.width = 16; skyC.height = 128;
@@ -3197,7 +3252,7 @@
       };
       const th = themes[mapKey] || themes.ahvaz;
       scene.background = new THREE.Color(th.sky);
-      scene.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
+      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0024 : (mapKey === 'jiroft' ? 0.0020 : 0.0018));
       sunLight.color.setHex(th.sun);
       sunLight.intensity = th.sunInt;
       sunLight.position.set(th.sunPos[0], th.sunPos[1], th.sunPos[2]);
@@ -3244,11 +3299,51 @@
           sg.beginPath(); sg.ellipse(cx + ox * sc, cy + oy * sc, rx * sc, ry * sc, 0, 0, Math.PI * 2); sg.fill();
         });
       });
+      const skyTex = new THREE.CanvasTexture(skyCan);
       const skyDome = new THREE.Mesh(
-        new THREE.SphereGeometry(520, 20, 12),
-        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyCan), side: THREE.BackSide, fog: false })
+        new THREE.SphereGeometry(460, 28, 18),
+        new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
       );
+      skyDome.renderOrder = -10;
+      window._activeSkyDome = skyDome;
       worldGroup.add(skyDome);
+
+      // Single-Draw-Call 3D Drifting Clouds (1 InstancedMesh = 1 DC instead of 108 DC, zero alpha overdraw!)
+      const cloudTopCol = mapKey === 'ahvaz' ? 0xffe8cc : (mapKey === 'jiroft' ? 0xfff8dc : 0xf8fafc);
+      const cloudMat = new THREE.MeshLambertMaterial({ color: cloudTopCol, fog: false });
+      const puffGeo = new THREE.DodecahedronGeometry(1, 1);
+      const puffOffsets = [
+        [-1.3, 0, 0, 1.18, 0.58, 0.95],
+        [0, 0.38, 0.08, 1.48, 0.82, 1.10],
+        [1.32, 0.04, -0.08, 1.12, 0.56, 0.90],
+        [0.15, 0.14, 0.72, 0.98, 0.52, 0.82]
+      ];
+      const numClusters = 14;
+      const totalPuffs = numClusters * puffOffsets.length;
+      const cloudInst = new THREE.InstancedMesh(puffGeo, cloudMat, totalPuffs);
+      cloudInst.frustumCulled = false;
+      const cloudData = [];
+      const cDummy = new THREE.Object3D();
+      let cIdx = 0;
+      for (let ci = 0; ci < numClusters; ci++) {
+        const sc = 8.0 + (ci % 4) * 2.8;
+        const bx = -240 + ((ci * 37) % 480);
+        const by = 64 + (ci % 4) * 11;
+        const bz = -220 + ((ci * 79) % 440);
+        const spd = 2.4 + (ci % 4) * 0.95;
+        cloudData.push({ bx, by, bz, sc, spd, startIdx: cIdx });
+        for (let pi = 0; pi < puffOffsets.length; pi++) {
+          const [px, py, pz, sx, sy, sz] = puffOffsets[pi];
+          cDummy.position.set(bx + px * sc, by + py * sc, bz + pz * sc);
+          cDummy.scale.set(sx * sc, sy * sc, sz * sc);
+          cDummy.updateMatrix();
+          cloudInst.setMatrixAt(cIdx++, cDummy.matrix);
+        }
+      }
+      cloudInst.instanceMatrix.needsUpdate = true;
+      window._skyCloudInst = { mesh: cloudInst, data: cloudData, offsets: puffOffsets, dummy: cDummy };
+      window._skyClouds = null;
+      worldGroup.add(cloudInst);
 
       // 0. NATURAL EARTHY OUTER TERRAIN SKIRT (city-matched desert/scrub/meadow tones — ZERO cartoon green!)
       const terrainPalettes = {
@@ -4548,9 +4643,10 @@
             fwdVel *= Math.exp(-5.5 * dt);
             latVel *= Math.exp(-2.8 * dt); // Handbrake lets the tail slide into a smooth drift!
           } else if (Math.abs(throttle) > 0.05) {
-            const effMaxSpeed = c.maxSpeed * getCarMult();
+            const nitroMult = state.nitroTimer > 0 ? 1.68 : 1.0;
+            const effMaxSpeed = c.maxSpeed * getCarMult() * nitroMult;
             const torqueCurve = 1.0 - 0.35 * Math.min(1, Math.abs(fwdVel) / effMaxSpeed);
-            const accel = (throttle > 0 ? 31 : 21) * torqueCurve * getCarMult();
+            const accel = (throttle > 0 ? 31 : 21) * torqueCurve * getCarMult() * (state.nitroTimer > 0 ? 1.95 : 1.0);
             fwdVel = THREE.MathUtils.clamp(fwdVel + throttle * accel * dt, -16, effMaxSpeed);
           } else {
             fwdVel *= Math.exp(-1.6 * dt);
@@ -4618,7 +4714,13 @@
             w.spin.rotation.x += (c.speedCur * dt) / 0.38;
             if (wi < 2) w.pivot.rotation.y = c.steer * 0.56;
           });
-          const targetFov = 58 + Math.min(14, (speedAbs / c.maxSpeed) * 14);
+          const targetFov = 58 + Math.min(14, (speedAbs / c.maxSpeed) * 14) + (state.nitroTimer > 0 ? 11 : 0);
+          if (state.nitroTimer > 0) {
+            const exX = c.pos.x - fx * 2.5, exZ = c.pos.z - fz * 2.5;
+            spawnParticles(_tmpVecA.set(exX + rx * 0.45, 0.45, exZ + rz * 0.45), 0x38bdf8, 2, 7.5);
+            spawnParticles(_tmpVecA.set(exX - rx * 0.45, 0.45, exZ - rz * 0.45), 0xf97316, 2, 7.5);
+            if (Math.random() < 0.35) addScreenShake(0.08, 0.08);
+          }
           if (Math.abs(camera.fov - targetFov) > 0.1) {
             camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-5 * dt));
             camera.updateProjectionMatrix();
@@ -4849,6 +4951,9 @@
           gltf.animations.forEach((clip) => {
             slot.clips[clip.name.toLowerCase()] = clip;
           });
+          if (key !== 'doom' && window._customMixamoRunClip) {
+            slot.clips['run'] = window._customMixamoRunClip;
+          }
           slot.loaded = true;
           slot.loading = false;
           // Upgrade any matching fighters already spawned
@@ -4859,7 +4964,38 @@
       );
     }
 
+    function applyCustomRunClipToAll(clip) {
+      if (!clip) return;
+      window._customMixamoRunClip = clip;
+      ['base', 'mahdi', 'female'].forEach((k) => {
+        if (_rigAssets[k] && _rigAssets[k].clips) _rigAssets[k].clips['run'] = clip;
+      });
+      if (typeof fighters !== 'undefined') {
+        fighters.forEach((f) => {
+          if (f.rigAttached && f.mixer && f.actions && f.type !== 'doom') {
+            const wasRun = (f.activeActionName === 'run');
+            if (f.actions['run']) { try { f.actions['run'].stop(); } catch (_) {} }
+            const act = f.mixer.clipAction(clip);
+            act.enabled = true;
+            f.actions['run'] = act;
+            if (wasRun) act.reset().play();
+          }
+        });
+      }
+    }
+
     function preloadCharacterRig() {
+      if (!window._customMixamoRunLoading && !window._customMixamoRunClip) {
+        window._customMixamoRunLoading = true;
+        fetch('assets/anims/mixamo-run.json?v=4.29')
+          .then((r) => r.ok ? r.json() : null)
+          .then((data) => {
+            if (data && THREE.AnimationClip && typeof THREE.AnimationClip.parse === 'function') {
+              applyCustomRunClipToAll(THREE.AnimationClip.parse(data));
+            }
+          })
+          .catch(() => {});
+      }
       loadSingleRig('base', 'assets/male-base.glb?v=20261219d');
       loadSingleRig('mahdi', 'assets/male-mahdi.glb?v=20261219d');
       loadSingleRig('female', 'assets/female-real.glb?v=20261219f');
@@ -7946,6 +8082,39 @@
       if (t.silentType) sfx.playTypeTick();
       else sfx.playTalkOpen();
 
+      if (ch.cost && ch.cost > 0) {
+        if (state.coins < ch.cost) {
+          showPopText(player.pos, `تومان کمه! (${ch.cost} تومان لازمه)`, '#fb7185');
+          closeTalkPanel();
+          return;
+        }
+        state.coins -= ch.cost;
+        try { localStorage.setItem(LS_COINS, String(state.coins)); } catch (_) {}
+        const cEl = document.getElementById('hud-coins');
+        if (cEl) cEl.textContent = String(state.coins);
+        sfx.playCoinBling();
+      }
+      if (ch.healFull && player) {
+        player.hp = player.maxHp;
+        spawnParticles(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0x22c55e, 18, 8.0);
+      }
+      if (ch.energyFull && player) {
+        player.energy = 100;
+        if (player.cooldowns) { player.cooldowns.whip = 0; player.cooldowns.cage = 0; player.cooldowns.prison = 0; }
+        spawnParticles(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0x38bdf8, 18, 8.0);
+      }
+      if (ch.afterPlayerLine && player) {
+        const pBank = DIALOGUES[player.type] || { name: 'تو', letter: 'ش', color: '#e85d3f' };
+        const pLine = ch.afterPlayerLine;
+        setTimeout(() => {
+          if (state.screen !== 'playing' || !player) return;
+          dlgAvatar.textContent = pBank.letter; dlgAvatar.style.background = pBank.color;
+          dlgSpeaker.textContent = pBank.name; dlgSpeaker.style.color = pBank.color;
+          dlgText.textContent = pLine; dlgBox.classList.add('show');
+          state.dialogueTimer = 4.2;
+          showPopText(player.pos, pLine, '#fde047');
+        }, 1800);
+      }
       if (ch.score) { state.score += ch.score; addCoins(Math.round(ch.score * 0.5)); }
       if (ch.energy && player) player.energy = Math.min(100, player.energy + ch.energy);
       if (ch.quest) startVillainQuest(ch.quest);
@@ -8145,6 +8314,8 @@
         if (k === 'Digit3') { selectTalkChoice(2); return; }
       }
       if (k === 'KeyT') { triggerNearestTalk(); return; }
+      if (k === 'KeyF') { triggerMortalFinisher(); return; }
+      if ((k === 'ShiftLeft' || k === 'ShiftRight') && state.activeCar) { triggerCarNitro(); return; }
       if (k === 'Space' || k === 'KeyJ') { e.preventDefault(); doPunch(player); }
       if (k === 'Digit1' || k === 'KeyK') doWhip(player);
       if (k === 'Digit2' || k === 'KeyL') doCage(player);
@@ -8168,7 +8339,179 @@
     window.addEventListener('keyup', (e) => { input.keys[e.code] = false; });
 
     const bindBtn = (id, fn) => document.getElementById(id).addEventListener('pointerdown', (e) => { e.preventDefault(); sfx.init(); if (state.screen === 'playing' && player) fn(player); });
-    bindBtn('btn-punch', doPunch); bindBtn('btn-whip', doWhip); bindBtn('btn-cage', doCage); bindBtn('btn-prison', doPrison); bindBtn('btn-dash', doDash); bindBtn('btn-combo', doAllyCombo);
+    function triggerCarNitro() {
+      if (!state.activeCar || state.nitroCd > 0 || state.nitroTimer > 0) return;
+      state.nitroTimer = 2.25;
+      state.nitroCd = 5.0;
+      sfx.playNitro();
+      addScreenShake(0.32, 0.25);
+      showPopText(state.activeCar.pos, '🔥 نیترو فعال شد!', '#38bdf8');
+    }
+
+    // ==================== MORTAL KOMBAT FINISHER SYSTEM (WORKS ON ALL FIGHTERS & NPCs!) ====================
+    const finisherState = { active: false, timer: 0, phase: 0, targetFighter: null, targetNpc: null, startPos: new THREE.Vector3(), targetPos: new THREE.Vector3() };
+    function showMkBanner(title, sub = '') {
+      const el = document.getElementById('mk-banner');
+      const vig = document.getElementById('mk-vignette');
+      if (el) { el.innerHTML = title + (sub ? `<small>${sub}</small>` : ''); el.classList.add('show'); }
+      if (vig) vig.classList.add('show');
+    }
+    function hideMkBanner() {
+      const el = document.getElementById('mk-banner');
+      const vig = document.getElementById('mk-vignette');
+      if (el) el.classList.remove('show');
+      if (vig) vig.classList.remove('show');
+    }
+    function findFinisherTarget(maxDist = 9.5) {
+      if (!player || state.activeCar || player.dead) return null;
+      let best = null, bestD = maxDist;
+      for (const f of fighters) {
+        if (!f || f.isPlayer || f.dead || f.imprisoned) continue;
+        const d = player.pos.distanceTo(f.pos);
+        if (d < bestD) { bestD = d; best = { type: 'fighter', obj: f, pos: f.pos, name: f.name }; }
+      }
+      if (ambientNpcs && ambientNpcs.whippables) {
+        for (const w of ambientNpcs.whippables) {
+          if (!w || !w.obj || !w.obj.root || !w.obj.root.visible) continue;
+          const d = player.pos.distanceTo(w.obj.root.position);
+          if (d < bestD) { bestD = d; best = { type: 'npc', obj: w, pos: w.obj.root.position, name: w.name }; }
+        }
+      }
+      return best;
+    }
+    function triggerMortalFinisher() {
+      if (finisherState.active || state.activeCar || !player || player.dead || state.finisherCd > 0) return;
+      const tgt = findFinisherTarget(9.5);
+      if (!tgt) { showPopText(player.pos, 'کسی نزدیک نیست برای فینیشر!', '#fb7185'); return; }
+      finisherState.active = true;
+      finisherState.timer = 2.25;
+      finisherState.phase = 1;
+      finisherState.targetFighter = tgt.type === 'fighter' ? tgt.obj : null;
+      finisherState.targetNpc = tgt.type === 'npc' ? tgt.obj : null;
+      finisherState.targetPos.copy(tgt.pos);
+      finisherState.startPos.copy(player.pos);
+      state.finisherCd = 8.0;
+      sfx.playFinisherGong();
+      showMkBanner('FINISH HIM!', `فینیشر روی ${tgt.name}`);
+      addScreenShake(0.45, 0.30);
+    }
+    function updateMortalFinisher(rawDt) {
+      if (!finisherState.active || !player) return;
+      finisherState.timer -= rawDt;
+      const elapsed = 2.25 - finisherState.timer;
+      const tf = finisherState.targetFighter;
+      const tn = finisherState.targetNpc;
+      const tPos = tf ? tf.pos : (tn ? tn.obj.root.position : finisherState.targetPos);
+      const tRoot = tf ? tf.root : (tn ? tn.obj.root : null);
+      const ang = Math.atan2(tPos.x - player.pos.x, tPos.z - player.pos.z);
+      player.yaw = ang;
+      player.root.rotation.y = ang;
+      if (elapsed < 0.65) {
+        const k = elapsed / 0.65;
+        player.pos.x = THREE.MathUtils.lerp(finisherState.startPos.x, tPos.x - Math.sin(ang) * 1.9, k);
+        player.pos.z = THREE.MathUtils.lerp(finisherState.startPos.z, tPos.z - Math.cos(ang) * 1.9, k);
+        player.root.position.copy(player.pos);
+        if (finisherState.phase === 1 && elapsed > 0.42) {
+          finisherState.phase = 2;
+          player.attackAnim = 0.35;
+          sfx.playPunch(true);
+          sfx.playHitGrunt();
+          addScreenShake(0.55, 0.22);
+          spawnParticles(tPos.clone().add(new THREE.Vector3(0, 1.6, 0)), 0xef4444, 20, 10);
+        }
+      } else if (elapsed < 1.38) {
+        if (finisherState.phase < 3) {
+          finisherState.phase = 3;
+          player.attackAnim = 0.45;
+          sfx.playPunch(true);
+          sfx.playHitGrunt();
+          addScreenShake(0.85, 0.30);
+          spawnShockwave(tPos, 0xfacc15, 10, 0.45);
+          spawnParticles(tPos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xfacc15, 28, 14);
+        }
+        const k = (elapsed - 0.65) / 0.73;
+        const lift = Math.sin(k * Math.PI) * 7.5;
+        if (tRoot) { tRoot.position.y = lift; tRoot.rotation.x = k * Math.PI * 2.2; }
+      } else {
+        if (finisherState.phase < 4) {
+          finisherState.phase = 4;
+          if (tRoot) { tRoot.position.y = 0; tRoot.rotation.x = 0; }
+          sfx.playDoomBlast();
+          sfx.playPunch(true);
+          sfx.playCoinBling();
+          addScreenShake(1.25, 0.50);
+          spawnShockwave(tPos, 0xef4444, 18, 0.65);
+          spawnShockwave(tPos, 0xfacc15, 12, 0.45);
+          spawnParticles(tPos.clone().add(new THREE.Vector3(0, 1.0, 0)), 0xef4444, 42, 18);
+          showMkBanner('FATALITY!', '+150 امتیاز · +50 تومان');
+          state.score += 150;
+          addCoins(50);
+          if (tf && !tf.dead) {
+            damageTarget(player, tf, 999, 26, 14, 'FATALITY!', '#ef4444');
+          } else if (tn) {
+            tn._fleeTimer = 7.0;
+            tn._fleeX = tPos.x + Math.sin(ang) * 18;
+            tn._fleeZ = tPos.z + Math.cos(ang) * 18;
+            showPopText(tPos, '💀 FATALITY!', '#ef4444');
+          }
+        }
+      }
+      if (finisherState.timer <= 0) {
+        finisherState.active = false;
+        if (tRoot && !tf) { tRoot.position.y = 0; tRoot.rotation.x = 0; }
+        hideMkBanner();
+      }
+    }
+
+    bindBtn('btn-punch', doPunch); bindBtn('btn-whip', doWhip); bindBtn('btn-cage', doCage); bindBtn('btn-prison', doPrison); bindBtn('btn-dash', (p) => { if (state.activeCar) triggerCarNitro(); else doDash(p); }); bindBtn('btn-combo', doAllyCombo); bindBtn('btn-finisher', triggerMortalFinisher);
+    const qsBtnEl = document.getElementById('quick-service-btn');
+    if (qsBtnEl) {
+      ['pointerdown', 'touchstart'].forEach((ev) => qsBtnEl.addEventListener(ev, (e) => e.stopPropagation()));
+      qsBtnEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.screen !== 'playing' || !player) return;
+        const mode = window._lastQsMode;
+        if (mode === 'sharbat') {
+          if (state.coins < 10) {
+            showPopText(player.pos, 'تومان کمه! (۱۰ تومان لازمه)', '#fb7185');
+            return;
+          }
+          state.coins -= 10;
+          try { localStorage.setItem(LS_COINS, String(state.coins)); } catch (_) {}
+          const cEl = document.getElementById('hud-coins');
+          if (cEl) cEl.textContent = String(state.coins);
+          sfx.playCoinBling();
+          player.hp = player.maxHp;
+          spawnParticles(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0x22c55e, 18, 8.0);
+          showPopText(player.pos, '❤️ شربت مادری نوش‌جان! جون ۱۰۰٪ شد', '#4ade80');
+          lockNpcBubble('reza_shirazi', 'نوش جونت کاکو! این شربت مادری روحتو زنده می‌کنه!', 4.5);
+        } else if (mode === 'therapy') {
+          if (state.coins < 15) {
+            showPopText(player.pos, 'تومان کمه! (۱۵ تومان لازمه)', '#fb7185');
+            return;
+          }
+          state.coins -= 15;
+          try { localStorage.setItem(LS_COINS, String(state.coins)); } catch (_) {}
+          const cEl = document.getElementById('hud-coins');
+          if (cEl) cEl.textContent = String(state.coins);
+          sfx.playCoinBling();
+          player.energy = 100;
+          if (player.cooldowns) { player.cooldowns.whip = 0; player.cooldowns.cage = 0; player.cooldowns.prison = 0; }
+          spawnParticles(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0x38bdf8, 18, 8.0);
+          showPopText(player.pos, '⚡ تراپی انجام شد! انرژی ۱۰۰٪', '#38bdf8');
+          lockNpcBubble('ghava', 'بسیار عالی! حالا حس می‌کنی سبک شدی، نه؟', 4.5);
+          const pBank = DIALOGUES[player.type] || { name: 'تو', letter: 'ش', color: '#e85d3f' };
+          setTimeout(() => {
+            if (state.screen !== 'playing' || !player) return;
+            dlgAvatar.textContent = pBank.letter; dlgAvatar.style.background = pBank.color;
+            dlgSpeaker.textContent = pBank.name; dlgSpeaker.style.color = pBank.color;
+            dlgText.textContent = 'چرا حس می‌کنم حالم بدتر شد؟! 😂'; dlgBox.classList.add('show');
+            state.dialogueTimer = 4.2;
+            showPopText(player.pos, 'چرا حس می‌کنم حالم بدتر شد؟! 😂', '#fde047');
+          }, 1800);
+        }
+      });
+    }
     bindBtn('btn-car', toggleEnterExitCar);
     bindBtn('btn-talk', triggerNearestTalk);
     const doomPanelEl = document.getElementById('doom-panel');
@@ -8577,7 +8920,7 @@
           } else if (f.attackAnim > 0 && f.actions && f.actions['punch']) {
             setFighterAnim(f, 'punch', 0.08, 1.55);
           } else if (hSpd > 6.8) {
-            setFighterAnim(f, 'run', 0.2, Math.min(1.5, hSpd / 11.0));
+            setFighterAnim(f, 'run', 0.16, Math.min(1.35, Math.max(0.85, hSpd / 12.5)));
           } else if (hSpd > 0.7) {
             setFighterAnim(f, 'walk', 0.2, Math.min(1.4, hSpd / 4.8));
           } else {
@@ -8823,6 +9166,68 @@
           }
         }
         if (state.hitStop > 0) { state.hitStop -= dt; renderer.render(scene, camera); return; }
+        const rawDt = dt;
+        if (finisherState.active) {
+          updateMortalFinisher(rawDt);
+          dt = rawDt * 0.34;
+        }
+        if (state.nitroTimer > 0) state.nitroTimer = Math.max(0, state.nitroTimer - rawDt);
+        if (state.nitroCd > 0) state.nitroCd = Math.max(0, state.nitroCd - rawDt);
+        if (state.finisherCd > 0) state.finisherCd = Math.max(0, state.finisherCd - rawDt);
+        if (window._activeSkyDome) {
+          window._activeSkyDome.position.set(camera.position.x, 0, camera.position.z);
+        }
+        if (window._skyCloudInst) {
+          const sci = window._skyCloudInst;
+          const d = sci.dummy;
+          for (let ci = 0; ci < sci.data.length; ci++) {
+            const c = sci.data[ci];
+            c.bx += c.spd * rawDt;
+            if (c.bx > 260) c.bx = -260;
+            for (let pi = 0; pi < sci.offsets.length; pi++) {
+              const [px, py, pz, sx, sy, sz] = sci.offsets[pi];
+              d.position.set(c.bx + px * c.sc, c.by + py * c.sc, c.bz + pz * c.sc);
+              d.scale.set(sx * c.sc, sy * c.sc, sz * c.sc);
+              d.updateMatrix();
+              sci.mesh.setMatrixAt(c.startIdx + pi, d.matrix);
+            }
+          }
+          sci.mesh.instanceMatrix.needsUpdate = true;
+        }
+        const qsBtn = document.getElementById('quick-service-btn');
+        if (qsBtn && player) {
+          let qsMode = null;
+          if (!state.activeCar && ambientNpcs) {
+            if (ambientNpcs.rezaShirazi && player.pos.distanceTo(ambientNpcs.rezaShirazi.root.position) < 11.5) qsMode = 'sharbat';
+            else if (ambientNpcs.ghava && player.pos.distanceTo(ambientNpcs.ghava.root.position) < 10.5) qsMode = 'therapy';
+          }
+          if (qsMode !== window._lastQsMode) {
+            window._lastQsMode = qsMode;
+            if (qsMode === 'sharbat') {
+              qsBtn.textContent = '🥤 خرید شربت مادری (۱۰ ت · جون ۱۰۰٪)';
+              qsBtn.className = 'show';
+            } else if (qsMode === 'therapy') {
+              qsBtn.textContent = '🛋️ تراپی پیش قوا (۱۵ ت · انرژی ۱۰۰٪)';
+              qsBtn.className = 'show therapy-mode';
+            } else {
+              qsBtn.className = '';
+            }
+          }
+        }
+        const dashBtn = document.getElementById('btn-dash');
+        if (dashBtn) {
+          const isDrive = !!state.activeCar;
+          dashBtn.classList.toggle('nitro-mode', isDrive);
+          const dl = dashBtn.querySelector('.lbl');
+          if (dl) dl.textContent = isDrive ? 'نیترو' : 'داش';
+        }
+        const finBtn = document.getElementById('btn-finisher');
+        if (finBtn) {
+          const hasTgt = !state.activeCar && state.finisherCd <= 0 && !!findFinisherTarget(9.5);
+          finBtn.classList.toggle('dimmed', !hasTgt);
+          const fMask = document.getElementById('cd-finisher');
+          if (fMask) fMask.style.height = state.finisherCd > 0 ? `${Math.min(100, (state.finisherCd / 8.0) * 100)}%` : '0%';
+        }
         state.elapsed += dt;
 
         if (state.dialogueCooldown > 0) state.dialogueCooldown -= dt;
@@ -9074,7 +9479,17 @@
             ][state.cameraMode];
         let camLerp = 7.0;
         let lookLerp = 9.0;
-        if (isDoomCutsceneActive()) {
+        if (finisherState.active && player) {
+          const tf = finisherState.targetFighter;
+          const tn = finisherState.targetNpc;
+          const tPos = tf ? tf.pos : (tn ? tn.obj.root.position : finisherState.targetPos);
+          const midX = (player.pos.x + tPos.x) * 0.5;
+          const midZ = (player.pos.z + tPos.z) * 0.5;
+          const orbitAng = state.cameraYaw + (2.25 - finisherState.timer) * 1.15;
+          targetCam.set(midX + Math.sin(orbitAng) * 5.6, 2.75, midZ + Math.cos(orbitAng) * 5.6);
+          camLookTarget.set(midX, 1.7, midZ);
+          camLerp = 12.0;
+        } else if (isDoomCutsceneActive()) {
           const d = doomState;
           const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
           const rx = Math.cos(d.yaw), rz = -Math.sin(d.yaw);
