@@ -6054,22 +6054,22 @@
       let lLegX = 0, lKneeX = 0.12, rLegX = 0, rKneeX = 0.12;
       let hipYDrop = 0;
 
-      if (elapsed < 0.42) {
+      if (elapsed < 0.62) {
         // Stage 1A: Explosive dash forward + tight athletic coil
-        const k = easeOut(clamp01(elapsed / 0.42));
+        const k = easeOut(clamp01(elapsed / 0.62));
         spineLeanX = 0.36 * k;
         spineTwistY = -0.45 * k;
         headX = -0.22 * k;
         lArmX = -0.85 * k; lForeX = -1.25; lArmZ = 0.25;
         rArmX = 0.55 * k; rForeX = -1.10; rArmZ = -0.30;
-        const stride = Math.sin(elapsed * 22);
+        const stride = Math.sin(elapsed * 16);
         lLegX = -0.65 * stride; rLegX = 0.65 * stride;
         lKneeX = 0.45 + Math.max(0, stride) * 0.5;
         rKneeX = 0.45 + Math.max(0, -stride) * 0.5;
         hipYDrop = 10 * k;
-      } else if (elapsed < 0.65) {
+      } else if (elapsed < 0.96) {
         // Stage 1B: Snapping left body hook to the gut (stun hit!)
-        const k = clamp01((elapsed - 0.42) / 0.23);
+        const k = clamp01((elapsed - 0.62) / 0.34);
         const snap = k < 0.35 ? easeOut(k / 0.35) : (1 - (k - 0.35) / 0.65 * 0.35);
         spineLeanX = 0.28 + 0.16 * snap;
         spineTwistY = -0.45 + 1.05 * snap; // whip torso right
@@ -6079,14 +6079,14 @@
         lLegX = -0.38; lKneeX = 0.52;
         rLegX = 0.32; rKneeX = 0.38;
         hipYDrop = 16;
-      } else if (elapsed < 1.38) {
+      } else if (elapsed < 2.10) {
         // Stage 2: Rising CYBER UPPERCUT (explosive upward arc launching victim sky-high!)
-        const k = clamp01((elapsed - 0.65) / 0.73);
-        const coil = k < 0.20 ? easeOut(k / 0.20) : 1;
-        const punch = k < 0.20 ? 0 : easeOut(clamp01((k - 0.20) / 0.36));
-        const hold = k > 0.56 ? clamp01((k - 0.56) / 0.44) : 0;
+        const k = clamp01((elapsed - 0.96) / 1.14);
+        const coil = k < 0.22 ? easeOut(k / 0.22) : 1;
+        const punch = k < 0.22 ? 0 : easeOut(clamp01((k - 0.22) / 0.38));
+        const hold = k > 0.60 ? clamp01((k - 0.60) / 0.40) : 0;
 
-        if (k < 0.20) {
+        if (k < 0.22) {
           // Deep dip before launch
           spineLeanX = 0.42 * coil;
           spineTwistY = 0.58 * coil;
@@ -6109,9 +6109,9 @@
           rLegX = THREE.MathUtils.lerp(-0.50, -0.42, punch); rKneeX = THREE.MathUtils.lerp(0.82, 0.36, punch);
           hipYDrop = THREE.MathUtils.lerp(26, -4, punch);
         }
-      } else if (elapsed < 1.65) {
+      } else if (elapsed < 2.66) {
         // Stage 3: Apex Leap — both fists raised high overhead like a Meteor Hammer!
-        const k = easeOut(clamp01((elapsed - 1.38) / 0.27));
+        const k = easeOut(clamp01((elapsed - 2.10) / 0.56));
         spineLeanX = -0.34 * k;
         spineTwistY = 0;
         headX = 0.22 * k;
@@ -6122,9 +6122,9 @@
         hipYDrop = 6 * k;
       } else {
         // Stage 4: Violent two-handed METEOR GROUND SLAM -> hero landing rise!
-        const k = clamp01((elapsed - 1.65) / 0.60);
-        if (k < 0.28) {
-          const smash = easeIn(k / 0.28);
+        const k = clamp01((elapsed - 2.66) / 0.94);
+        if (k < 0.24) {
+          const smash = easeIn(k / 0.24);
           spineLeanX = THREE.MathUtils.lerp(-0.34, 0.68, smash);
           headX = THREE.MathUtils.lerp(0.22, -0.18, smash);
           rArmX = THREE.MathUtils.lerp(-2.95, -0.92, smash); rArmZ = 0.22; rForeX = -0.28;
@@ -6133,7 +6133,7 @@
           rLegX = 0.42 * smash; rKneeX = 0.92 * smash;
           hipYDrop = 34 * smash;
         } else {
-          const rec = easeOut((k - 0.28) / 0.72);
+          const rec = easeOut((k - 0.24) / 0.76);
           spineLeanX = THREE.MathUtils.lerp(0.68, 0.08, rec);
           rArmX = THREE.MathUtils.lerp(-0.92, -0.55, rec); rArmZ = THREE.MathUtils.lerp(0.22, -0.18, rec); rForeX = THREE.MathUtils.lerp(-0.28, -1.25, rec);
           lArmX = THREE.MathUtils.lerp(-0.92, -0.75, rec); lArmZ = THREE.MathUtils.lerp(-0.22, 0.18, rec); lForeX = THREE.MathUtils.lerp(-0.28, -1.30, rec);
@@ -6190,7 +6190,7 @@
         if (bm.hips) bm.hips.bone.position.copy(bm.hips.restP);
       }
       if (isFin) {
-        poseCyberpunkFinisher(bm, f, Math.max(0, 2.25 - finisherState.timer));
+        poseCyberpunkFinisher(bm, f, Math.max(0, 3.60 - finisherState.timer));
         return;
       }
       f._lastAttackAnim = f.attackAnim || 0;
@@ -7423,23 +7423,46 @@
       _placedBubbleRects.length = 0;
       const a = ambientNpcs;
 
-      // 1. Viana roaming wide city roads & Ramin (Chase across map -> Pride 160 -> Kneel & beg Stranger Girl!)
+      // 1. Viana roaming verified obstacle-free boulevard loop (BAD_SEGMENTS: 0) + wall-slide & stuck safeguard!
       const vWaypoints = [
-        [0, 70], [86, 70], [86, 0], [86, -84], [0, -84], [-86, -84], [-86, 0], [-86, 70]
+        [0, 62], [52, 62], [52, 10], [10, 10], [10, -80], [-38, -80], [-92, -80], [-92, 10], [-92, 62]
       ];
-      if (a.vianaWp === undefined) { a.vianaWp = 0; a.viana.root.position.set(0, 0, 70); }
+      if (a.vianaWp === undefined) { a.vianaWp = 0; a.viana.root.position.set(0, 0, 62); a.vianaStuckT = 0; }
       const vTgt = vWaypoints[a.vianaWp];
       const vDx = vTgt[0] - a.viana.root.position.x, vDz = vTgt[1] - a.viana.root.position.z;
       const vDist = Math.hypot(vDx, vDz);
       if (vDist < 3.5) {
         a.vianaWp = (a.vianaWp + 1) % vWaypoints.length;
+        a.vianaStuckT = 0;
       } else {
-        a.viana.root.position.x += (vDx / vDist) * 10.6 * dt;
-        a.viana.root.position.z += (vDz / vDist) * 10.6 * dt;
-        resolveNpcObstacles(a.viana.root.position, 0.75);
-        smoothYaw(a.viana.root, Math.atan2(vDx, vDz), dt, 7.5);
+        let vx = vDx / vDist, vz = vDz / vDist;
+        const oldX = a.viana.root.position.x, oldZ = a.viana.root.position.z;
+        a.viana.root.position.x += vx * 8.2 * dt;
+        a.viana.root.position.z += vz * 8.2 * dt;
+        const colV = resolveNpcObstacles(a.viana.root.position, 0.75);
+        if (colV.hit) {
+          const tx = -colV.nz, tz = colV.nx;
+          const sign = (vx * tx + vz * tz) >= 0 ? 1 : -1;
+          const len = Math.max(0.01, Math.hypot(tx, tz));
+          vx = (tx / len) * sign; vz = (tz / len) * sign;
+          a.viana.root.position.x += vx * 4.5 * dt;
+          a.viana.root.position.z += vz * 4.5 * dt;
+          a.vianaStuckT = (a.vianaStuckT || 0) + dt;
+        } else if (Math.hypot(a.viana.root.position.x - oldX, a.viana.root.position.z - oldZ) < 0.01) {
+          a.vianaStuckT = (a.vianaStuckT || 0) + dt;
+        } else {
+          a.vianaStuckT = Math.max(0, (a.vianaStuckT || 0) - dt);
+        }
+        if (a.vianaStuckT > 1.8) {
+          a.vianaWp = (a.vianaWp + 1) % vWaypoints.length;
+          a.vianaStuckT = 0;
+        }
+        a.viana.root.position.y = 0;
+        a.viana.root.rotation.x = 0;
+        a.viana.root.rotation.z = 0;
+        smoothYaw(a.viana.root, Math.atan2(vx, vz), dt, 7.5);
       }
-      setNpcAnim(a.viana, 'walk', 1.25);
+      setNpcAnim(a.viana, 'walk', 1.15);
 
       a.raminTimer -= dt;
       a.raminKneeling = false;
@@ -7997,7 +8020,7 @@
         a.seyedPanicTimer = Math.max(0, (a.seyedPanicTimer || 0) - dt);
         a.seyedScreamCd = Math.max(0, (a.seyedScreamCd || 0) - dt);
         const sRoot = a.seyed.root;
-        if (dSeyed < 16 || a.seyedPanicTimer > 0) {
+        if (dSeyed < 14 || a.seyedPanicTimer > 0 || (a.seyedPanic && dSeyed < 22)) {
           if (!a.seyedPanic && a.seyedScreamCd <= 0) {
             triggerDialogue('seyed', 'scream', true);
             showPopText(_tmpVecA.set(sx, 2.9, sz), 'جیغغغ!', '#ef4444');
@@ -8010,8 +8033,8 @@
             a.seyedSlideT -= dt;
             rx = a.seyedSlideX; rz = a.seyedSlideZ;
           }
-          sRoot.position.x = THREE.MathUtils.clamp(sx + rx * 8.4 * dt, CITY_BOUNDS.minX + 4, CITY_BOUNDS.maxX - 4);
-          sRoot.position.z = THREE.MathUtils.clamp(sz + rz * 8.4 * dt, CITY_BOUNDS.minZ + 4, CITY_BOUNDS.maxZ - 4);
+          sRoot.position.x = THREE.MathUtils.clamp(sx + rx * 8.0 * dt, CITY_BOUNDS.minX + 6, CITY_BOUNDS.maxX - 6);
+          sRoot.position.z = THREE.MathUtils.clamp(sz + rz * 8.0 * dt, CITY_BOUNDS.minZ + 6, CITY_BOUNDS.maxZ - 6);
           const colS = resolveNpcObstacles(sRoot.position, 0.85);
           if (colS.hit) {
             const tx = -colS.nz, tz = colS.nx;
@@ -8019,33 +8042,36 @@
             const len = Math.max(0.01, Math.hypot(tx, tz));
             a.seyedSlideX = (tx / len) * sign;
             a.seyedSlideZ = (tz / len) * sign;
-            a.seyedSlideT = 0.55;
+            a.seyedSlideT = 0.65;
             rx = a.seyedSlideX; rz = a.seyedSlideZ;
           }
           sRoot.position.y = 0;
           sRoot.rotation.x = 0;
           sRoot.rotation.z = 0;
           smoothYaw(sRoot, Math.atan2(rx, rz), dt, 8.5);
-          setNpcAnim(a.seyed, 'run', 1.15);
+          setNpcAnim(a.seyed, 'run', 1.12);
         } else {
-          if (dSeyed > 25) a.seyedPanic = false;
+          a.seyedPanic = false;
           a.seyedTimer -= dt;
           if (a.seyedTimer <= 0) {
-            a.seyedTimer = 2.5 + Math.random() * 2.5;
+            a.seyedTimer = 2.8 + Math.random() * 2.5;
             const ang = Math.random() * Math.PI * 2;
             a.seyedDirX = Math.cos(ang); a.seyedDirZ = Math.sin(ang);
           }
-          sRoot.position.x = THREE.MathUtils.clamp(sx + a.seyedDirX * 2.2 * dt, -12, 12);
-          sRoot.position.z = THREE.MathUtils.clamp(sz + a.seyedDirZ * 2.2 * dt, -85, 85);
+          sRoot.position.x = THREE.MathUtils.clamp(sx + a.seyedDirX * 2.2 * dt, CITY_BOUNDS.minX + 6, CITY_BOUNDS.maxX - 6);
+          sRoot.position.z = THREE.MathUtils.clamp(sz + a.seyedDirZ * 2.2 * dt, CITY_BOUNDS.minZ + 6, CITY_BOUNDS.maxZ - 6);
           const colW = resolveNpcObstacles(sRoot.position, 0.85);
           if (colW.hit) {
-            a.seyedDirX = -a.seyedDirX;
-            a.seyedDirZ = -a.seyedDirZ;
+            const tx = -colW.nz, tz = colW.nx;
+            const sign = (a.seyedDirX * tx + a.seyedDirZ * tz) >= 0 ? 1 : -1;
+            const len = Math.max(0.01, Math.hypot(tx, tz));
+            a.seyedDirX = (tx / len) * sign;
+            a.seyedDirZ = (tz / len) * sign;
           }
           sRoot.position.y = 0;
           sRoot.rotation.x = 0;
           sRoot.rotation.z = 0;
-          smoothYaw(sRoot, Math.atan2(a.seyedDirX, a.seyedDirZ), dt, 7.0);
+          smoothYaw(sRoot, Math.atan2(a.seyedDirX, a.seyedDirZ), dt, 6.5);
           setNpcAnim(a.seyed, 'walk', 0.85);
         }
         const sLine = a.seyedPanic
@@ -9769,7 +9795,7 @@
       const tgt = findFinisherTarget(9.5);
       if (!tgt) { showPopText(player.pos, 'کسی نزدیک نیست برای فینیشر!', '#fb7185'); return; }
       finisherState.active = true;
-      finisherState.timer = 2.25;
+      finisherState.timer = 3.60;
       finisherState.phase = 1;
       finisherState.targetFighter = tgt.type === 'fighter' ? tgt.obj : null;
       finisherState.targetNpc = tgt.type === 'npc' ? tgt.obj : null;
@@ -9783,7 +9809,7 @@
     function updateMortalFinisher(rawDt) {
       if (!finisherState.active || !player) return;
       finisherState.timer -= rawDt;
-      const elapsed = 2.25 - finisherState.timer;
+      const elapsed = 3.60 - finisherState.timer;
       const tf = finisherState.targetFighter;
       const tn = finisherState.targetNpc;
       const tPos = tf ? tf.pos : (tn ? tn.obj.root.position : finisherState.targetPos);
@@ -9791,13 +9817,13 @@
       const ang = Math.atan2(tPos.x - player.pos.x, tPos.z - player.pos.z);
       player.yaw = ang;
       player.root.rotation.y = ang;
-      if (elapsed < 0.65) {
-        const k = elapsed / 0.65;
+      if (elapsed < 0.96) {
+        const k = elapsed / 0.96;
         player.pos.x = THREE.MathUtils.lerp(finisherState.startPos.x, tPos.x - Math.sin(ang) * 1.9, k);
         player.pos.z = THREE.MathUtils.lerp(finisherState.startPos.z, tPos.z - Math.cos(ang) * 1.9, k);
         player.pos.y = 0;
         player.root.position.copy(player.pos);
-        if (finisherState.phase === 1 && elapsed > 0.42) {
+        if (finisherState.phase === 1 && elapsed > 0.62) {
           finisherState.phase = 2;
           player.attackAnim = 0.25;
           sfx.playPunch(true);
@@ -9805,11 +9831,11 @@
           addScreenShake(0.55, 0.22);
           spawnParticles(tPos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xef4444, 22, 11);
         }
-        if (tRoot && elapsed > 0.42) {
-          const sk = (elapsed - 0.42) / 0.23;
+        if (tRoot && elapsed > 0.62) {
+          const sk = (elapsed - 0.62) / 0.34;
           tRoot.rotation.x = Math.sin(sk * Math.PI) * 0.42; // crunch back from gut hook
         }
-      } else if (elapsed < 1.38) {
+      } else if (elapsed < 2.10) {
         // Stage 2: Rising Cyber Uppercut launches victim high into slow-mo spin!
         if (finisherState.phase < 3) {
           finisherState.phase = 3;
@@ -9820,8 +9846,8 @@
           spawnShockwave(tPos, 0xfacc15, 11, 0.45);
           spawnParticles(tPos.clone().add(new THREE.Vector3(0, 1.6, 0)), 0xfacc15, 30, 15);
         }
-        const k = (elapsed - 0.65) / 0.73;
-        const hopP = k < 0.20 ? 0 : Math.sin(((k - 0.20) / 0.80) * Math.PI) * 1.1;
+        const k = (elapsed - 0.96) / 1.14;
+        const hopP = k < 0.22 ? 0 : Math.sin(((k - 0.22) / 0.78) * Math.PI) * 1.15;
         player.pos.y = hopP;
         player.root.position.y = hopP;
         const lift = Math.pow(Math.min(1, k * 1.15), 0.75) * 6.8;
@@ -9829,10 +9855,10 @@
           tRoot.position.y = lift;
           tRoot.rotation.x = -k * Math.PI * 1.65;
         }
-      } else if (elapsed < 1.72) {
+      } else if (elapsed < 2.74) {
         // Stage 3: Apex Leap hang right before Meteor Ground Slam!
-        const k = (elapsed - 1.38) / 0.34;
-        const jumpP = 1.1 + Math.sin(k * Math.PI * 0.5) * 1.8;
+        const k = (elapsed - 2.10) / 0.64;
+        const jumpP = 1.15 + Math.sin(k * Math.PI * 0.5) * 1.85;
         player.pos.y = k < 0.65 ? jumpP : THREE.MathUtils.lerp(jumpP, 0, (k - 0.65) / 0.35);
         player.root.position.y = player.pos.y;
         if (tRoot) {
@@ -10961,7 +10987,7 @@
             ];
             for (let mi = 0; mi < maleList.length; mi++) {
               const m = maleList[mi];
-              if (!m || !m.root || !m.root.visible) continue;
+              if (!m || !m.root || (!m.root.visible && m !== ambientNpcs.seyed)) continue;
               if (m._mixer) m._mixer.update(Math.min(dt, 0.05));
             }
             ambientNpcs.wallPeekers.forEach((wp) => {
@@ -11051,13 +11077,13 @@
           const tf = finisherState.targetFighter;
           const tn = finisherState.targetNpc;
           const tPos = tf ? tf.pos : (tn ? tn.obj.root.position : finisherState.targetPos);
-          const elFin = Math.max(0, 2.25 - finisherState.timer);
+          const elFin = Math.max(0, 3.60 - finisherState.timer);
           const isPortrait = (camera.aspect || 1) < 1.0;
           const midX = (player.pos.x + tPos.x) * 0.5;
           const midZ = (player.pos.z + tPos.z) * 0.5;
-          const finDist = (isPortrait ? 8.2 : 6.4) + (elFin > 1.65 ? 1.4 : 0);
-          const finH = elFin < 0.65 ? 2.4 : (elFin < 1.55 ? 2.0 + (elFin - 0.65) * 1.4 : 3.4);
-          const orbitAng = state.cameraYaw + Math.PI * 0.25 + elFin * 0.85;
+          const finDist = (isPortrait ? 8.2 : 6.4) + (elFin > 2.66 ? 1.5 : 0);
+          const finH = elFin < 0.96 ? 2.4 : (elFin < 2.55 ? 2.0 + (elFin - 0.96) * 1.0 : 3.4);
+          const orbitAng = state.cameraYaw + Math.PI * 0.25 + elFin * 0.62;
           targetCam.set(midX + Math.sin(orbitAng) * finDist, finH, midZ + Math.cos(orbitAng) * finDist);
           desiredLook.set(midX, Math.max(1.5, (player.pos.y + (tPos.y || 0)) * 0.42 + 1.5), midZ);
           camLerp = 10.5; lookLerp = 12.0;
