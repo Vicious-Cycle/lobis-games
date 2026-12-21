@@ -5319,20 +5319,107 @@
             c.tailLightMat.opacity = isBraking ? 1.0 : 0.72;
             c.tailGlowMat.opacity = isBraking ? 0.78 : 0.16;
           }
-          // Twin rear exhaust smoke puffs (turns blue/orange flame during Nitro!)
-          const exBack = c.model === 'elise' ? 3.60 : 2.45;
+          // Realistic Twin Exhaust Smoke Plumes + Dual Nitro Afterburner Flame Cones!
+          const exBack = c.model === 'elise' ? 3.58 : 2.45;
           const exY = c.model === 'elise' ? 0.44 : 0.42;
-          const exSpread = c.model === 'elise' ? 0.44 : 0.36;
+          const exSpread = c.model === 'elise' ? 0.46 : 0.36;
+          if (!c._nitroCones) {
+            const cGrp = new THREE.Group();
+            const outerGeo = new THREE.ConeGeometry(0.18, 1.45, 8);
+            outerGeo.rotateX(-Math.PI / 2);
+            outerGeo.translate(0, 0, -0.72);
+            const innerGeo = new THREE.ConeGeometry(0.095, 0.92, 6);
+            innerGeo.rotateX(-Math.PI / 2);
+            innerGeo.translate(0, 0, -0.46);
+            const outerMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+            const innerMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+            const lOut = new THREE.Mesh(outerGeo, outerMat), lIn = new THREE.Mesh(innerGeo, innerMat);
+            const rOut = new THREE.Mesh(outerGeo, outerMat), rIn = new THREE.Mesh(innerGeo, innerMat);
+            lOut.position.set(exSpread, exY, -exBack); lIn.position.set(exSpread, exY, -exBack);
+            rOut.position.set(-exSpread, exY, -exBack); rIn.position.set(-exSpread, exY, -exBack);
+            cGrp.add(lOut, lIn, rOut, rIn);
+            cGrp.visible = false;
+            c.body.add(cGrp);
+            c._nitroCones = { grp: cGrp, lOut, lIn, rOut, rIn, outerMat };
+          }
+          const nc = c._nitroCones;
+          const exX = c.pos.x - nfx * exBack, exZ = c.pos.z - nfz * exBack;
           if (state.nitroTimer > 0) {
-            const exX = c.pos.x - nfx * exBack, exZ = c.pos.z - nfz * exBack;
-            spawnParticles(_tmpVecA.set(exX + nrx * exSpread, exY, exZ + nrz * exSpread), 0x38bdf8, 2, 7.5);
-            spawnParticles(_tmpVecA.set(exX - nrx * exSpread, exY, exZ - nrz * exSpread), 0xf97316, 2, 7.5);
+            nc.grp.visible = true;
+            const flick = 0.82 + Math.random() * 0.65;
+            nc.lOut.scale.set(1.0 + Math.random() * 0.25, 1.0 + Math.random() * 0.25, flick * 1.25);
+            nc.rOut.scale.set(1.0 + Math.random() * 0.25, 1.0 + Math.random() * 0.25, flick * 1.25);
+            nc.lIn.scale.set(1.0, 1.0, flick * 1.05);
+            nc.rIn.scale.set(1.0, 1.0, flick * 1.05);
+            nc.outerMat.color.setHex(Math.random() < 0.72 ? 0x38bdf8 : 0xf97316);
+            spawnParticles(_tmpVecA.set(exX + nrx * exSpread, exY, exZ + nrz * exSpread), 0x38bdf8, 1, 9.5);
+            spawnParticles(_tmpVecA.set(exX - nrx * exSpread, exY, exZ - nrz * exSpread), 0x38bdf8, 1, 9.5);
+            if (Math.random() < 0.45) {
+              spawnParticles(_tmpVecA.set(exX + nrx * exSpread, exY, exZ + nrz * exSpread), 0xf97316, 1, 7.0);
+              spawnParticles(_tmpVecA.set(exX - nrx * exSpread, exY, exZ - nrz * exSpread), 0xf97316, 1, 7.0);
+            }
             if (Math.random() < 0.35) addScreenShake(0.08, 0.08);
-          } else if (throttle > 0.08 || speedAbs > 2.2) {
-            if (Math.random() < (throttle > 0.1 ? 0.72 : 0.35)) {
-              const exX = c.pos.x - nfx * exBack, exZ = c.pos.z - nfz * exBack;
-              const side = Math.random() < 0.5 ? exSpread : -exSpread;
-              spawnParticles(_tmpVecA.set(exX + nrx * side, exY, exZ + nrz * side), 0xcbd5e1, 1, 2.2 + Math.min(3.5, speedAbs * 0.08));
+          } else {
+            nc.grp.visible = false;
+            // Realistic soft dual smoke sprites (scales density & jet speed with throttle!)
+            if (!window._exhaustPool) {
+              const smCv = document.createElement('canvas'); smCv.width = 64; smCv.height = 64;
+              const smG = smCv.getContext('2d');
+              const gr = smG.createRadialGradient(32, 32, 3, 32, 32, 31);
+              gr.addColorStop(0.0, 'rgba(226, 232, 240, 0.62)');
+              gr.addColorStop(0.5, 'rgba(148, 163, 184, 0.28)');
+              gr.addColorStop(1.0, 'rgba(148, 163, 184, 0.0)');
+              smG.fillStyle = gr; smG.fillRect(0, 0, 64, 64);
+              const smTex = new THREE.CanvasTexture(smCv);
+              const smMat = new THREE.SpriteMaterial({ map: smTex, transparent: true, depthWrite: false, fog: true });
+              const pool = [];
+              for (let i = 0; i < 36; i++) {
+                const sp = new THREE.Sprite(smMat.clone());
+                sp.visible = false;
+                scene.add(sp);
+                pool.push({ sp, life: 0, maxLife: 1, vx: 0, vy: 0, vz: 0, grow: 1 });
+              }
+              window._exhaustPool = { pool, idx: 0, emitT: 0 };
+            }
+            const ep = window._exhaustPool;
+            ep.emitT -= dt;
+            const isRev = throttle > 0.08;
+            const emitInterval = isRev ? 0.048 : (speedAbs > 3 ? 0.095 : 0.22);
+            if (ep.emitT <= 0) {
+              ep.emitT = emitInterval;
+              const puffCol = isRev ? 0x94a3b8 : 0xe2e8f0;
+              const jetSpd = isRev ? (4.8 + Math.min(5.0, speedAbs * 0.14)) : (1.1 + speedAbs * 0.05);
+              [-exSpread, exSpread].forEach((side) => {
+                const item = ep.pool[ep.idx];
+                ep.idx = (ep.idx + 1) % ep.pool.length;
+                item.sp.position.set(exX + nrx * side, exY, exZ + nrz * side);
+                item.sp.material.color.setHex(puffCol);
+                item.sp.material.opacity = isRev ? 0.54 : 0.26;
+                const sc0 = isRev ? 0.42 : 0.28;
+                item.sp.scale.set(sc0, sc0, 1);
+                item.vx = -nfx * jetSpd + (Math.random() - 0.5) * 0.6;
+                item.vy = 0.45 + Math.random() * 0.55;
+                item.vz = -nfz * jetSpd + (Math.random() - 0.5) * 0.6;
+                item.maxLife = isRev ? 0.65 : 0.55;
+                item.life = item.maxLife;
+                item.grow = isRev ? 2.4 : 1.4;
+                item.sp.visible = true;
+              });
+            }
+            for (let i = 0; i < ep.pool.length; i++) {
+              const item = ep.pool[i];
+              if (item.life <= 0) continue;
+              item.life -= dt;
+              if (item.life <= 0) { item.sp.visible = false; continue; }
+              const p = 1 - item.life / item.maxLife;
+              item.sp.position.x += item.vx * dt;
+              item.sp.position.y += item.vy * dt;
+              item.sp.position.z += item.vz * dt;
+              item.vx *= Math.exp(-2.8 * dt);
+              item.vz *= Math.exp(-2.8 * dt);
+              const sc = (0.36 + p * item.grow * 0.55);
+              item.sp.scale.set(sc, sc, 1);
+              item.sp.material.opacity = (1 - p) * 0.48;
             }
           }
           c.wheels.forEach((w, wi) => {
