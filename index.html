@@ -4140,6 +4140,37 @@
       skylineRing.position.set(0, 28, -42); // bottom edge at y = -10, solidly grounded
       worldGroup.add(skylineRing);
 
+      // 0-Light Fake Streetlamp Asphalt Glow Pools (1 single InstancedMesh = 1 DC, ZERO PointLight cost!)
+      const glowCan = document.createElement('canvas'); glowCan.width = 64; glowCan.height = 64;
+      const glCtx = glowCan.getContext('2d');
+      const glRad = glCtx.createRadialGradient(32, 32, 2, 32, 32, 32);
+      glRad.addColorStop(0.0, 'rgba(255, 224, 140, 0.42)');
+      glRad.addColorStop(0.45, 'rgba(251, 191, 36, 0.16)');
+      glRad.addColorStop(1.0, 'rgba(251, 191, 36, 0.0)');
+      glCtx.fillStyle = glRad; glCtx.fillRect(0, 0, 64, 64);
+      window._softGlowPoolTex = new THREE.CanvasTexture(glowCan);
+      const poolSpots = [
+        [-28, 22], [-8, 22], [12, 22], [32, 22], [58, 22], [88, 22], [-60, 22],
+        [-28, -4], [-8, -4], [12, -4], [32, -4], [58, -4], [12, -42], [12, -78]
+      ];
+      const poolGeo = new THREE.PlaneGeometry(18, 18);
+      poolGeo.rotateX(-Math.PI / 2);
+      const poolMat = new THREE.MeshBasicMaterial({
+        map: window._softGlowPoolTex, transparent: true, opacity: 0.72,
+        blending: THREE.AdditiveBlending, depthWrite: false, fog: true
+      });
+      const poolInst = new THREE.InstancedMesh(poolGeo, poolMat, poolSpots.length);
+      const pDummy = new THREE.Object3D();
+      poolSpots.forEach(([px, pz], idx) => {
+        pDummy.position.set(px, 0.04, pz);
+        pDummy.scale.set(1, 1, 1);
+        pDummy.updateMatrix();
+        poolInst.setMatrixAt(idx, pDummy.matrix);
+      });
+      poolInst.instanceMatrix.needsUpdate = true;
+      poolInst.frustumCulled = false;
+      worldGroup.add(poolInst);
+
       // Exact AABB building collision boxes extracted from ccity_building_set_1.glb
       const cyberCityColliders = [{ x: -78.07, z: -19.78, halfW: 11.12, halfD: 12.73 }, { x: -23.64, z: -20.29, halfW: 21.72, halfD: 12.11 }, { x: -56.47, z: -21.22, halfW: 11.34, halfD: 11.5 }, { x: 73.18, z: -64.22, halfW: 11.11, halfD: 11.16 }, { x: 234.49, z: -21.53, halfW: 22.55, halfD: 11.14 }, { x: -142.85, z: -20.78, halfW: 11.06, halfD: 12.36 }, { x: -207.62, z: -21.52, halfW: 31.41, halfD: 9.08 }, { x: -34.82, z: -64.72, halfW: 31.41, halfD: 9.08 }, { x: 31.82, z: -43.13, halfW: 12.73, halfD: 11.12 }, { x: 27.0, z: -25.4, halfW: 7.43, halfD: 6.5 }, { x: 138.32, z: -21.42, halfW: 32.08, halfD: 9.78 }, { x: 159.42, z: -64.48, halfW: 9.78, halfD: 32.08 }, { x: -121.23, z: -21.2, halfW: 10.54, halfD: 11.02 }, { x: 29.92, z: -129.62, halfW: 9.08, halfD: 31.41 }, { x: 30.4, z: -64.77, halfW: 11.02, halfD: 10.54 }, { x: 116.52, z: -43.51, halfW: 11.16, halfD: 11.11 }, { x: -56.55, z: -106.56, halfW: 11.06, halfD: 12.36 }, { x: -56.61, z: -44.19, halfW: 11.16, halfD: 11.11 }, { x: 72.53, z: -108.05, halfW: 12.36, halfD: 11.06 }, { x: 84.36, z: -149.89, halfW: 21.72, halfD: 12.11 }, { x: 94.77, z: -107.6, halfW: 10.54, halfD: 11.02 }];
       cyberCityColliders.forEach((ob) => obstacles.push(ob));
@@ -4222,6 +4253,18 @@
           if (eliseCar && eliseCar.body) {
             while (eliseCar.body.children.length) eliseCar.body.remove(eliseCar.body.children[0]);
             eliseCar.body.add(elisePivot);
+            // 0-Light Twin Headlight Ground Glow Pools ahead of the Lotus Elise
+            if (window._softGlowPoolTex) {
+              const hlMat = new THREE.MeshBasicMaterial({
+                map: window._softGlowPoolTex, color: 0xfef9c3, transparent: true, opacity: 0.56,
+                blending: THREE.AdditiveBlending, depthWrite: false, fog: true
+              });
+              const hlGeo = new THREE.PlaneGeometry(3.8, 10.5);
+              hlGeo.rotateX(-Math.PI / 2);
+              const hlL = new THREE.Mesh(hlGeo, hlMat); hlL.position.set(0.95, 0.08, 7.6);
+              const hlR = new THREE.Mesh(hlGeo, hlMat); hlR.position.set(-0.95, 0.08, 7.6);
+              eliseCar.body.add(hlL, hlR);
+            }
             eliseCar.glbAttached = true;
           }
         }
@@ -5254,10 +5297,37 @@
             camera.updateProjectionMatrix();
           }
           sfx.setEngine(Math.abs(c.speedCur) / c.maxSpeed, true);
-          if ((driftAmt > 3.2 && speedAbs > 8) || (brakePressed && speedAbs > 6)) {
-            if (Math.random() < 0.65) {
-              const bx = c.pos.x - nfx * 1.8, bz = c.pos.z - nfz * 1.8;
-              spawnParticles(_tmpVecA.set(bx, 0.1, bz), 0xdbeafe, 1, 2.5);
+          if ((driftAmt > 2.4 && speedAbs > 6) || (brakePressed && speedAbs > 5)) {
+            if (!window._skidPool) {
+              const skGeo = new THREE.PlaneGeometry(0.46, 1.45);
+              skGeo.rotateX(-Math.PI / 2);
+              const skMat = new THREE.MeshBasicMaterial({ color: 0x0b0f14, transparent: true, opacity: 0.42, depthWrite: false });
+              const skMesh = new THREE.InstancedMesh(skGeo, skMat, 56);
+              skMesh.frustumCulled = false;
+              const skDummy = new THREE.Object3D();
+              skDummy.position.set(0, -100, 0); skDummy.updateMatrix();
+              for (let si = 0; si < 56; si++) skMesh.setMatrixAt(si, skDummy.matrix);
+              skMesh.instanceMatrix.needsUpdate = true;
+              scene.add(skMesh);
+              window._skidPool = { mesh: skMesh, idx: 0, dummy: skDummy, timer: 0 };
+            }
+            const sk = window._skidPool;
+            sk.timer -= dt;
+            if (sk.timer <= 0) {
+              sk.timer = 0.045;
+              const backOff = c.model === 'elise' ? 1.85 : 1.5;
+              const halfTrack = c.model === 'elise' ? 1.05 : 0.92;
+              const bx = c.pos.x - nfx * backOff, bz = c.pos.z - nfz * backOff;
+              [-halfTrack, halfTrack].forEach((side) => {
+                sk.dummy.position.set(bx + nrx * side, 0.05, bz + nrz * side);
+                sk.dummy.rotation.set(0, c.yaw, 0);
+                sk.dummy.scale.set(1, 1, 1);
+                sk.dummy.updateMatrix();
+                sk.mesh.setMatrixAt(sk.idx, sk.dummy.matrix);
+                sk.idx = (sk.idx + 1) % 56;
+              });
+              sk.mesh.instanceMatrix.needsUpdate = true;
+              spawnParticles(_tmpVecA.set(bx + nrx * (Math.random() < 0.5 ? halfTrack : -halfTrack), 0.14, bz + nrz * (Math.random() < 0.5 ? halfTrack : -halfTrack)), 0xe2e8f0, 1, 2.8);
             }
           }
           if (player) {
@@ -8314,7 +8384,11 @@
         target.vel.y = Math.max(target.vel.y, liftForce);
         if (liftForce >= 7) target.tumble = Math.min(1.4, target.tumble + 0.9);
       }
-      if (attacker.isPlayer && (dmg >= 30 || knockForce >= 14)) state.hitStop = 0.03;
+      if (attacker.isPlayer && (dmg >= 24 || knockForce >= 12)) {
+        state.hitStop = dmg >= 34 ? 0.042 : 0.032;
+        // Crisp bright white-gold impact flash burst on heavy contact
+        spawnParticles(_tmpVecA.set(target.pos.x, 1.45, target.pos.z), 0xfffbeb, 6, 12);
+      }
       if (attacker.isPlayer && dmg > 0) {
         registerPlayerComboHit();
         const comboMult = Math.min(2.5, 1 + Math.max(0, state.comboCount - 1) * 0.15);
@@ -10133,41 +10207,47 @@
     const mmCtx = document.getElementById('minimap').getContext('2d');
     function drawMinimap() {
       mmCtx.clearRect(0, 0, 84, 84);
-      // GTA V Tactical Dark Radar background
-      mmCtx.fillStyle = '#0f131a'; mmCtx.fillRect(0, 0, 84, 84);
-      // Radar grid lines
-      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.08)'; mmCtx.lineWidth = 1;
-      for (let g = 21; g < 84; g += 21) {
-        mmCtx.beginPath(); mmCtx.moveTo(g, 0); mmCtx.lineTo(g, 84); mmCtx.stroke();
-        mmCtx.beginPath(); mmCtx.moveTo(0, g); mmCtx.lineTo(84, g); mmCtx.stroke();
+      // GTA V Tactical Rotating Dark Radar!
+      mmCtx.fillStyle = '#0c1016'; mmCtx.fillRect(0, 0, 84, 84);
+      const refX = (state.activeCar ? state.activeCar.pos.x : (player ? player.pos.x : 0));
+      const refZ = (state.activeCar ? state.activeCar.pos.z : (player ? player.pos.z : 0));
+      const camYaw = state.activeCar ? state.activeCar.yaw : (typeof state.cameraYaw === 'number' ? state.cameraYaw : 0);
+      const scale = 0.62; // zoomed tactical GTA V city view
+
+      mmCtx.save();
+      mmCtx.translate(42, 46);
+      mmCtx.rotate(camYaw - Math.PI);
+      const mx = (wx) => (wx - refX) * scale;
+      const mz = (wz) => (wz - refZ) * scale;
+
+      // Subtle radar city grid
+      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.09)'; mmCtx.lineWidth = 1;
+      for (let g = -240; g <= 240; g += 40) {
+        mmCtx.beginPath(); mmCtx.moveTo(mx(g), mz(-240)); mmCtx.lineTo(mx(g), mz(240)); mmCtx.stroke();
+        mmCtx.beginPath(); mmCtx.moveTo(mx(-240), mz(g)); mmCtx.lineTo(mx(240), mz(g)); mmCtx.stroke();
       }
-      const scale = 78 / (WORLD_HALF * 2);
       // Main GTA Boulevard + cross roads
       mmCtx.fillStyle = '#2b3445';
-      mmCtx.fillRect(0, 42 + 2 * scale, 84, 16 * scale + 6);
-      mmCtx.fillRect(42 - 4, 0, 8, 84);
+      mmCtx.fillRect(mx(-260), mz(-4), 520 * scale, 28 * scale);
+      mmCtx.fillRect(mx(-14), mz(-200), 28 * scale, 320 * scale);
       // Exact city building footprints on radar
       mmCtx.fillStyle = '#1b2230';
-      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-      mmCtx.lineWidth = 0.7;
+      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.30)';
+      mmCtx.lineWidth = 0.8;
       for (let i = 0; i < obstacles.length; i++) {
         const ob = obstacles[i];
         if (!ob.halfW) continue;
-        const bx = 42 + (ob.x - ob.halfW) * scale;
-        const bz = 42 + (ob.z - ob.halfD) * scale;
+        const bx = mx(ob.x - ob.halfW);
+        const bz = mz(ob.z - ob.halfD);
         const bw = Math.max(2, ob.halfW * 2 * scale);
         const bd = Math.max(2, ob.halfD * 2 * scale);
         mmCtx.fillRect(bx, bz, bw, bd);
         mmCtx.strokeRect(bx, bz, bw, bd);
       }
-      // Subtle compass N indicator
-      mmCtx.fillStyle = '#facc15';
-      mmCtx.font = 'bold 8px sans-serif';
-      mmCtx.textAlign = 'center';
-      mmCtx.fillText('N', 42, 9);
+      // Cars on radar
       for (const c of drivableCars) {
         mmCtx.fillStyle = c.driven ? '#facc15' : '#38bdf8';
-        mmCtx.fillRect(40.5 + c.pos.x * scale, 40.5 + c.pos.z * scale, 3, 3);
+        mmCtx.fillRect(mx(c.pos.x) - 2, mz(c.pos.z) - 2, 4, 4);
       }
       // Interactive NPC markers on minimap
       if (ambientNpcs) {
@@ -10183,7 +10263,7 @@
           { obj: a.yashar && a.yashar.root, col: '#38bdf8', r: 1.8 },
           { obj: a.mamal && a.mamal.root, col: '#38bdf8', r: 2.0 },
           { obj: a.ali && a.ali.root, col: '#60a5fa', r: 1.8 },
-          { obj: a.sogand && a.sogand.root, col: '#f472b6', r: 2.6 },
+          { obj: a.sogand && a.sogand.root, col: '#f472b6', r: 2.5 },
           { obj: a.ghava && a.ghava.root, col: '#2dd4bf', r: 2.4 },
           { obj: a.rezaShirazi && a.rezaShirazi.root, col: '#fb7185', r: 2.4 }
         ];
@@ -10192,55 +10272,79 @@
           if (!nd.obj) continue;
           mmCtx.fillStyle = nd.col;
           mmCtx.beginPath();
-          mmCtx.arc(42 + nd.obj.position.x * scale, 42 + nd.obj.position.z * scale, nd.r, 0, Math.PI * 2);
+          mmCtx.arc(mx(nd.obj.position.x), mz(nd.obj.position.z), nd.r, 0, Math.PI * 2);
           mmCtx.fill();
         }
       }
       for (const f of fighters) {
         if (f.dead || f.isPlayer) continue;
         mmCtx.fillStyle = f.team === 'heroes' ? '#34d399' : f.imprisoned ? '#c084fc' : '#ef4444';
-        mmCtx.beginPath(); mmCtx.arc(42 + f.pos.x * scale, 42 + f.pos.z * scale, 2.8, 0, Math.PI * 2); mmCtx.fill();
+        mmCtx.beginPath(); mmCtx.arc(mx(f.pos.x), mz(f.pos.z), 3.0, 0, Math.PI * 2); mmCtx.fill();
       }
-      // Pulsing Quest Target Ring on Minimap!
+      // GTA V Dashed Waypoint Route Line + Pulsing Target Ring
+      const qTargets = [];
       if (state.activeQuest && ambientNpcs) {
         const q = state.activeQuest;
-        const targets = [];
         if (q.id === 'hamza_seyed') {
-          if (q.stage === 'chase_seyed' && ambientNpcs.seyed) targets.push(ambientNpcs.seyed.root.position);
-          if (q.stage === 'whip_hamza' && ambientNpcs.hamza) targets.push(ambientNpcs.hamza.root.position);
+          if (q.stage === 'chase_seyed' && ambientNpcs.seyed) qTargets.push(ambientNpcs.seyed.root.position);
+          if (q.stage === 'whip_hamza' && ambientNpcs.hamza) qTargets.push(ambientNpcs.hamza.root.position);
         } else if (q.id === 'farhad_live' && ambientNpcs.farhad) {
-          targets.push(ambientNpcs.farhad.root.position);
+          qTargets.push(ambientNpcs.farhad.root.position);
         } else if (q.id === 'alireza_expose' && ambientNpcs.alirezaHidden) {
-          targets.push(ambientNpcs.alirezaHidden.root.position);
+          qTargets.push(ambientNpcs.alirezaHidden.root.position);
         } else if (q.id === 'shima_mobina') {
-          if (!q.hitShima && ambientNpcs.shima) targets.push(ambientNpcs.shima.root.position);
-          if (!q.hitMobina && ambientNpcs.mobina) targets.push(ambientNpcs.mobina.root.position);
+          if (!q.hitShima && ambientNpcs.shima) qTargets.push(ambientNpcs.shima.root.position);
+          if (!q.hitMobina && ambientNpcs.mobina) qTargets.push(ambientNpcs.mobina.root.position);
         }
+      }
+      const wpPos = qTargets[0] || (!state.activeCar && drivableCars[0] ? drivableCars[0].pos : null);
+      if (wpPos) {
+        mmCtx.save();
+        mmCtx.strokeStyle = qTargets[0] ? 'rgba(244, 63, 94, 0.78)' : 'rgba(250, 204, 21, 0.65)';
+        mmCtx.lineWidth = 1.6;
+        mmCtx.setLineDash([3, 3]);
+        mmCtx.beginPath(); mmCtx.moveTo(0, 0); mmCtx.lineTo(mx(wpPos.x), mz(wpPos.z)); mmCtx.stroke();
+        mmCtx.restore();
+      }
+      if (qTargets.length) {
         const pulse = 4.5 + Math.sin(clock.elapsedTime * 8) * 1.8;
         mmCtx.strokeStyle = '#f43f5e';
         mmCtx.lineWidth = 1.6;
-        for (let ti = 0; ti < targets.length; ti++) {
+        for (let ti = 0; ti < qTargets.length; ti++) {
           mmCtx.beginPath();
-          mmCtx.arc(42 + targets[ti].x * scale, 42 + targets[ti].z * scale, pulse, 0, Math.PI * 2);
+          mmCtx.arc(mx(qTargets[ti].x), mz(qTargets[ti].z), pulse, 0, Math.PI * 2);
           mmCtx.stroke();
         }
       }
-      // Player directional arrow (works both on foot and in car!)
+      mmCtx.restore();
+
+      // Rotating North (N) compass badge on outer radar ring
+      const nAng = camYaw - Math.PI * 0.5;
+      const nx = 42 + Math.cos(nAng) * 35;
+      const ny = 42 + Math.sin(nAng) * 35;
+      mmCtx.fillStyle = '#0f172a';
+      mmCtx.fillRect(nx - 5, ny - 5, 10, 10);
+      mmCtx.fillStyle = '#facc15';
+      mmCtx.font = 'bold 8px sans-serif';
+      mmCtx.textAlign = 'center';
+      mmCtx.textBaseline = 'middle';
+      mmCtx.fillText('N', nx, ny + 0.5);
+
+      // Fixed crisp center GTA V Player Arrow (always points UP along travel direction!)
       if (player && !player.dead) {
-        const px = 42 + (state.activeCar ? state.activeCar.pos.x : player.pos.x) * scale;
-        const pz = 42 + (state.activeCar ? state.activeCar.pos.z : player.pos.z) * scale;
-        const yaw = state.activeCar ? state.activeCar.yaw : player.yaw;
         mmCtx.save();
-        mmCtx.translate(px, pz);
-        mmCtx.rotate(-yaw + Math.PI);
-        mmCtx.fillStyle = '#facc15';
+        mmCtx.translate(42, 46);
+        mmCtx.fillStyle = '#ffffff';
+        mmCtx.strokeStyle = '#000000';
+        mmCtx.lineWidth = 1.2;
         mmCtx.beginPath();
-        mmCtx.moveTo(0, -5.2);
-        mmCtx.lineTo(3.6, 3.8);
+        mmCtx.moveTo(0, -5.6);
+        mmCtx.lineTo(4.0, 4.0);
         mmCtx.lineTo(0, 1.8);
-        mmCtx.lineTo(-3.6, 3.8);
+        mmCtx.lineTo(-4.0, 4.0);
         mmCtx.closePath();
         mmCtx.fill();
+        mmCtx.stroke();
         mmCtx.restore();
       }
     }
@@ -10930,6 +11034,17 @@
               { d: 21.0, h: 9.8, lookY: 2.2, ahead: 2.2 }, // wide city view
               { d:  8.5, h: 3.2, lookY: 2.4, ahead: 4.5 }  // cinematic low angle
             ][state.cameraMode];
+        // Dynamic GTA V FOV pulse on foot (sprint / dash) — car FOV handled in car loop
+        if (!state.activeCar && player) {
+          const pSpd = Math.hypot(player.vel.x, player.vel.z);
+          const sprintBoost = (state.isSprinting || input.keys['ShiftLeft'] || input.keys['ShiftRight']) ? 6.0 : 0;
+          const dashBoost = (player.dashTimer > 0) ? 8.5 : 0;
+          const onFootFov = initFov + Math.min(4.5, pSpd * 0.25) + (pSpd > 2.0 ? sprintBoost : 0) + dashBoost;
+          if (Math.abs(camera.fov - onFootFov) > 0.12) {
+            camera.fov = THREE.MathUtils.lerp(camera.fov, onFootFov, 1 - Math.exp(-5.5 * rawDt));
+            camera.updateProjectionMatrix();
+          }
+        }
         let camLerp = 7.0;
         let lookLerp = 9.0;
         if (finisherState.active && player) {
