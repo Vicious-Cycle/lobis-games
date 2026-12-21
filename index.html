@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>شهر رفقای بامرام v4.36 | بازی سه‌بعدی جهان‌باز</title>
+  <title>شهر رفقای بامرام v4.37 | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-  <script src="dialogs-data.js?v=4.36"></script>
+  <script src="dialogs-data.js?v=4.37"></script>
   <style>
     :root {
       --bg-dark: #0b0f19;
@@ -2315,7 +2315,7 @@
     const isTouchMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     const initFov = window.innerHeight > window.innerWidth ? 62 : 55;
     const camera = new THREE.PerspectiveCamera(initFov, window.innerWidth / window.innerHeight, 0.4, 850);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: !isTouchMobile, powerPreference: 'high-performance' });
     // Merges all untextured solid-color MeshLambertMaterial children of a static Group into 1 single Draw Call!
     function mergeStaticGroupMeshes(grp) {
       if (!grp || !grp.updateMatrixWorld) return 0;
@@ -2351,9 +2351,10 @@
       const dpr = window.devicePixelRatio || 1;
       const w = Math.max(1, window.innerWidth || 390);
       if (isTouchMobile) {
-        const targetW = state.highQuality ? 960 : 720;
-        const maxPr = state.highQuality ? 2.25 : 1.65;
-        const prTarget = Math.min(maxPr, Math.max(1.0, targetW / w));
+        const drs = window._drsScale || 1.0;
+        const targetW = (state.highQuality ? 720 : 580) * drs;
+        const maxPr = (state.highQuality ? 1.65 : 1.25) * drs;
+        const prTarget = Math.min(maxPr, Math.max(0.80, targetW / w));
         renderer.setPixelRatio(Math.min(dpr, prTarget));
       } else {
         renderer.setPixelRatio(Math.min(dpr, state.highQuality ? 1.5 : 1.0));
@@ -3477,14 +3478,7 @@
         const cone = new THREE.ConeGeometry(mr, mh, 6);
         borderParts.push({ geo: cone, matrix: new THREE.Matrix4().makeTranslation(mx, mh * 0.45, mz), color: mtnCols[i % mtnCols.length] });
       }
-      // Subtle distant silhouette buildings beyond the south/east/west guardrail for rich urban depth
-      for (let i = 0; i < 24; i++) {
-        const bx = -190 + i * 17;
-        const bh = 16 + ((i * 7) % 24);
-        const bw = 9 + (i % 4) * 2.5;
-        const bd = 9 + ((i + 2) % 3) * 3;
-        borderParts.push({ geo: new THREE.BoxGeometry(bw, bh, bd), matrix: new THREE.Matrix4().makeTranslation(bx, bh * 0.5, 68 + (i % 3) * 18), color: i % 2 === 0 ? 0x334155 : 0x3f4c5e });
-      }
+      // Removed close untextured blue boxes for clean distant mountain horizon!
       worldGroup.add(new THREE.Mesh(mergePartList(borderParts, false), sharedStaticMat));
 
       // Exact AABB building collision boxes extracted from ccity_building_set_1.glb
@@ -3498,15 +3492,22 @@
         const cityClone = gltfScene.clone(true);
         cityClone.traverse((ch) => {
           if (ch.isMesh && ch.material) {
-            const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
-            mats.forEach((m) => {
-              if (m.map) {
-                m.map.anisotropy = _maxAniso;
-                m.map.needsUpdate = true;
-              }
-              if ('envMapIntensity' in m) m.envMapIntensity = 0.25;
-              markSharedResource(m);
-            });
+            const toLambert = (m) => {
+              if (m.map) { m.map.anisotropy = Math.min(4, _maxAniso); m.map.needsUpdate = true; }
+              const lm = new THREE.MeshLambertMaterial({
+                color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+                map: m.map || null,
+                emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+                emissiveMap: m.emissiveMap || null,
+                emissiveIntensity: m.emissiveIntensity !== undefined ? m.emissiveIntensity : 1.0,
+                transparent: !!m.transparent,
+                opacity: m.opacity !== undefined ? m.opacity : 1.0,
+                side: m.side
+              });
+              markSharedResource(lm);
+              return lm;
+            };
+            ch.material = Array.isArray(ch.material) ? ch.material.map(toLambert) : toLambert(ch.material);
             markSharedResource(ch.geometry);
             ch.frustumCulled = true;
           }
@@ -6848,7 +6849,7 @@
         labelEl, hpFillEl: labelEl.querySelector('.float-hp-fill'), txtEl: labelEl.querySelector('.ft-txt'),
         pos: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(), yaw: 0,
         radius: type === 'mahdi' ? 1.18 : 0.96, hp: maxHp, maxHp, energy: 100,
-        speed: isHero ? (isPlayer ? 13.8 * getSpeedMult() : 12.2) : (type === 'mahdi' ? 8.2 : 9.8),
+        speed: isHero ? (isPlayer ? 16.0 * getSpeedMult() : 13.5) : (type === 'mahdi' ? 8.6 : 10.4),
         panicMode: false, dodgeCd: 0,
         walkPhase: 0, attackAnim: 0, whipAnim: 0, hitFlash: 0, stunTimer: 0, tumble: 0,
         cagedTimer: 0, cageCenter: new THREE.Vector3(), cageMesh: null,
@@ -9130,6 +9131,19 @@
           updateMortalFinisher(rawDt);
           dt = rawDt * 0.34;
         }
+        if (isTouchMobile && rawDt > 0.004 && rawDt < 0.12) {
+          window._drsAcc = (window._drsAcc || 0) + rawDt;
+          window._drsCnt = (window._drsCnt || 0) + 1;
+          if (window._drsAcc >= 1.4) {
+            const fps = window._drsCnt / window._drsAcc;
+            const cur = window._drsScale || 1.0;
+            let next = cur;
+            if (fps < 42 && cur > 0.78) next = Math.max(0.78, cur - 0.08);
+            else if (fps > 55 && cur < 1.0) next = Math.min(1.0, cur + 0.05);
+            if (Math.abs(next - cur) > 0.01) { window._drsScale = next; applyTargetResolution(); }
+            window._drsAcc = 0; window._drsCnt = 0;
+          }
+        }
         if (state.nitroTimer > 0) state.nitroTimer = Math.max(0, state.nitroTimer - rawDt);
         if (state.nitroCd > 0) state.nitroCd = Math.max(0, state.nitroCd - rawDt);
         if (state.finisherCd > 0) state.finisherCd = Math.max(0, state.finisherCd - rawDt);
@@ -9220,7 +9234,7 @@
           if (!carEntryAnim && mag > 0.08 && !player.dead && player.stunTimer <= 0) {
             const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag), sY = Math.sin(state.cameraYaw), cY = Math.cos(state.cameraYaw);
             const wx = nx * cY + ny * sY, wz = -nx * sY + ny * cY;
-            player.vel.x += wx * player.speed * 3.6 * dt; player.vel.z += wz * player.speed * 3.6 * dt;
+            player.vel.x += wx * player.speed * 5.6 * dt; player.vel.z += wz * player.speed * 5.6 * dt;
             const targetYaw = Math.atan2(wx, wz);
             player.yaw = lerpAngle(player.yaw, targetYaw, 1 - Math.exp(-12.5 * dt));
           }
@@ -9287,11 +9301,37 @@
               if (ambientNpcs.strangerGirl) attachFemaleGlbToNpc(ambientNpcs.strangerGirl, 0xa855f7, 0x1e1b4b, 0x27150e, 'idle');
               if (ambientNpcs.sogand) attachFemaleGlbToNpc(ambientNpcs.sogand, 0xec4899, 0x1e293b, 0x3b1f14, 'walk');
             }
+            const _animTick = (window._perfFrame = (window._perfFrame || 0) + 1);
+            // Enforce live building collision + boulevard bounds on all moving ambient NPCs so nobody walks into walls!
+            if (ambientNpcs.whippables) {
+              for (let wi = 0; wi < ambientNpcs.whippables.length; wi++) {
+                const w = ambientNpcs.whippables[wi];
+                if (!w || !w.root || !w.root.position) continue;
+                const p = w.root.position;
+                p.x = THREE.MathUtils.clamp(p.x, -148, 158);
+                p.z = THREE.MathUtils.clamp(p.z, -24, 31);
+                for (let oi = 0; oi < obstacles.length; oi++) {
+                  const ob = obstacles[oi];
+                  if (!ob.halfW) continue;
+                  const pad = 1.65;
+                  if (Math.abs(p.x - ob.x) < ob.halfW + pad && Math.abs(p.z - ob.z) < ob.halfD + pad) {
+                    const dx = (ob.halfW + pad) - Math.abs(p.x - ob.x);
+                    const dz = (ob.halfD + pad) - Math.abs(p.z - ob.z);
+                    if (dz <= dx) p.z = (p.z >= ob.z) ? (ob.z + ob.halfD + pad) : (ob.z - ob.halfD - pad);
+                    else p.x = (p.x >= ob.x) ? (ob.x + ob.halfW + pad) : (ob.x - ob.halfW - pad);
+                  }
+                }
+              }
+            }
             [ambientNpcs.viana, ambientNpcs.sanaz, ambientNpcs.delara, ambientNpcs.zara, ambientNpcs.dina, ambientNpcs.strangerGirl, ambientNpcs.sogand].filter(Boolean).forEach((n) => {
               const refPos = (n === ambientNpcs.delara && ambientNpcs.delaraBike) ? ambientNpcs.delaraBike.position : n.root.position;
-              const far = camera.position.distanceToSquared(refPos) > 84 * 84;
+              const dSq = camera.position.distanceToSquared(refPos);
+              const far = dSq > 54 * 54;
               n.root.visible = !far;
-              if (!far && n._mixer) n._mixer.update(dt);
+              if (!far && n._mixer) {
+                if (dSq < 26 * 26) n._mixer.update(dt);
+                else if (dSq < 42 * 42 && (_animTick & 1) === 0) n._mixer.update(dt * 2);
+              }
             });
             // Post-mixer seated cycling pose & smooth pedaling animation for Delara on bicycle!
             if (ambientNpcs.delara && ambientNpcs.delara._rigBones && ambientNpcs.delara.root.visible) {
@@ -9365,10 +9405,21 @@
             ];
             for (let mi = 0; mi < maleList.length; mi++) {
               const m = maleList[mi];
-              if (m && m._mixer) m._mixer.update(dt);
+              if (!m || !m.root) continue;
+              const dSq = camera.position.distanceToSquared(m.root.position);
+              const far = dSq > 54 * 54;
+              m.root.visible = !far;
+              if (!far && m._mixer) {
+                if (dSq < 26 * 26) m._mixer.update(dt);
+                else if (dSq < 42 * 42 && ((_animTick + mi) & 1) === 0) m._mixer.update(dt * 2);
+              }
             }
-            ambientNpcs.wallPeekers.forEach((wp) => {
-              if (wp.mesh && wp.mesh._mixer) wp.mesh._mixer.update(dt);
+            ambientNpcs.wallPeekers.forEach((wp, wi) => {
+              if (!wp.mesh || !wp.mesh.root) return;
+              const dSq = camera.position.distanceToSquared(wp.mesh.root.position);
+              const far = dSq > 48 * 48;
+              wp.mesh.root.visible = !far;
+              if (!far && wp.mesh._mixer && ((_animTick + wi) & 1) === 0) wp.mesh._mixer.update(dt * 2);
             });
             // Post-mixer alternating picnic chill animation for Yashar & Ali (safe Spine/Head nodding!)
             const yW2 = ambientNpcs.whippables && ambientNpcs.whippables.find(w => w.key === 'yashar');
