@@ -2215,20 +2215,8 @@
         ns.connect(nf); nf.connect(ng); ng.connect(this.ctx.destination); ns.start(t);
       }
       playIgnition(isHotrod = false) {
-        if (this.muted) return;
-        // Let the real ignition sound finish cleanly before engine-loop fades in!
-        if (this.ctx) this._engReadyAt = this.ctx.currentTime + (isHotrod ? 2.85 : 2.15);
-        if (this.playSfxClip(isHotrod ? 'ignition_hotrod' : 'ignition', 0.82)) return;
-        if (!this.ctx) return;
-        const t = this.ctx.currentTime;
-        // Crank-crank-VROOM!
-        [0, 0.13].forEach((dt) => {
-          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-          o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t + dt); o.frequency.exponentialRampToValueAtTime(68, t + dt + 0.10);
-          g.gain.setValueAtTime(0.10, t + dt); g.gain.exponentialRampToValueAtTime(0.001, t + dt + 0.11);
-          o.connect(g); g.connect(this.ctx.destination); o.start(t + dt); o.stop(t + dt + 0.12);
-        });
-        setTimeout(() => this.playCarRev(), 240);
+        // Ignition sample removed per user request; keep only door slam + smooth continuous V8 engine
+        return;
       }
       playTalkOpen() {
         if (this.muted || !this.ctx) return;
@@ -2262,40 +2250,68 @@
       }
       setEngine(speedRatio, active) {
         if (!active || this.muted || !this.ctx) {
-          if (this._engGain && this.ctx) this._engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.14);
+          if (this._engGain && this.ctx) this._engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
           return;
         }
-        const engBuf = this._voiceBuffers && this._voiceBuffers['sfx_engine_loop'];
-        if (!engBuf) return;
-        const t = this.ctx.currentTime;
-        // Wait smoothly until ignition sound finishes before crossfading in the seamless engine loop!
-        if (this._engReadyAt && t < this._engReadyAt) {
-          if (this._engGain) this._engGain.gain.setTargetAtTime(0, t, 0.10);
-          return;
-        }
-        if (!this._engSrc || this._engBufRef !== engBuf) {
-          try { if (this._engSrc) this._engSrc.stop(); } catch {}
-          const src = this.ctx.createBufferSource();
-          src.buffer = engBuf;
-          src.loop = true;
-          const flt = this.ctx.createBiquadFilter();
+        // Continuous zero-stutter multi-layer V8/Lotus sports-car synthesizer (NO buffer restarts!)
+        if (!this._engReady) {
+          const c = this.ctx;
+          const oSub = c.createOscillator();
+          const oMain = c.createOscillator();
+          const oHarm = c.createOscillator();
+          oSub.type = 'triangle';
+          oMain.type = 'sawtooth';
+          oHarm.type = 'sawtooth';
+
+          const gSub = c.createGain(); gSub.gain.value = 0.55;
+          const gMain = c.createGain(); gMain.gain.value = 0.28;
+          const gHarm = c.createGain(); gHarm.gain.value = 0.16;
+
+          const mix = c.createGain(); mix.gain.value = 1.0;
+
+          // Subtle warm overdrive waveshaper for authentic exhaust growl
+          const shaper = c.createWaveShaper();
+          const curve = new Float32Array(256);
+          for (let i = 0; i < 256; i++) {
+            const x = (i / 127.5) - 1;
+            curve[i] = Math.tanh(x * 2.1);
+          }
+          shaper.curve = curve;
+
+          const flt = c.createBiquadFilter();
           flt.type = 'lowpass';
-          flt.frequency.value = 680;
-          const gain = this.ctx.createGain();
-          gain.gain.value = 0;
-          src.connect(flt);
-          flt.connect(gain);
-          gain.connect(this.ctx.destination);
-          src.start(0);
-          this._engSrc = src;
+          flt.frequency.value = 280;
+          flt.Q.value = 1.8;
+
+          const master = c.createGain();
+          master.gain.value = 0;
+
+          oSub.connect(gSub); gSub.connect(mix);
+          oMain.connect(gMain); gMain.connect(mix);
+          oHarm.connect(gHarm); gHarm.connect(mix);
+          mix.connect(shaper);
+          shaper.connect(flt);
+          flt.connect(master);
+          master.connect(c.destination);
+
+          oSub.start(); oMain.start(); oHarm.start();
+          this._engSub = oSub;
+          this._engMain = oMain;
+          this._engHarm = oHarm;
           this._engFilter = flt;
-          this._engGain = gain;
-          this._engBufRef = engBuf;
+          this._engGain = master;
+          this._engReady = true;
         }
+        const t = this.ctx.currentTime;
         const r = Math.min(1, Math.max(0, speedRatio));
-        this._engSrc.playbackRate.setTargetAtTime(0.76 + r * 0.78, t, 0.14);
-        this._engFilter.frequency.setTargetAtTime(520 + r * 1550, t, 0.14);
-        this._engGain.gain.setTargetAtTime(0.11 + r * 0.18, t, 0.28);
+        // Smooth 4-gear virtual RPM sweep so accelerating sounds deep & alive like GTA V!
+        const gearProgress = r < 0.04 ? 0 : (r < 0.30 ? r / 0.30 : (r < 0.56 ? 0.28 + ((r - 0.30) / 0.26) * 0.72 : (r < 0.80 ? 0.35 + ((r - 0.56) / 0.24) * 0.65 : 0.42 + ((r - 0.80) / 0.20) * 0.58)));
+        const baseHz = 44 + gearProgress * 96 + r * 38;
+        this._engSub.frequency.setTargetAtTime(baseHz * 0.5, t, 0.09);
+        this._engMain.frequency.setTargetAtTime(baseHz, t, 0.09);
+        this._engHarm.frequency.setTargetAtTime(baseHz * 1.498, t, 0.09);
+        this._engFilter.frequency.setTargetAtTime(220 + gearProgress * 780 + r * 340, t, 0.10);
+        this._engGain.gain.setTargetAtTime(0.055 + r * 0.085, t, 0.14);
       }
       playDoomSummon(worldPos = null) {
         if (this.muted || !this.ctx) return;
