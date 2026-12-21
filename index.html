@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>شهر رفقای بامرام v4.29 | بازی سه‌بعدی جهان‌باز</title>
+  <title>شهر رفقای بامرام v4.30 | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-  <script src="dialogs-data.js?v=4.29"></script>
+  <script src="dialogs-data.js?v=4.30"></script>
   <style>
     :root {
       --bg-dark: #0b0f19;
@@ -4929,7 +4929,8 @@
       base:   { loaded: false, loading: false, gltf: null, clips: {} },
       mahdi:  { loaded: false, loading: false, gltf: null, clips: {} },
       female: { loaded: false, loading: false, gltf: null, clips: {} },
-      doom:   { loaded: false, loading: false, gltf: null, clips: {} },
+      doom:      { loaded: false, loading: false, gltf: null, clips: {} },
+      cyberpunk: { loaded: false, loading: false, gltf: null, clips: {} },
     };
 
     function loadSingleRig(key, url) {
@@ -5000,6 +5001,7 @@
       loadSingleRig('mahdi', 'assets/male-mahdi.glb?v=20261219d');
       loadSingleRig('female', 'assets/female-real.glb?v=20261219f');
       loadSingleRig('doom', 'assets/doctor-doom.glb?v=20261220d');
+      loadSingleRig('cyberpunk', 'assets/cyberpunk-hero.glb?v=4.30');
     }
 
     function attachMaleGlbToNpc(npcObj, shirtHex, pantsHex, hairHex, skinHex = 0xd2a17e, animName = 'walk', scaleVec = null, extraType = null) {
@@ -5203,7 +5205,170 @@
       } catch {}
     }
 
+    function attachCyberpunkRigToFighter(f) {
+      const slot = _rigAssets.cyberpunk;
+      if (!slot || !slot.loaded || f.rigAttached) return;
+      try {
+        const clone = THREE.SkeletonUtils.clone(slot.gltf.scene);
+        clone.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(clone);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+        const targetH = f.type === 'shahrokh' ? 3.08 : 3.02;
+        const sc = size.y > 0.01 ? (targetH / size.y) : 0.017;
+        clone.scale.setScalar(sc);
+        clone.position.set(-center.x * sc, -box.min.y * sc, -center.z * sc);
+
+        const isYellow = (f.type === 'yasin');
+        const rigBones = {};
+        clone.traverse((child) => {
+          if (child.isBone) rigBones[child.name] = child;
+          if (child.isMesh && child.material) {
+            const mat = child.material.clone();
+            const n = (child.name || '').toLowerCase();
+            if (isYellow && (n.includes('body') || n.includes('hood') || n.includes('arm'))) {
+              mat.color = new THREE.Color(0xfde047);
+              if (mat.emissive) {
+                mat.emissive = new THREE.Color(0xca8a04);
+                mat.emissiveIntensity = 0.28;
+              }
+            }
+            if ('envMapIntensity' in mat) mat.envMapIntensity = 0.25;
+            child.material = mat;
+            child.frustumCulled = false;
+          }
+        });
+
+        f.root.children.forEach((ch) => { ch.visible = false; });
+        f.root.add(clone);
+        f.root.updateMatrixWorld(true);
+
+        // Precompute exact character-space parent inverse quaternions so procedural anim works cleanly on ANY bone axis!
+        const rootWorldQInv = new THREE.Quaternion();
+        f.root.getWorldQuaternion(rootWorldQInv).invert();
+        const boneMeta = {};
+        const keyBones = [
+          'hips_00', 'spine1_01', 'spine2_02', 'spine3_03', 'neck_04', 'head_05',
+          'l leg_047', 'l knee_048', 'l foot_049',
+          'r leg_051', 'r knee_052', 'r foot_053',
+          'l arm_028', 'l forearm_029', 'l hand_030',
+          'r arm_09', 'r forearm_010', 'r hand_011'
+        ];
+        keyBones.forEach((bn) => {
+          const b = rigBones[bn];
+          if (!b) return;
+          const pq = new THREE.Quaternion();
+          if (b.parent) b.parent.getWorldQuaternion(pq);
+          // parent rotation relative to f.root
+          const relParentQ = rootWorldQInv.clone().multiply(pq);
+          boneMeta[bn] = {
+            bone: b,
+            restQ: b.quaternion.clone(),
+            restP: b.position.clone(),
+            parentRelInvQ: relParentQ.invert()
+          };
+        });
+
+        f.rigAttached = true;
+        f.isCyberpunkRig = true;
+        f.rigClone = clone;
+        f.cyberBones = boneMeta;
+        f.cyberPhase = 0;
+        f.rigBones = rigBones;
+        if (rigBones['r hand_011']) f.rightHandAnchor = rigBones['r hand_011'];
+      } catch (err) {
+        // Keep procedural fallback safely
+      }
+    }
+
+    const _cbAxis = new THREE.Vector3();
+    const _cbDeltaQ = new THREE.Quaternion();
+    function poseCyberBone(meta, ax, ay, az, ang, resetFirst = true) {
+      if (!meta) return;
+      if (resetFirst) meta.bone.quaternion.copy(meta.restQ);
+      if (Math.abs(ang) < 0.0001) return;
+      _cbAxis.set(ax, ay, az).normalize().applyQuaternion(meta.parentRelInvQ);
+      _cbDeltaQ.setFromAxisAngle(_cbAxis, ang);
+      meta.bone.quaternion.premultiply(_cbDeltaQ);
+    }
+
+    function updateCyberpunkAnim(f, dt, hSpd) {
+      const bm = f.cyberBones;
+      if (!bm) return;
+      if (f.dead) {
+        f.root.rotation.x = THREE.MathUtils.lerp(f.root.rotation.x, -Math.PI / 2, dt * 8);
+        f.root.position.y = 0.25;
+        return;
+      }
+      f.root.rotation.x = THREE.MathUtils.lerp(f.root.rotation.x, f.tumble > 0 ? -f.tumble * 0.9 : 0, dt * 10);
+      if (f.tumble > 0) f.tumble = Math.max(0, f.tumble - dt * 1.9);
+
+      const isMoving = hSpd > 0.65 && f.cagedTimer <= 0 && !f.imprisoned && !f.prisonMesh && f.stunTimer <= 0;
+      const isRun = hSpd > 6.5;
+      const freq = isRun ? Math.min(13.5, 7.5 + hSpd * 0.34) : (isMoving ? 6.2 : 2.1);
+      f.cyberPhase = (f.cyberPhase || 0) + dt * freq;
+      const ph = f.cyberPhase;
+      const s = Math.sin(ph);
+      const c = Math.cos(ph);
+
+      // Reset all tracked bones to clean rest pose each frame
+      for (const k in bm) bm[k].bone.quaternion.copy(bm[k].restQ);
+
+      if (f.cagedTimer > 0 || f.imprisoned || f.prisonMesh || f.stunTimer > 0) {
+        poseCyberBone(bm['spine2_02'], 1, 0, 0, 0.32, false);
+        poseCyberBone(bm['head_05'], 1, 0, 0, 0.38, false);
+        poseCyberBone(bm['l arm_028'], 1, 0, 0, 0.25, false);
+        poseCyberBone(bm['r arm_09'], 1, 0, 0, 0.25, false);
+      } else if (isMoving) {
+        const amp = isRun ? 0.78 : 0.42;
+        const armAmp = isRun ? 0.68 : 0.34;
+        // Clean forward/back leg swing (around +X axis, zero circular drift!)
+        poseCyberBone(bm['l leg_047'], 1, 0, 0, -s * amp, false);
+        poseCyberBone(bm['r leg_051'], 1, 0, 0,  s * amp, false);
+        // Natural knee flexion during swing-back & lift
+        poseCyberBone(bm['l knee_048'], 1, 0, 0, Math.max(0, c * (isRun ? 0.95 : 0.48)) + (isRun ? 0.14 : 0.05), false);
+        poseCyberBone(bm['r knee_052'], 1, 0, 0, Math.max(0, -c * (isRun ? 0.95 : 0.48)) + (isRun ? 0.14 : 0.05), false);
+        // Athletic opposite arm swing + crisp bent elbows
+        poseCyberBone(bm['l arm_028'], 1, 0, 0,  s * armAmp, false);
+        poseCyberBone(bm['r arm_09'],  1, 0, 0, -s * armAmp, false);
+        poseCyberBone(bm['l arm_028'], 0, 0, 1, -0.32, false); // keep arms tucked near torso (out of A-pose)
+        poseCyberBone(bm['r arm_09'],  0, 0, 1,  0.32, false);
+        poseCyberBone(bm['l forearm_029'], 1, 0, 0, isRun ? -0.95 : -0.42, false);
+        poseCyberBone(bm['r forearm_010'], 1, 0, 0, isRun ? -0.95 : -0.42, false);
+        // Slight athletic forward lean + subtle torso counter-twist
+        poseCyberBone(bm['spine2_02'], 1, 0, 0, isRun ? 0.18 : 0.07, false);
+        poseCyberBone(bm['spine2_02'], 0, 1, 0, -s * (isRun ? 0.16 : 0.07), false);
+        // Ground bounce on hips
+        if (bm['hips_00']) {
+          bm['hips_00'].bone.position.copy(bm['hips_00'].restP);
+          bm['hips_00'].bone.position.z = bm['hips_00'].restP.z + Math.abs(c) * (isRun ? 6.5 : 2.2);
+        }
+      } else {
+        // Relaxed athletic idle (tuck arms slightly down from A-pose + gentle breathing)
+        poseCyberBone(bm['l arm_028'], 0, 0, 1, -0.40 + s * 0.03, false);
+        poseCyberBone(bm['r arm_09'],  0, 0, 1,  0.40 - s * 0.03, false);
+        poseCyberBone(bm['l forearm_029'], 1, 0, 0, -0.22, false);
+        poseCyberBone(bm['r forearm_010'], 1, 0, 0, -0.22, false);
+        poseCyberBone(bm['spine2_02'], 1, 0, 0, s * 0.025, false);
+        if (bm['hips_00']) bm['hips_00'].bone.position.copy(bm['hips_00'].restP);
+      }
+
+      // Punch strike overlay
+      if (f.attackAnim > 0) {
+        const p = Math.sin(Math.min(1, f.attackAnim * 3.8) * Math.PI);
+        poseCyberBone(bm['spine2_02'], 0, 1, 0, p * 0.45, false);
+        poseCyberBone(bm['r arm_09'],  1, 0, 0, -p * 1.45, false);
+        poseCyberBone(bm['r forearm_010'], 1, 0, 0, -p * 0.35, false);
+      }
+    }
+
     function attachRigToFighter(f) {
+      if (f.type === 'shahrokh' || f.type === 'yasin') {
+        attachCyberpunkRigToFighter(f);
+        return;
+      }
       const rigKey = f.type === 'mahdi' ? 'mahdi' : 'base';
       const slot = _rigAssets[rigKey];
       if (!slot || !slot.loaded || f.rigAttached) return;
@@ -8906,6 +9071,12 @@
 
       // Real Mixamo AnimationMixer mo-cap blending (with knees, elbows, hips & spine twisting!)
       const hSpd = Math.hypot(f.vel.x, f.vel.z);
+      if (f.rigAttached && f.isCyberpunkRig) {
+        updateCyberpunkAnim(f, dt, hSpd);
+        const wantFlash = f.hitFlash > 0;
+        f.root.scale.setScalar(wantFlash ? 1.04 : 1.0);
+        return;
+      }
       if (f.rigAttached && f.mixer) {
         if (f.dead) {
           setFighterAnim(f, 'sad_pose', 0.25, 0.5);
