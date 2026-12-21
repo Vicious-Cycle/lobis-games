@@ -778,6 +778,7 @@
       color: #4ade80; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.35);
       padding: 1px 7px; border-radius: 99px;
     }
+    .talk-badge.hidden { display: none !important; }
     .talk-close { display:inline-flex;align-items:center;justify-content:center;
       background: rgba(148, 163, 184, 0.16); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
       width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-weight: 900; font-size: 0.8rem;
@@ -2018,18 +2019,15 @@
     const _dlgCycleState = {};
     const _npcBubbleLock = {};
 
-    function getDlgLine(key, field, fallback = '', randomPick = false) {
+    function getDlgLine(key, field, fallback = '', cycleNext = false) {
       const entry = DIALOGUES[key];
       const v = entry && entry[field];
       if (Array.isArray(v) && v.length) {
-        if (!randomPick) return v[0];
+        if (!cycleNext || v.length === 1) return v[0];
         const stKey = `${key}:${field}`;
-        const prev = _dlgCycleState[stKey];
-        if (v.length === 1) return v[0];
-        let idx = Math.floor(Math.random() * v.length);
-        if (idx === prev) idx = (idx + 1) % v.length;
-        _dlgCycleState[stKey] = idx;
-        return v[idx];
+        const nextIdx = (_dlgCycleState[stKey] === undefined) ? 0 : ((_dlgCycleState[stKey] + 1) % v.length);
+        _dlgCycleState[stKey] = nextIdx;
+        return v[nextIdx];
       }
       if (typeof v === 'string' && v) return v;
       return fallback;
@@ -5519,7 +5517,7 @@
       const waliRig = { group: waliDog, tail: dTailPivot, legs: [dLegFL, dLegFR, dLegBL, dLegBR], leash: waliLeash };
 
       const rezaShirazi = createHumanSkinnedMesh('man', { topColor: 0xbe123c, pantsColor: 0x1e293b, hairColor: 0x181310 });
-      rezaShirazi.root.position.set(16.6, 0, 8);
+      rezaShirazi.root.position.set(20.65, 0, 8);
       rezaShirazi.root.rotation.y = -Math.PI * 0.5;
       ambientGroup.add(rezaShirazi.root);
 
@@ -5563,9 +5561,9 @@
       const shCtx = shCnv.getContext('2d');
       shCtx.fillStyle = '#064e3b'; shCtx.fillRect(0, 0, 512, 112);
       shCtx.strokeStyle = '#fbbf24'; shCtx.lineWidth = 8; shCtx.strokeRect(6, 6, 500, 100);
-      shCtx.fillStyle = '#fef3c7'; shCtx.font = 'bold 42px Vazirmatn, Tahoma, sans-serif';
+      shCtx.fillStyle = '#fef3c7'; shCtx.font = 'bold 52px Vazirmatn, Tahoma, sans-serif';
       shCtx.textAlign = 'center'; shCtx.textBaseline = 'middle';
-      shCtx.fillText('شربت‌سرای رضا شیرازی', 256, 58);
+      shCtx.fillText('شربت مادری', 256, 58);
       const shTex = new THREE.CanvasTexture(shCnv);
       const shSign = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 0.88), new THREE.MeshBasicMaterial({ map: shTex, side: THREE.DoubleSide }));
       shSign.position.set(0, 3.55, 0.82);
@@ -5938,9 +5936,32 @@
     const _placedBubbleRects = [];
     const _enemyLabelRects = [];
     function positionNpcBubble(bubble, worldPos, yOff, text, show) {
-      if (!show || !text) { bubble.el.style.display = 'none'; return; }
+      if (!show || !text) {
+        bubble.el.style.display = 'none';
+        bubble._wasHidden = true;
+        return;
+      }
+      // Keep screen uncluttered: only show overhead bubbles when player is genuinely nearby (<= 11m) & max 2 bubbles on screen
+      const listenerPos = (typeof state !== 'undefined' && state && state.activeCar && state.activeCar.pos)
+        ? state.activeCar.pos : (typeof player !== 'undefined' && player ? player.pos : null);
+      if (listenerPos && worldPos) {
+        const bDistSq = listenerPos.distanceToSquared(worldPos);
+        if (bDistSq > 11.5 * 11.5) {
+          bubble.el.style.display = 'none';
+          bubble._wasHidden = true;
+          return;
+        }
+      }
+      if (_placedBubbleRects.length >= 2) {
+        bubble.el.style.display = 'none';
+        return;
+      }
       tmpVec.copy(worldPos); tmpVec.y += yOff; tmpVec.project(camera);
-      if (tmpVec.z > 1 || Math.abs(tmpVec.x) > 0.96 || Math.abs(tmpVec.y) > 0.96) { bubble.el.style.display = 'none'; return; }
+      if (tmpVec.z > 1 || Math.abs(tmpVec.x) > 0.96 || Math.abs(tmpVec.y) > 0.96) {
+        bubble.el.style.display = 'none';
+        bubble._wasHidden = true;
+        return;
+      }
       const sx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
       let sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
       // Anti-overlap against enemy/ally fighter nametags first
@@ -5960,7 +5981,23 @@
         }
       }
       _placedBubbleRects.push({ x: sx, y: sy });
-      if (bubble.lastText !== text) { bubble.txt.textContent = text; bubble.lastText = text; }
+      // Smooth typewriter reveal whenever text changes or bubble re-appears on approach
+      const nowMs = performance.now();
+      if (bubble.lastText !== text || bubble._wasHidden) {
+        bubble.lastText = text;
+        bubble._typeStart = nowMs;
+        bubble._typeDone = false;
+        bubble._wasHidden = false;
+      }
+      if (!bubble._typeDone) {
+        const chars = Math.max(1, Math.floor((nowMs - (bubble._typeStart || nowMs)) / 24));
+        if (chars >= text.length) {
+          bubble.txt.textContent = text;
+          bubble._typeDone = true;
+        } else {
+          bubble.txt.textContent = text.slice(0, chars) + '▍';
+        }
+      }
       bubble.el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -100%)`;
       bubble.el.style.display = 'block';
     }
@@ -7967,9 +8004,22 @@
         talkBadgeEl.textContent = chatCfg.badge;
         talkBadgeEl.classList.remove('hidden');
       } else {
+        talkBadgeEl.textContent = '';
         talkBadgeEl.classList.add('hidden');
       }
-      talkMsgEl.textContent = openLine;
+      if (window._talkTypeTimer) { clearInterval(window._talkTypeTimer); window._talkTypeTimer = null; }
+      talkMsgEl.textContent = '';
+      let _tIdx = 0;
+      window._talkTypeTimer = setInterval(() => {
+        _tIdx += 2;
+        if (_tIdx >= openLine.length) {
+          talkMsgEl.textContent = openLine;
+          clearInterval(window._talkTypeTimer);
+          window._talkTypeTimer = null;
+        } else {
+          talkMsgEl.textContent = openLine.slice(0, _tIdx) + '▍';
+        }
+      }, 28);
       talkChoicesEl.innerHTML = '';
       choices.forEach((ch, idx) => {
         const b = document.createElement('button');
