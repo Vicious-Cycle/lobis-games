@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>شهر رفقای بامرام v4.32 | بازی سه‌بعدی جهان‌باز</title>
+  <title>شهر رفقای بامرام v4.35 | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-  <script src="dialogs-data.js?v=4.32"></script>
+  <script src="dialogs-data.js?v=4.35"></script>
   <style>
     :root {
       --bg-dark: #0b0f19;
@@ -2315,7 +2315,7 @@
     const isTouchMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     const initFov = window.innerHeight > window.innerWidth ? 62 : 55;
     const camera = new THREE.PerspectiveCamera(initFov, window.innerWidth / window.innerHeight, 0.4, 850);
-    const renderer = new THREE.WebGLRenderer({ antialias: !isTouchMobile, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     // Merges all untextured solid-color MeshLambertMaterial children of a static Group into 1 single Draw Call!
     function mergeStaticGroupMeshes(grp) {
       if (!grp || !grp.updateMatrixWorld) return 0;
@@ -2351,9 +2351,9 @@
       const dpr = window.devicePixelRatio || 1;
       const w = Math.max(1, window.innerWidth || 390);
       if (isTouchMobile) {
-        const targetW = state.highQuality ? 720 : 600;
-        const maxPr = state.highQuality ? 1.85 : 1.35;
-        const prTarget = Math.min(maxPr, Math.max(0.95, targetW / w));
+        const targetW = state.highQuality ? 960 : 720;
+        const maxPr = state.highQuality ? 2.25 : 1.65;
+        const prTarget = Math.min(maxPr, Math.max(1.0, targetW / w));
         renderer.setPixelRatio(Math.min(dpr, prTarget));
       } else {
         renderer.setPixelRatio(Math.min(dpr, state.highQuality ? 1.5 : 1.0));
@@ -2363,10 +2363,45 @@
     applyTargetResolution();
     renderer.shadowMap.enabled = false; // Baked vertex AO + single InstancedMesh shadow discs = 60 FPS!
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.14;
     container.appendChild(renderer.domElement);
+    const _maxAniso = Math.min(8, (renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 4);
+    function sharpenSceneTextures() {
+      scene.traverse((obj) => {
+        if (!obj.isMesh || !obj.material) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (let i = 0; i < mats.length; i++) {
+          const m = mats[i];
+          if (m && m.map && m.map.anisotropy !== _maxAniso) {
+            m.map.anisotropy = _maxAniso;
+            m.map.needsUpdate = true;
+          }
+        }
+      });
+    }
+    setTimeout(sharpenSceneTextures, 600);
+    setTimeout(sharpenSceneTextures, 2400);
 
     // Lightweight Procedural PMREM Environment Map (real sky/horizon reflections on cars, rims, glass & skin — 0 extra DC!)
+    // Ultra-lightweight 16x16 Fake Sky CubeTexture for glossy cars & windows on mobile (0 PMREM shader cost!)
+    const _lightSkyCube = (function makeLightSkyCube() {
+      const mkFace = (topC, midC, botC) => {
+        const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+        const g = c.getContext('2d');
+        const gr = g.createLinearGradient(0, 0, 0, 16);
+        gr.addColorStop(0.0, topC); gr.addColorStop(0.52, midC); gr.addColorStop(1.0, botC);
+        g.fillStyle = gr; g.fillRect(0, 0, 16, 16);
+        return c;
+      };
+      const side = mkFace('#2563eb', '#fde68a', '#334155');
+      const top  = mkFace('#1e3a8a', '#3b82f6', '#60a5fa');
+      const bot  = mkFace('#334155', '#1e293b', '#0f172a');
+      const ct = new THREE.CubeTexture([side, side, top, bot, side, side]);
+      ct.needsUpdate = true;
+      return ct;
+    })();
+    window._lightSkyCube = _lightSkyCube;
+
     (function buildEnvReflections() {
       if (isTouchMobile || !THREE.PMREMGenerator) return;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -2453,8 +2488,8 @@
           // Baked fake AO + subtle directional face tint + ground-contact darkening (+0 draw calls!)
           const tY = Math.min(1, Math.max(0, (vy - minY) / spanY));
           const nx = normals[i3], ny = normals[i3 + 1], nz = normals[i3 + 2];
-          const faceBias = 0.96 + (ny * 0.06) + ((nx * 0.55 + nz * 0.45) * 0.045);
-          const groundAo = (!withSkin && vy < 1.35) ? (0.88 + 0.12 * Math.max(0, vy / 1.35)) : 1.0;
+          const faceBias = 0.95 + (ny * 0.09) + ((nx * 0.55 + nz * 0.45) * 0.075);
+          const groundAo = (!withSkin && vy < 1.85) ? (0.74 + 0.26 * Math.max(0, vy / 1.85)) : 1.0;
           const shade = (aoMin + (1.06 - aoMin) * tY) * faceBias * groundAo;
           colors[i3]     = Math.min(1, _tmpCol.r * shade);
           colors[i3 + 1] = Math.min(1, _tmpCol.g * shade);
@@ -3257,26 +3292,26 @@
 
       const themes = {
         ahvaz: {
-          sky: 0x5ca4e8, fog: 0xe8dcc8, fogNear: 155, fogFar: 485,
-          sun: 0xffdfa8, sunInt: 1.38, sunPos: [-55, 48, 45],
-          hemiSky: 0xdbeafe, hemiGnd: 0x4a3430, hemiInt: 0.82,
-          rimCol: 0x93c5fd, rimInt: 0.56, exposure: 1.07,
-          skyTop: '#1e3a8a', skyMid: '#3b82f6', skyLow: '#93c5fd', skyHor: '#fde6b8',
+          sky: 0x5ca4e8, fog: 0xe8d7be, fogNear: 155, fogFar: 485,
+          sun: 0xffd28e, sunInt: 1.54, sunPos: [-58, 46, 44],
+          hemiSky: 0x93c5fd, hemiGnd: 0x282138, hemiInt: 0.86,
+          rimCol: 0x38bdf8, rimInt: 0.76, exposure: 1.15,
+          skyTop: '#172554', skyMid: '#2563eb', skyLow: '#93c5fd', skyHor: '#fed7aa',
           ground: '#d2aa7d', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm'
         },
         jiroft: {
-          sky: 0x22d3ee, fog: 0xeef8d8, fogNear: 165, fogFar: 500,
-          sun: 0xfff5c2, sunInt: 1.46, sunPos: [25, 85, 20],
-          hemiSky: 0xfef9c3, hemiGnd: 0x364227, hemiInt: 0.78,
-          rimCol: 0xfbbf24, rimInt: 0.56, exposure: 1.09,
-          skyTop: '#0284c7', skyMid: '#0ea5e9', skyLow: '#67e8f9', skyHor: '#fef9c3',
+          sky: 0x22d3ee, fog: 0xe8f5d3, fogNear: 165, fogFar: 500,
+          sun: 0xffee99, sunInt: 1.56, sunPos: [28, 78, 22],
+          hemiSky: 0xbae6fd, hemiGnd: 0x22331f, hemiInt: 0.82,
+          rimCol: 0x38bdf8, rimInt: 0.68, exposure: 1.16,
+          skyTop: '#0369a1', skyMid: '#0ea5e9', skyLow: '#7dd3fc', skyHor: '#fef08a',
           ground: '#dab67a', acc: '#1fb87e', bldg: [0xd9a76c, 0xc2874c, 0xb57b45], tree: 'palm'
         },
         shiraz: {
-          sky: 0x38bdf8, fog: 0xd8f1ff, fogNear: 175, fogFar: 525,
-          sun: 0xfffdf0, sunInt: 1.28, sunPos: [45, 72, 35],
-          hemiSky: 0xe0f2fe, hemiGnd: 0x2f4914, hemiInt: 0.78,
-          rimCol: 0x38bdf8, rimInt: 0.54, exposure: 1.05,
+          sky: 0x38bdf8, fog: 0xd4eeff, fogNear: 175, fogFar: 525,
+          sun: 0xfff5cc, sunInt: 1.46, sunPos: [45, 70, 35],
+          hemiSky: 0x93c5fd, hemiGnd: 0x1e3222, hemiInt: 0.84,
+          rimCol: 0x60a5fa, rimInt: 0.70, exposure: 1.14,
           skyTop: '#0369a1', skyMid: '#2563eb', skyLow: '#93c5fd', skyHor: '#e0f2fe',
           ground: '#d3c2aa', acc: '#b45ce8', bldg: [0xd6c2a8, 0xb88b68, 0xc9a88a], tree: 'cypress'
         }
@@ -3336,6 +3371,26 @@
         new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
       );
       skyDome.renderOrder = -10;
+      // 1-Draw-Call Atmospheric Sun Flare Sprite (attached to skyDome so it tracks camera automatically!)
+      const flareCan = document.createElement('canvas'); flareCan.width = 128; flareCan.height = 128;
+      const fg = flareCan.getContext('2d');
+      const fgr = fg.createRadialGradient(64, 64, 2, 64, 64, 64);
+      fgr.addColorStop(0.00, 'rgba(255,254,240,1.0)');
+      fgr.addColorStop(0.16, 'rgba(255,236,179,0.78)');
+      fgr.addColorStop(0.45, mapKey === 'ahvaz' ? 'rgba(251,146,60,0.28)' : 'rgba(253,224,71,0.24)');
+      fgr.addColorStop(1.00, 'rgba(255,255,255,0.0)');
+      fg.fillStyle = fgr; fg.fillRect(0, 0, 128, 128);
+      const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(flareCan),
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+        transparent: true
+      }));
+      const sDir = new THREE.Vector3(th.sunPos[0], th.sunPos[1], th.sunPos[2]).normalize().multiplyScalar(385);
+      sunSprite.position.copy(sDir);
+      sunSprite.scale.set(145, 145, 1);
+      skyDome.add(sunSprite);
       window._activeSkyDome = skyDome;
       worldGroup.add(skyDome);
 
@@ -3376,478 +3431,61 @@
       window._skyClouds = null;
       worldGroup.add(cloudInst);
 
-      // 0. NATURAL EARTHY OUTER TERRAIN SKIRT (city-matched desert/scrub/meadow tones — ZERO cartoon green!)
-      const terrainPalettes = {
-        ahvaz:  { base: '#9b8159', tones: ['#876e49', '#ad9369', '#735e3f', '#6b7044', '#947a52'], rock: [0x8c6d4d, 0x7a5c40, 0x9e7d5a], bushA: 0x4b5d34, bushB: 0x677a47, tuft: 0x7c864b },
-        jiroft: { base: '#8d8353', tones: ['#7a7144', '#a09562', '#68623b', '#5e6d3a', '#867c4d'], rock: [0x7d724e, 0x6b6142, 0x8f825b], bushA: 0x3f5e31, bushB: 0x5c7c42, tuft: 0x6f8245 },
-        shiraz: { base: '#6e7b4c', tones: ['#5c693e', '#808b5a', '#4f5c35', '#7d7a58', '#667346'], rock: [0x6f7466, 0x5f6658, 0x828474], bushA: 0x355c30, bushB: 0x4f7841, tuft: 0x5e7c44 },
-      };
-      const tp = terrainPalettes[mapKey] || terrainPalettes.ahvaz;
-      const grassCan = document.createElement('canvas'); grassCan.width = 256; grassCan.height = 256;
-      const gCtx = grassCan.getContext('2d');
-      gCtx.fillStyle = tp.base; gCtx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 4200; i++) {
-        const gx = ((i * 7919) % 256), gy = ((i * 104729) % 256);
-        gCtx.fillStyle = tp.tones[i % tp.tones.length];
-        gCtx.fillRect(gx, gy, 1.5 + (i % 3), 2 + (i % 4));
-      }
-      for (let i = 0; i < 50; i++) {
-        gCtx.fillStyle = i % 2 === 0 ? 'rgba(92, 76, 52, 0.22)' : 'rgba(68, 86, 46, 0.22)';
-        gCtx.beginPath();
-        gCtx.ellipse((i * 47) % 256, (i * 83) % 256, 5 + (i % 7), 3 + (i % 5), (i % 5) * 0.5, 0, Math.PI * 2);
-        gCtx.fill();
-      }
-      const grassTex = new THREE.CanvasTexture(grassCan);
-      grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping;
-      grassTex.repeat.set(48, 48);
-      grassTex.anisotropy = Math.min(isTouchMobile ? 2 : 4, renderer.capabilities.getMaxAnisotropy());
-      const outerGrass = new THREE.Mesh(
-        new THREE.PlaneGeometry(980, 980),
-        new THREE.MeshLambertMaterial({ map: grassTex })
+      // ==================== FULL CYBER CITY GLB (22 DRAW CALLS, 2.4MB, 21 EXACT BUILDING COLLIDERS!) ====================
+      const outerAsphalt = new THREE.Mesh(
+        new THREE.PlaneGeometry(1600, 1600),
+        new THREE.MeshLambertMaterial({ color: 0x1e2430 })
       );
-      outerGrass.rotation.x = -Math.PI / 2;
-      outerGrass.position.y = -0.06;
-      worldGroup.add(outerGrass);
+      outerAsphalt.rotation.x = -Math.PI / 2;
+      outerAsphalt.position.y = -0.14;
+      worldGroup.add(outerAsphalt);
 
-      // 1. HUGE 440x440 OPEN-WORLD CITY GROUND + ULTRA-LIGHT 1-TAP DETAIL MAP (+0 draw calls!)
-      const cityTex = makeOpenWorldCityTexture(th.ground, th.acc);
-      cityTex.anisotropy = Math.min(isTouchMobile ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
-      const groundMat = new THREE.MeshLambertMaterial({ map: cityTex });
-      groundMat.customProgramCacheKey = () => 'ground_detail_v40';
-      groundMat.onBeforeCompile = (shader) => {
-        shader.uniforms.uDetailMap = { value: _groundDetailTex };
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform sampler2D uDetailMap;')
-          .replace(
-            '#include <map_fragment>',
-            `#include <map_fragment>
-            vec3 det = texture2D( uDetailMap, vUv * 110.0 ).rgb;
-            float lum = diffuseColor.r * 0.3 + diffuseColor.g * 0.59 + diffuseColor.b * 0.11;
-            float detVal = mix( det.g, det.r, clamp( ( lum - 0.22 ) * 3.5, 0.0, 1.0 ) );
-            diffuseColor.rgb *= ( 0.80 + detVal * 0.36 );`
-          );
-      };
-      const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2),
-        groundMat
-      );
-      ground.rotation.x = -Math.PI / 2;
-      worldGroup.add(ground);
+      // Exact AABB building collision boxes extracted from ccity_building_set_1.glb
+      const cyberCityColliders = [{ x: -78.07, z: -19.78, halfW: 11.12, halfD: 12.73 }, { x: -23.64, z: -20.29, halfW: 21.72, halfD: 12.11 }, { x: -56.47, z: -21.22, halfW: 11.34, halfD: 11.5 }, { x: 73.18, z: -64.22, halfW: 11.11, halfD: 11.16 }, { x: 234.49, z: -21.53, halfW: 22.55, halfD: 11.14 }, { x: -142.85, z: -20.78, halfW: 11.06, halfD: 12.36 }, { x: -207.62, z: -21.52, halfW: 31.41, halfD: 9.08 }, { x: -34.82, z: -64.72, halfW: 31.41, halfD: 9.08 }, { x: 31.82, z: -43.13, halfW: 12.73, halfD: 11.12 }, { x: 27.0, z: -25.4, halfW: 7.43, halfD: 6.5 }, { x: 138.32, z: -21.42, halfW: 32.08, halfD: 9.78 }, { x: 159.42, z: -64.48, halfW: 9.78, halfD: 32.08 }, { x: -121.23, z: -21.2, halfW: 10.54, halfD: 11.02 }, { x: 29.92, z: -129.62, halfW: 9.08, halfD: 31.41 }, { x: 30.4, z: -64.77, halfW: 11.02, halfD: 10.54 }, { x: 116.52, z: -43.51, halfW: 11.16, halfD: 11.11 }, { x: -56.55, z: -106.56, halfW: 11.06, halfD: 12.36 }, { x: -56.61, z: -44.19, halfW: 11.16, halfD: 11.11 }, { x: 72.53, z: -108.05, halfW: 12.36, halfD: 11.06 }, { x: 84.36, z: -149.89, halfW: 21.72, halfD: 12.11 }, { x: 94.77, z: -107.6, halfW: 10.54, halfD: 11.02 }];
+      cyberCityColliders.forEach((ob) => obstacles.push(ob));
 
-      // 1B. ENCLOSING HIGHWAY GUARDRAIL + JAGGED LOW-POLY MOUNTAIN RIDGES (1 merged draw call!)
-      const railParts = [];
-      const edge = WORLD_HALF - 3;
-      railParts.push({ geo: new THREE.BoxGeometry(edge * 2, 0.42, 0.28), color: 0xcbd5e1, matrix: m4(0, 0.92, -edge) });
-      railParts.push({ geo: new THREE.BoxGeometry(edge * 2, 0.42, 0.28), color: 0xcbd5e1, matrix: m4(0, 0.92,  edge) });
-      railParts.push({ geo: new THREE.BoxGeometry(0.28, 0.42, edge * 2), color: 0xcbd5e1, matrix: m4(-edge, 0.92, 0) });
-      railParts.push({ geo: new THREE.BoxGeometry(0.28, 0.42, edge * 2), color: 0xcbd5e1, matrix: m4( edge, 0.92, 0) });
-      railParts.push({ geo: new THREE.BoxGeometry(edge * 2, 0.26, 0.22), color: 0x64748b, matrix: m4(0, 0.42, -edge) });
-      railParts.push({ geo: new THREE.BoxGeometry(edge * 2, 0.26, 0.22), color: 0x64748b, matrix: m4(0, 0.42,  edge) });
-      railParts.push({ geo: new THREE.BoxGeometry(0.22, 0.26, edge * 2), color: 0x64748b, matrix: m4(-edge, 0.42, 0) });
-      railParts.push({ geo: new THREE.BoxGeometry(0.22, 0.26, edge * 2), color: 0x64748b, matrix: m4( edge, 0.42, 0) });
-      for (let p = -edge; p <= edge; p += 16) {
-        const refl = Math.abs(p) % 32 === 0 ? 0xf59e0b : 0xef4444;
-        [[p, -edge], [p, edge], [-edge, p], [edge, p]].forEach(([px, pz]) => {
-          railParts.push({ geo: new THREE.BoxGeometry(0.32, 1.35, 0.32), color: 0x334155, matrix: m4(px, 0.68, pz) });
-          railParts.push({ geo: new THREE.BoxGeometry(0.38, 0.20, 0.38), color: refl, matrix: m4(px, 1.25, pz) });
-        });
-      }
-      // Broad, gentle natural mountain ridges strictly OUTSIDE the city perimeter (zero road clipping!)
-      const mtnGeoA = new THREE.CylinderGeometry(0.22, 1.0, 1, 7);
-      const mtnGeoB = new THREE.CylinderGeometry(0.30, 1.0, 1, 8);
-      for (let i = 0; i < 32; i++) {
-        const ang = (i / 32) * Math.PI * 2 + (i % 2) * 0.05;
-        const baseR = 46 + (i % 4) * 12; // max 82 -> scaled 1.35 = 110.7m radius
-        const rad = WORLD_HALF + 150 + (i % 4) * 30; // min 370 -> 370 - 111 = 259m (strictly 39m+ outside WORLD_HALF!)
-        const hx = Math.cos(ang) * rad, hz = Math.sin(ang) * rad;
-        const peakH = 18 + (i % 4) * 6.0 + (i % 3 === 0 ? 5 : 0);
-        const hCol = tp.rock[i % tp.rock.length];
-        railParts.push({
-          geo: i % 2 === 0 ? mtnGeoA : mtnGeoB,
-          color: hCol,
-          matrix: new THREE.Matrix4().compose(
-            new THREE.Vector3(hx, peakH * 0.44 - 2.5, hz),
-            new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang + i * 0.7, 0)),
-            new THREE.Vector3(baseR * 1.35, peakH, baseR * 0.95)
-          )
-        });
-      }
-      worldGroup.add(new THREE.Mesh(mergePartList(railParts, false), sharedStaticMat));
+      const cityHolder = new THREE.Group();
+      worldGroup.add(cityHolder);
 
-      // 2. MERGED COHESIVE PROCEDURAL IRANIAN CITY BUILDINGS (replaces decimated GLBs — 1 DRAW CALL, ZERO road overlap!)
-      const bParts = [];
-      const addB = (geo, col, mat) => bParts.push({ geo, color: col, matrix: mat });
-
-      // Low side garden walls for Babak, Javad & Khodakhast (strictly clear of all roads!)
-      addB(new THREE.BoxGeometry(18, 2.8, 1.6), 0xb07c59, m4(-28, 1.4, -44));
-      obstacles.push({ x: -28, z: -44, halfW: 9.2, halfD: 1.0 });
-      addB(new THREE.BoxGeometry(18, 2.8, 1.6), 0xb07c59, m4( 28, 1.4, -44));
-      obstacles.push({ x:  28, z: -44, halfW: 9.2, halfD: 1.0 });
-
-      // Grid-aligned city blocks — EVERY building verified >= 5m clear of all roads, intersections, parks & NPCs!
-      const awningCols = [0xdc2626, 0x0284c7, 0x059669, 0xd97706, 0x7c3aed, 0x0f766e];
-      const signCols   = [0x1e3a8a, 0x991b1b, 0x065f46, 0x92400e, 0x3b0764, 0x1e293b];
-      const cityBlocks = [
-        // Inner quadrant corner buildings (neatly framing the ±52 parks without touching ±11 or ±79 roads!)
-        { x: -64, z: -24, w: 16, d: 14, h: 13, style: 'mid' },
-        { x:  64, z: -24, w: 16, d: 14, h: 15, style: 'mid' },
-        { x: -64, z:  24, w: 16, d: 14, h: 14, style: 'mid' },
-        { x:  64, z:  24, w: 16, d: 14, h: 12, style: 'mid' },
-        { x: -26, z:  64, w: 14, d: 14, h: 12, style: 'mid' },
-        { x:  26, z:  64, w: 14, d: 14, h: 14, style: 'mid' },
-
-        // Mid-ring apartment & commercial blocks (strictly inside [106..162] between inner ring ±90 and outer loop ±178!)
-        { x: -144, z: -142, w: 22, d: 20, h: 22, style: 'tower' },
-        { x: -118, z: -142, w: 18, d: 18, h: 15, style: 'mid'   },
-        { x: -144, z: -116, w: 20, d: 18, h: 17, style: 'mid'   },
-        { x:  144, z: -142, w: 22, d: 20, h: 24, style: 'tower' },
-        { x:  118, z: -142, w: 18, d: 18, h: 14, style: 'mid'   },
-        { x:  144, z: -116, w: 20, d: 18, h: 18, style: 'mid'   },
-        { x: -144, z:  142, w: 22, d: 20, h: 21, style: 'tower' },
-        { x: -118, z:  142, w: 18, d: 18, h: 15, style: 'mid'   },
-        { x: -144, z:  116, w: 20, d: 18, h: 16, style: 'mid'   },
-        { x:  144, z:  142, w: 22, d: 20, h: 23, style: 'tower' },
-        { x:  118, z:  142, w: 18, d: 18, h: 16, style: 'mid'   },
-        { x:  144, z:  116, w: 20, d: 18, h: 17, style: 'mid'   },
-
-        // North & South mid-ring blocks flanking main boulevard
-        { x: -62, z: -134, w: 20, d: 20, h: 16, style: 'mid'   },
-        { x: -32, z: -134, w: 18, d: 18, h: 13, style: 'mid'   },
-        { x:  32, z: -134, w: 18, d: 18, h: 15, style: 'mid'   },
-        { x:  62, z: -134, w: 20, d: 20, h: 18, style: 'tower' },
-        { x: -62, z:  134, w: 20, d: 20, h: 15, style: 'mid'   },
-        { x: -32, z:  134, w: 18, d: 18, h: 13, style: 'mid'   },
-        { x:  32, z:  134, w: 18, d: 18, h: 14, style: 'mid'   },
-        { x:  62, z:  134, w: 20, d: 20, h: 17, style: 'tower' },
-
-        // East & West mid-ring blocks flanking East-West boulevard
-        { x: -134, z: -56, w: 20, d: 18, h: 19, style: 'tower' },
-        { x: -134, z: -26, w: 18, d: 16, h: 14, style: 'mid'   },
-        { x: -134, z:  26, w: 18, d: 16, h: 15, style: 'mid'   },
-        { x: -134, z:  56, w: 20, d: 18, h: 20, style: 'tower' },
-        { x:  134, z: -56, w: 20, d: 18, h: 21, style: 'tower' },
-        { x:  134, z: -26, w: 18, d: 16, h: 13, style: 'mid'   },
-        { x:  134, z:  26, w: 18, d: 16, h: 16, style: 'mid'   },
-        { x:  134, z:  56, w: 20, d: 18, h: 18, style: 'tower' },
-
-        // Outer skyline towers framing the entire horizon (outside ±188 outer loop)
-        { x: -202, z: -142, w: 22, d: 22, h: 32, style: 'tower' },
-        { x: -202, z:  -74, w: 20, d: 22, h: 24, style: 'tower' },
-        { x: -202, z:  -26, w: 22, d: 20, h: 28, style: 'tower' },
-        { x: -202, z:   26, w: 20, d: 22, h: 25, style: 'tower' },
-        { x: -202, z:   74, w: 22, d: 20, h: 30, style: 'tower' },
-        { x: -202, z:  142, w: 22, d: 22, h: 27, style: 'tower' },
-        { x:  202, z: -142, w: 22, d: 22, h: 30, style: 'tower' },
-        { x:  202, z:  -74, w: 20, d: 22, h: 26, style: 'tower' },
-        { x:  202, z:  -26, w: 22, d: 20, h: 34, style: 'tower' },
-        { x:  202, z:   26, w: 20, d: 22, h: 24, style: 'tower' },
-        { x:  202, z:   74, w: 22, d: 20, h: 29, style: 'tower' },
-        { x:  202, z:  142, w: 22, d: 22, h: 31, style: 'tower' },
-        { x: -142, z: -202, w: 22, d: 22, h: 28, style: 'tower' },
-        { x:  -74, z: -202, w: 22, d: 20, h: 24, style: 'tower' },
-        { x:  -26, z: -202, w: 20, d: 22, h: 32, style: 'tower' },
-        { x:   26, z: -202, w: 22, d: 20, h: 27, style: 'tower' },
-        { x:   74, z: -202, w: 20, d: 22, h: 30, style: 'tower' },
-        { x:  142, z: -202, w: 22, d: 22, h: 25, style: 'tower' },
-        { x: -142, z:  202, w: 22, d: 22, h: 29, style: 'tower' },
-        { x:  -74, z:  202, w: 22, d: 20, h: 23, style: 'tower' },
-        { x:  -26, z:  202, w: 20, d: 22, h: 31, style: 'tower' },
-        { x:   26, z:  202, w: 22, d: 20, h: 26, style: 'tower' },
-        { x:   74, z:  202, w: 20, d: 22, h: 28, style: 'tower' },
-        { x:  142, z:  202, w: 22, d: 22, h: 33, style: 'tower' },
-      ];
-
-      cityBlocks.forEach(({ x: bx, z: bz, w, d, h, style }, idx) => {
-        const col = th.bldg[idx % th.bldg.length];
-        const trimCol = 0xe7dfd3;
-        const darkGlass = 0x1e293b;
-        const warmShop = idx % 2 === 0 ? 0xfef3c7 : 0xfde68a;
-
-        // Main building tower
-        addB(new THREE.BoxGeometry(w, h, d), col, m4(bx, h / 2, bz));
-        // Concrete stone plinth & dark ground-floor shopfront
-        addB(new THREE.BoxGeometry(w + 0.5, 0.55, d + 0.5), 0x64748b, m4(bx, 0.28, bz));
-        addB(new THREE.BoxGeometry(w + 0.25, 3.2, d + 0.25), 0x2c3545, m4(bx, 1.9, bz));
-        // Warm illuminated shop display windows on ground floor
-        addB(new THREE.BoxGeometry(w + 0.34, 1.8, d * 0.62), warmShop, m4(bx, 1.75, bz));
-        addB(new THREE.BoxGeometry(w * 0.62, 1.8, d + 0.34), warmShop, m4(bx, 1.75, bz));
-        // Colorful Persian shop awning + signboard fascia
-        addB(new THREE.BoxGeometry(w + 1.5, 0.36, d + 1.5), awningCols[idx % awningCols.length], m4(bx, 3.62, bz));
-        addB(new THREE.BoxGeometry(w + 0.55, 0.72, d + 0.55), signCols[idx % signCols.length], m4(bx, 4.18, bz));
-
-        // Upper story recessed window bands + architectural floor cornices & balconies (low-poly mobile-fast!)
-        let floorIdx = 0;
-        for (let wy = 6.2; wy < h - 1.5; wy += 3.8) {
-          addB(new THREE.BoxGeometry(w + 0.24, 1.45, d * 0.74), darkGlass, m4(bx, wy, bz));
-          addB(new THREE.BoxGeometry(w * 0.74, 1.45, d + 0.24), darkGlass, m4(bx, wy, bz));
-          addB(new THREE.BoxGeometry(w + 0.55, 0.26, d + 0.55), trimCol, m4(bx, wy - 1.25, bz));
-          if (style === 'mid' && floorIdx % 2 === 0) {
-            addB(new THREE.BoxGeometry(w * 0.34, 0.95, d + 1.35), trimCol, m4(bx, wy - 0.65, bz));
-            addB(new THREE.BoxGeometry(w + 1.35, 0.95, d * 0.34), trimCol, m4(bx, wy - 0.65, bz));
+      const attachLoadedCyberCity = (gltfScene) => {
+        const cityClone = gltfScene.clone(true);
+        cityClone.traverse((ch) => {
+          if (ch.isMesh && ch.material) {
+            const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+            mats.forEach((m) => {
+              if (m.map) {
+                m.map.anisotropy = _maxAniso;
+                m.map.needsUpdate = true;
+              }
+              if ('envMapIntensity' in m) m.envMapIntensity = 0.25;
+              markSharedResource(m);
+            });
+            markSharedResource(ch.geometry);
+            ch.frustumCulled = true;
           }
-          floorIdx++;
-        }
-
-        // Stepped upper crown for tall towers + rooftop parapet & Iranian rooftop details (stairwell + cooler + water tank + antenna)
-        addB(new THREE.BoxGeometry(w + 0.85, 0.85, d + 0.85), 0x475569, m4(bx, h + 0.42, bz));
-        if (style === 'tower') {
-          addB(new THREE.BoxGeometry(w * 0.68, 3.2, d * 0.68), col, m4(bx, h + 2.0, bz));
-          addB(new THREE.BoxGeometry(w * 0.72, 0.5, d * 0.72), 0x475569, m4(bx, h + 3.8, bz));
-          addB(new THREE.BoxGeometry(w * 0.22, 1.8, d * 0.22), 0x64748b, m4(bx + w * 0.14, h + 4.6, bz));
-          addB(new THREE.CylinderGeometry(0.08, 0.14, 4.2, 6), 0x94a3b8, m4(bx - w * 0.12, h + 5.8, bz));
-        } else {
-          // Elevator/stairwell penthouse + evaporative cooler (کولر آبی) + blue water tank (تانکر آب)
-          addB(new THREE.BoxGeometry(w * 0.28, 2.4, d * 0.26), 0x94a3b8, m4(bx + w * 0.16, h + 1.6, bz - d * 0.12));
-          addB(new THREE.BoxGeometry(1.5, 1.15, 1.5), 0xcbd5e1, m4(bx - w * 0.2, h + 1.2, bz + d * 0.15));
-          addB(new THREE.CylinderGeometry(0.75, 0.75, 1.55, 8), 0x0284c7, m4(bx - w * 0.24, h + 1.45, bz - d * 0.18));
-        }
-        obstacles.push({ x: bx, z: bz, halfW: w / 2 + 0.6, halfD: d / 2 + 0.6 });
-      });
-
-      // 2B. BAKED DIRECTIONAL BUILDING SHADOWS ON cityTex (+0 draw calls, 0 GPU frame cost!)
-      try {
-        const ctCtx = cityTex.image.getContext('2d');
-        const cS = cityTex.image.width;
-        const cToPx = (v) => ((v + WORLD_HALF) / (WORLD_HALF * 2)) * cS;
-        const cPxLen = (len) => (len / (WORLD_HALF * 2)) * cS;
-        const sunHoriz = Math.max(1, Math.hypot(th.sunPos[0], th.sunPos[2]));
-        const shDirX = -th.sunPos[0] / sunHoriz;
-        const shDirZ = -th.sunPos[2] / sunHoriz;
-        cityBlocks.forEach(({ x: bx, z: bz, w, d, h }) => {
-          const shLen = Math.min(14, h * 0.42);
-          const px = cToPx(bx), pz = cToPx(bz);
-          const pw = cPxLen(w), pd = cPxLen(d);
-          const ox = cPxLen(shDirX * shLen), oz = cPxLen(shDirZ * shLen);
-          // Soft cast shadow shifted opposite sunLight
-          ctCtx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-          ctCtx.fillRect(px - pw / 2 + ox, pz - pd / 2 + oz, pw, pd);
-          // Tight dark ground-contact AO collar around building base
-          ctCtx.fillStyle = 'rgba(15, 23, 42, 0.26)';
-          ctCtx.fillRect(px - pw / 2 - 4, pz - pd / 2 - 4, pw + 8, pd + 8);
         });
-        cityTex.needsUpdate = true;
-      } catch (_) {}
-
-      // 2C. 3D URBAN STREET FURNITURE MERGED INTO bParts (+0 draw calls!):
-      // Park fountains, benches, trash bins inside the 4 inner parks (±52, ±52)
-      [[-52, -52], [52, -52], [-52, 52], [52, 52]].forEach(([px, pz]) => {
-        // Central stone fountain with turquoise water pool
-        addB(new THREE.CylinderGeometry(2.6, 2.9, 0.65, 10), 0x94a3b8, m4(px, 0.33, pz));
-        addB(new THREE.CylinderGeometry(2.25, 2.25, 0.14, 10), 0x38bdf8, m4(px, 0.62, pz));
-        addB(new THREE.CylinderGeometry(0.45, 0.62, 1.55, 8), 0xcbd5e1, m4(px, 1.1, pz));
-        addB(new THREE.CylinderGeometry(1.05, 0.45, 0.34, 8), 0xe2e8f0, m4(px, 1.9, pz));
-        obstacles.push({ x: px, z: pz, r: 2.8 });
-        // 4 Wooden park benches facing the central fountain
-        [[0, -6.2, 0], [0, 6.2, Math.PI], [-6.2, 0, Math.PI * 0.5], [6.2, 0, -Math.PI * 0.5]].forEach(([ox, oz, ry]) => {
-          const bm = (lx, ly, lz) => new THREE.Matrix4().compose(
-            new THREE.Vector3(px + ox + lx * Math.cos(ry) + lz * Math.sin(ry), ly, pz + oz - lx * Math.sin(ry) + lz * Math.cos(ry)),
-            new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)),
-            new THREE.Vector3(1, 1, 1)
-          );
-          addB(new THREE.BoxGeometry(2.4, 0.14, 0.62), 0x92400e, bm(0, 0.52, 0));
-          addB(new THREE.BoxGeometry(2.4, 0.48, 0.12), 0x78350f, bm(0, 0.86, -0.26));
-          addB(new THREE.BoxGeometry(0.16, 0.52, 0.54), 0x1e293b, bm(-0.95, 0.26, 0));
-          addB(new THREE.BoxGeometry(0.16, 0.52, 0.54), 0x1e293b, bm( 0.95, 0.26, 0));
-        });
-        // Park trash bins near path entrances
-        addB(new THREE.CylinderGeometry(0.28, 0.24, 0.85, 8), 0x15803d, m4(px + 2.6, 0.43, pz - 13.5));
-        addB(new THREE.CylinderGeometry(0.28, 0.24, 0.85, 8), 0x15803d, m4(px - 2.6, 0.43, pz + 13.5));
-      });
-      // Corner Iranian street kiosks (دکه روزنامه‌فروشی) & traffic signposts on clean sidewalk corners
-      [[-32, 32], [32, 32]].forEach(([kx, kz], ki) => {
-        const kCol = ki === 0 ? 0x0f766e : 0xb45309;
-        addB(new THREE.BoxGeometry(3.2, 2.7, 2.6), kCol, m4(kx, 1.35, kz));
-        addB(new THREE.BoxGeometry(3.7, 0.32, 3.1), 0x334155, m4(kx, 2.82, kz));
-        addB(new THREE.BoxGeometry(2.3, 1.05, 0.22), 0xfef3c7, m4(kx, 1.65, kz - 1.32));
-        addB(new THREE.BoxGeometry(2.6, 0.24, 0.65), 0xe2e8f0, m4(kx, 1.05, kz - 1.5));
-        obstacles.push({ x: kx, z: kz, halfW: 1.9, halfD: 1.6 });
-      });
-      // Traffic signs at major central boulevard corners (strictly on sidewalk edges)
-      [[-13.5, -13.5], [13.5, -13.5], [-13.5, 13.5], [13.5, 13.5], [-13.5, -76], [13.5, 76]].forEach(([sx, sz], si) => {
-        addB(new THREE.CylinderGeometry(0.06, 0.08, 3.3, 6), 0x94a3b8, m4(sx, 1.65, sz));
-        addB(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 8), si % 2 === 0 ? 0xdc2626 : 0x0284c7,
-          new THREE.Matrix4().compose(new THREE.Vector3(sx, 3.15, sz), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1)));
-      });
-
-      const cityMesh = new THREE.Mesh(mergePartList(bParts, false), sharedStaticMat);
-      worldGroup.add(cityMesh);
-
-      // 3. INSTANCED STREETLIGHTS lining ALL grand avenues (clear of intersections, 2 draw calls!)
-      const lampSpots = [];
-      for (let i = -160; i <= 160; i += 40) {
-        if (Math.abs(i) < 38 || Math.abs(Math.abs(i) - 90) < 16) continue;
-        lampSpots.push([i, -13], [i, 13], [-13, i], [13, i]);
-      }
-      for (let i = -80; i <= 80; i += 40) {
-        if (Math.abs(i) < 16) continue;
-        lampSpots.push([i, -76], [i, 76], [-76, i], [76, i]);
-      }
-      const lCount = lampSpots.length;
-      // Sculpted streetlight pole + concrete base + overhanging arm merged into 1 single instanced geometry (+0 draw calls!)
-      const poleGeo = mergePartList([
-        { geo: new THREE.CylinderGeometry(0.28, 0.34, 0.75, 6), color: 0x475569, matrix: m4(0, 0.38, 0) },
-        { geo: new THREE.CylinderGeometry(0.11, 0.19, 7.5, 6),  color: 0x334155, matrix: m4(0, 3.85, 0) },
-        { geo: new THREE.BoxGeometry(0.18, 0.16, 1.95),         color: 0x334155, matrix: m4(0, 7.58, 0.85) },
-        { geo: new THREE.BoxGeometry(0.46, 0.18, 0.88),         color: 0x1e293b, matrix: m4(0, 7.62, 1.65) },
-      ], false);
-      const poleInst = new THREE.InstancedMesh(poleGeo, sharedStaticMat, lCount);
-      const bulbInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.36, 0.14, 0.72), new THREE.MeshBasicMaterial({ color: 0xfef08a }), lCount);
-      const lDummy = new THREE.Object3D();
-      lampSpots.forEach(([lx, lz], i) => {
-        // Point lamp arm cleanly toward the adjacent road!
-        let lYaw = 0;
-        if (Math.abs(lz) === 13) lYaw = lz > 0 ? Math.PI : 0;
-        else if (Math.abs(lx) === 13) lYaw = lx > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
-        else if (Math.abs(lz) === 76) lYaw = lz > 0 ? 0 : Math.PI;
-        else if (Math.abs(lx) === 76) lYaw = lx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
-        lDummy.position.set(lx, 0, lz); lDummy.rotation.set(0, lYaw, 0); lDummy.scale.setScalar(1); lDummy.updateMatrix();
-        poleInst.setMatrixAt(i, lDummy.matrix);
-        lDummy.position.set(lx + Math.sin(lYaw) * 1.65, 7.48, lz + Math.cos(lYaw) * 1.65);
-        lDummy.rotation.set(0, lYaw, 0); lDummy.updateMatrix();
-        bulbInst.setMatrixAt(i, lDummy.matrix);
-      });
-      worldGroup.add(poleInst, bulbInst);
-
-      // 4. INSTANCED TREES along sidewalks & inside the 4 inner parks (strictly clear of roads!)
-      const treePositions = [];
-      for (let i = -60; i <= 60; i += 30) {
-        if (Math.abs(i) < 18) continue;
-        treePositions.push([i, -73], [i, 73], [-73, i], [73, i]);
-      }
-      for (let i = -150; i <= 150; i += 50) {
-        if (Math.abs(i) < 22 || Math.abs(Math.abs(i) - 90) < 18) continue;
-        treePositions.push([i, -163], [i, 163], [-163, i], [163, i]);
-      }
-      // Park corner trees inside each of the 4 inner parks (±52, ±52)
-      [[-52, -52], [52, -52], [-52, 52], [52, 52]].forEach(([px, pz]) => {
-        treePositions.push([px - 11, pz - 11], [px + 11, pz - 11], [px - 11, pz + 11], [px + 11, pz + 11]);
-      });
-      // Helper: bake sunlit-top / deep-shaded-bottom vertex gradient onto any foliage geometry (+0 draw calls!)
-      const bakeFoliageGrad = (geo, baseHex, botMult = 0.66, topMult = 1.18) => {
-        const g = geo.index ? geo.toNonIndexed() : geo;
-        g.computeBoundingBox();
-        const minY = g.boundingBox.min.y, span = Math.max(0.01, g.boundingBox.max.y - minY);
-        const pos = g.attributes.position, cols = new Float32Array(pos.count * 3);
-        const bc = new THREE.Color(baseHex);
-        for (let i = 0; i < pos.count; i++) {
-          const t = Math.max(0, Math.min(1, (pos.getY(i) - minY) / span));
-          const m = botMult + (topMult - botMult) * t;
-          cols[i * 3] = Math.min(1, bc.r * m);
-          cols[i * 3 + 1] = Math.min(1, bc.g * m);
-          cols[i * 3 + 2] = Math.min(1, bc.b * m);
-        }
-        g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-        return g;
+        cityHolder.add(cityClone);
       };
-      const tCount = treePositions.length;
-      const trunkGeo = bakeFoliageGrad(new THREE.CylinderGeometry(0.24, 0.44, 6.2, 8), 0x5c3a21, 0.72, 1.08);
-      const trunkInst = new THREE.InstancedMesh(trunkGeo, sharedStaticMat, tCount);
-      const crownGeo = bakeFoliageGrad(new THREE.IcosahedronGeometry(2.5, 1), tp.bushA, 0.64, 1.16);
-      const crownInst = new THREE.InstancedMesh(crownGeo, sharedStaticMat, tCount);
-      const crownTopGeo = bakeFoliageGrad(new THREE.IcosahedronGeometry(1.8, 1), tp.bushB, 0.74, 1.22);
-      const crownTopInst = new THREE.InstancedMesh(crownTopGeo, sharedStaticMat, tCount);
-      const dummy = new THREE.Object3D();
-      treePositions.forEach(([tx, tz], i) => {
-        dummy.position.set(tx, 3.1, tz); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, i * 0.7, 0); dummy.updateMatrix();
-        trunkInst.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(tx, 6.2, tz);
-        dummy.scale.set(1.15, 0.92, 1.15); dummy.updateMatrix();
-        crownInst.setMatrixAt(i, dummy.matrix);
-        dummy.position.set(tx + Math.sin(i) * 0.45, 7.6, tz + Math.cos(i) * 0.45);
-        dummy.scale.set(0.95, 0.85, 0.95); dummy.updateMatrix();
-        crownTopInst.setMatrixAt(i, dummy.matrix);
-        obstacles.push({ x: tx, z: tz, r: 0.9 });
-      });
-      worldGroup.add(trunkInst, crownInst, crownTopInst);
 
-      // 4B. INSTANCED REALISTIC SHRUBS, PARK BUSHES & 3D WILD GRASS TUFTS (natural tones, ZERO intersection overlap!)
-      const bushSpots = [];
-      // Sidewalk shrubs strictly between intersections
-      for (let i = -156; i <= 156; i += 24) {
-        if (Math.abs(i) < 22 || Math.abs(Math.abs(i) - 90) < 18) continue;
-        bushSpots.push([i, -14.5, 0.72], [i, 14.5, 0.72], [-14.5, i, 0.72]);
-        if (!(i < -98 && i > -116)) bushSpots.push([14.5, i, 0.72]);
-      }
-      // Lush bushes inside the 4 inner parks
-      [[-52, -52], [52, -52], [-52, 52], [52, 52]].forEach(([px, pz]) => {
-        [[-8, -5], [8, -5], [-8, 5], [8, 5], [0, -12], [0, 12], [-12, 0], [12, 0]].forEach(([ox, oz]) => {
-          bushSpots.push([px + ox, pz + oz, 0.88]);
+      if (window._cyberCityScene) {
+        attachLoadedCyberCity(window._cyberCityScene);
+      } else if (typeof THREE.GLTFLoader === 'function') {
+        new THREE.GLTFLoader().load('assets/cyber-city.glb?v=4.35', (gltf) => {
+          window._cyberCityScene = gltf.scene;
+          attachLoadedCyberCity(gltf.scene);
         });
-      });
-      // Natural desert/scrub hedgerow shrubs behind perimeter guardrail
-      const gEdge = WORLD_HALF + 6;
-      for (let i = -210; i <= 210; i += 16) {
-        bushSpots.push([i, -gEdge, 1.65], [i, gEdge, 1.65], [-gEdge, i, 1.65], [gEdge, i, 1.65]);
       }
-      // Scattered wild scrub bushes across the outer terrain so distant ground feels alive & natural!
-      for (let i = 0; i < 95; i++) {
-        const a = (i / 95) * Math.PI * 2 + (i % 3) * 0.12;
-        const r = WORLD_HALF + 16 + ((i * 17) % 62);
-        bushSpots.push([Math.cos(a) * r, Math.sin(a) * r, 1.45 + (i % 4) * 0.55]);
-      }
-      const bCount = bushSpots.length;
-      const bushBaseGeo = bakeFoliageGrad(new THREE.DodecahedronGeometry(1.12, 1), tp.bushA, 0.62, 1.14);
-      const bushTopGeo  = bakeFoliageGrad(new THREE.DodecahedronGeometry(0.72, 1), tp.bushB, 0.74, 1.22);
-      const bushBaseInst = new THREE.InstancedMesh(bushBaseGeo, sharedStaticMat, bCount);
-      const bushTopInst  = new THREE.InstancedMesh(bushTopGeo, sharedStaticMat, bCount);
-      const flowerInst   = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 6, 5), new THREE.MeshBasicMaterial({ color: 0xf43f5e }), Math.min(64, bCount));
-      const bDummy = new THREE.Object3D();
-      bushSpots.forEach(([bx, bz, bs], i) => {
-        bDummy.position.set(bx, 0.48 * bs, bz);
-        bDummy.rotation.set(0, i * 1.1, 0);
-        bDummy.scale.set(bs * 1.25, bs * 0.68, bs * 1.05);
-        bDummy.updateMatrix();
-        bushBaseInst.setMatrixAt(i, bDummy.matrix);
-        bDummy.position.set(bx + Math.sin(i) * 0.25 * bs, 0.80 * bs, bz + Math.cos(i) * 0.25 * bs);
-        bDummy.scale.set(bs * 0.88, bs * 0.58, bs * 0.88);
-        bDummy.updateMatrix();
-        bushTopInst.setMatrixAt(i, bDummy.matrix);
-        if (i < 64) {
-          bDummy.position.set(bx + Math.cos(i * 2) * 0.42 * bs, 0.96 * bs, bz + Math.sin(i * 2) * 0.42 * bs);
-          bDummy.scale.setScalar(0.9);
-          bDummy.updateMatrix();
-          flowerInst.setMatrixAt(i, bDummy.matrix);
-        }
-      });
-
-      // 4C. INSTANCED 3D GRASS TUFTS / WILD REEDS (crossed blade clusters around parks & outer scrub — 1 draw call!)
-      const tuftSpots = [];
-      [[-52, -52], [52, -52], [-52, 52], [52, 52]].forEach(([px, pz]) => {
-        for (let k = 0; k < 18; k++) {
-          const ox = ((k * 37) % 28) - 14;
-          const oz = ((k * 59) % 28) - 14;
-          if (Math.abs(ox) < 2.8 || Math.abs(oz) < 2.8) continue;
-          tuftSpots.push([px + ox, pz + oz, 0.75 + (k % 3) * 0.2]);
-        }
-      });
-      for (let i = 0; i < 160; i++) {
-        const a = (i / 160) * Math.PI * 2 + (i % 5) * 0.08;
-        const r = WORLD_HALF + 10 + ((i * 23) % 78);
-        tuftSpots.push([Math.cos(a) * r, Math.sin(a) * r, 1.0 + (i % 4) * 0.38]);
-      }
-      const tuftGeo = new THREE.ConeGeometry(0.45, 1.35, 4);
-      const tuftInst = new THREE.InstancedMesh(tuftGeo, new THREE.MeshLambertMaterial({ color: tp.tuft }), tuftSpots.length);
-      tuftSpots.forEach(([tx, tz, ts], i) => {
-        bDummy.position.set(tx, 0.55 * ts, tz);
-        bDummy.rotation.set((i % 3 - 1) * 0.14, i * 1.3, ((i + 1) % 3 - 1) * 0.14);
-        bDummy.scale.set(ts * 1.15, ts, ts * 0.65);
-        bDummy.updateMatrix();
-        tuftInst.setMatrixAt(i, bDummy.matrix);
-      });
-      worldGroup.add(bushBaseInst, bushTopInst, flowerInst, tuftInst);
 
       // 5. REAL GLB CARS (car-sedan.glb + car-hotrod.glb) in multiple painted variants!
       const carDefs = [
-        // Two parked RIGHT beside the straight boulevard right in front of spawn (z=130)!
-        { x:   6.8, z: 112, yaw: Math.PI,             model: 'sedan',  tint: 0xf8fafc, name: 'سدان سفید',   taxi: false, cruise: false },
-        { x:  -6.8, z: 118, yaw: Math.PI,             model: 'hotrod', tint: 0xfacc15, name: 'هات‌راد زرد',  taxi: false, cruise: false },
-        { x:  -6.8, z:  42, yaw: Math.PI,             model: 'hotrod', tint: 0xef4444, name: 'هات‌راد قرمز', taxi: false, cruise: false },
-        // Cruising Ring Boulevard (±90) & Outer Loop (±178) — ALL drivable!
-        { x:  40, z: -85, yaw:  Math.PI * 0.5, model: 'sedan',  tint: 0x3b82f6, name: 'سدان آبی',    taxi: false, cruise: true, lane: 85,  dir:  1, side: 0, speed: 14 },
-        { x: -40, z:  85, yaw: -Math.PI * 0.5, model: 'sedan',  tint: 0x10b981, name: 'سدان سبز',    taxi: false, cruise: true, lane: 85,  dir: -1, side: 2, speed: 13 },
-        { x:  85, z:  30, yaw:  0,             model: 'hotrod', tint: 0xf97316, name: 'هات‌راد نارنجی', taxi: false, cruise: true, lane: 85, dir: 1, side: 1, speed: 16 },
-        { x: -85, z: -30, yaw:  Math.PI,       model: 'sedan',  tint: 0xe2e8f0, name: 'سدان نقره‌ای', taxi: false, cruise: true, lane: 85,  dir: -1, side: 3, speed: 13 },
-        { x:   0, z: 173, yaw:  Math.PI * 0.5, model: 'sedan',  tint: 0xfacc15, name: 'تاکسی سدان',  taxi: true,  cruise: true, lane: 173, dir:  1, side: 2, speed: 15 },
+        // Parked right on the new main boulevard beside spawn!
+        { x:   9.5, z:  14, yaw: -Math.PI * 0.5, model: 'sedan',  tint: 0xf8fafc, name: 'سدان سفید',   taxi: false, cruise: false },
+        { x: -11.5, z:  16, yaw:  Math.PI * 0.5, model: 'hotrod', tint: 0xfacc15, name: 'هات‌راد زرد',  taxi: false, cruise: false },
+        { x: -34.0, z:   8, yaw:  Math.PI * 0.5, model: 'hotrod', tint: 0xef4444, name: 'هات‌راد قرمز', taxi: false, cruise: false },
+        { x:  42.0, z:  12, yaw: -Math.PI * 0.5, model: 'sedan',  tint: 0x3b82f6, name: 'سدان آبی',    taxi: false, cruise: false },
+        { x: -72.0, z:  14, yaw:  Math.PI * 0.5, model: 'sedan',  tint: 0x10b981, name: 'سدان سبز',    taxi: false, cruise: false },
+        { x:  78.0, z:  18, yaw: -Math.PI * 0.5, model: 'hotrod', tint: 0xf97316, name: 'هات‌راد نارنجی', taxi: false, cruise: false },
+        { x:  14.0, z:  34, yaw:  Math.PI * 0.5, model: 'sedan',  tint: 0xfacc15, name: 'تاکسی سدان',  taxi: true,  cruise: false },
       ];
       carDefs.forEach((def) => {
         const grp = new THREE.Group();
@@ -3910,9 +3548,7 @@
         attachCarGlb(carObj);
       });
 
-      // 5. MISSING PERSON BILLBOARDS + GIANT VIDEO BILLBOARD (billboard-video.mp4!)
-      addMissingBillboards();
-      addVideoBillboard();
+      // New cyber city already has built-in neon landmarks & billboards (skip old procedural billboards!)
 
       // 6. Legacy decimated building GLBs removed in v3.6 — replaced with cohesive procedural Iranian buildings above!
     }
@@ -5250,7 +4886,9 @@
         const targetH = f.type === 'shahrokh' ? 3.08 : 3.02;
         const sc = size.y > 0.01 ? (targetH / size.y) : 0.017;
         clone.scale.setScalar(sc);
-        clone.position.set(-center.x * sc, -box.min.y * sc, -center.z * sc);
+        // Flip 180° so character faces forward (+Z) away from the chase camera instead of backwards!
+        clone.rotation.y = Math.PI;
+        clone.position.set(center.x * sc, -box.min.y * sc, center.z * sc);
 
         const isYellow = (f.type === 'yasin');
         const rigBones = {};
@@ -5276,9 +4914,10 @@
                 mat.emissiveIntensity = 0.34;
               }
             } else if (!isYellow && isOutfit && mat.emissive) {
-              // Slight cool steel rim readability on dark cyberpunk outfit
-              mat.emissive = new THREE.Color(0x1e293b);
-              mat.emissiveIntensity = 0.16;
+              // Crisp cool steel rim separation on dark cyberpunk outfit
+              mat.emissive = new THREE.Color(0x334155);
+              mat.emissiveIntensity = 0.24;
+              if ('roughness' in mat) mat.roughness = Math.min(mat.roughness || 0.7, 0.56);
             }
             if ('envMapIntensity' in mat) mat.envMapIntensity = 0.25;
             child.material = mat;
@@ -8816,12 +8455,37 @@
       if (speedo) speedo.style.display = 'none';
 
       const hType = state.selectedHero, aType = hType === 'shahrokh' ? 'yasin' : 'shahrokh';
-      player = spawnFighter(hType, 'heroes', -2.5, 130, true);
-      player.yaw = Math.PI; // Facing straight down the grand straight boulevard (-Z)!
-      ally = spawnFighter(aType, 'heroes', 2.5, 130, false);
+      player = spawnFighter(hType, 'heroes', -2.5, 16, true);
+      player.yaw = Math.PI; // Facing straight toward the neon Paramount / Laundrymat / GunShop skyline (-Z)!
+      ally = spawnFighter(aType, 'heroes', 2.5, 16, false);
       ally.yaw = Math.PI;
       spawnWaveEnemies();
       spawnAmbientCast();
+      // Keep every spawned fighter & ambient NPC 100% clear of the new city's 21 building colliders!
+      const pushClearOfBuildings = (vec, pad = 2.6) => {
+        if (!vec) return;
+        for (let pass = 0; pass < 3; pass++) {
+          for (let i = 0; i < obstacles.length; i++) {
+            const ob = obstacles[i];
+            if (!ob.halfW) continue;
+            if (Math.abs(vec.x - ob.x) < ob.halfW + pad && Math.abs(vec.z - ob.z) < ob.halfD + pad) {
+              vec.z = ob.z + ob.halfD + pad + 1.5;
+            }
+          }
+        }
+      };
+      fighters.forEach((ft) => {
+        if (!ft.isPlayer && ft.team !== 'heroes') {
+          ft.pos.set((Math.random() - 0.5) * 48, 0, 2 + Math.random() * 24);
+          pushClearOfBuildings(ft.pos, 2.5);
+          ft.root.position.copy(ft.pos);
+        }
+      });
+      if (ambientNpcs && ambientNpcs.whippables) {
+        ambientNpcs.whippables.forEach((w) => {
+          if (w && w.root && w.root.position) pushClearOfBuildings(w.root.position, 2.8);
+        });
+      }
 
       document.getElementById('hud-player-name').textContent = DIALOGUES[hType].name;
       document.getElementById('hud-ally-name').textContent = DIALOGUES[aType].name;
