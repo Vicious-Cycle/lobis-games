@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>شهر رفقای بامرام v4.37 | بازی سه‌بعدی جهان‌باز</title>
+  <title>شهر رفقای دوست‌داشتنی v4.39 | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-  <script src="dialogs-data.js?v=4.37"></script>
+  <script src="dialogs-data.js?v=4.39"></script>
   <style>
     :root {
       --bg-dark: #0b0f19;
@@ -941,6 +941,385 @@
       flex: 1; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2);
       color: #fff; border-radius: 12px; padding: 10px; font-family: inherit; font-weight: 700; cursor: pointer;
     }
+
+    /* ==================== v4.38 PRO GTA-STYLE HUD & MENU THEME (ZERO-BLUR) ==================== */
+    #lobby-screen.screen-overlay {
+      background:
+        linear-gradient(180deg, rgba(5, 7, 11, 0.86) 0%, rgba(5, 7, 11, 0.18) 32%, rgba(5, 7, 11, 0.25) 62%, rgba(5, 7, 11, 0.94) 100%),
+        radial-gradient(circle at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.62) 100%);
+    }
+    .profile-pill {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-right: 3px solid #22c55e;
+      padding: 6px 12px;
+    }
+    .profile-avatar {
+      border-radius: 4px;
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .profile-best { color: #4ade80; }
+    .ver-badge {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #facc15;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+    }
+    .gta-kicker {
+      border-radius: 3px;
+      background: #111827;
+      color: #facc15;
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      padding: 3px 12px;
+      letter-spacing: 0.18em;
+      font-size: 0.64rem;
+    }
+    .gta-title {
+      font-size: clamp(2.2rem, 9.4vw, 3.4rem);
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 52%, #e2e8f0 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 3px 0 #000000) drop-shadow(0 8px 22px rgba(0,0,0,0.88));
+    }
+    .gta-sub {
+      color: #cbd5e1;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+      letter-spacing: 0.02em;
+    }
+    .quick-summary {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 2px solid rgba(250, 204, 21, 0.55);
+      padding: 8px 12px;
+    }
+    .gta-play-btn {
+      border-radius: 5px;
+      background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 100%);
+      color: #090b10;
+      border: 1px solid #ffffff;
+      border-bottom: 3px solid #22c55e;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      letter-spacing: 0.02em;
+      padding: 14px 22px;
+    }
+    .gta-play-btn:active { transform: scale(0.98); background: #22c55e; color: #fff; }
+    .gta-nav-row {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .gta-nav-btn {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-top: 2px solid rgba(255, 255, 255, 0.22);
+      padding: 10px 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+    .gta-nav-btn:active {
+      transform: scale(0.96);
+      background: rgba(34, 197, 94, 0.22);
+      border-color: #22c55e;
+    }
+    .drawer-sheet, .modal-box, .lobby-card {
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(180deg, rgba(11, 14, 20, 0.98), rgba(6, 8, 12, 0.99));
+      border-top: 2px solid #facc15;
+    }
+    .modal-box, .lobby-card { border-radius: 6px; border: 1px solid rgba(255,255,255,0.16); border-top: 3px solid #facc15; }
+
+    /* GTA V Angular Top HUD */
+    .hud-bars {
+      background: rgba(8, 10, 14, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-right: 3px solid #22c55e;
+      border-radius: 4px;
+      padding: 6px 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+    .bar-head { font-size: 0.61rem; font-weight: 800; letter-spacing: 0.01em; color: #f1f5f9; }
+    .bar-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+    }
+    .bar-fill { border-radius: 2px; }
+    .fill-player { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    .fill-energy { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .fill-ally   { background: linear-gradient(90deg, #d97706, #facc15); }
+
+    .mission-pill {
+      background: rgba(8, 10, 14, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: 2px solid #facc15;
+      border-radius: 4px;
+      padding: 4px 11px;
+      color: #f8fafc;
+      letter-spacing: 0.01em;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+    }
+    .score-sub {
+      background: rgba(8, 10, 14, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      padding: 3px 9px;
+      font-weight: 800;
+    }
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(8, 10, 14, 0.84);
+      color: #f8fafc;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+    }
+    .icon-btn:active { background: rgba(255,255,255,0.18); border-color: #facc15; transform: scale(0.92); }
+
+    /* GTA V Rectangular Radar Minimap */
+    #minimap-wrap {
+      width: 72px;
+      height: 72px;
+      border-radius: 4px;
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      outline: 2px solid rgba(8, 10, 14, 0.88);
+      background: rgba(8, 11, 16, 0.92);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    /* GTA Tactical Joystick */
+    .joy-base {
+      background: radial-gradient(circle, rgba(8, 10, 14, 0.42) 0%, rgba(8, 10, 14, 0.72) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.32), 0 6px 18px rgba(0, 0, 0, 0.48);
+    }
+    .joy-knob {
+      width: 40px;
+      height: 40px;
+      background: radial-gradient(circle at 35% 30%, #334155, #0f172a);
+      border: 2px solid rgba(250, 204, 21, 0.88);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+
+    /* GTA V / Mobile Tactical Action Buttons (Smoked Dark + Crisp Accent Ring) */
+    .act-btn {
+      background: rgba(10, 12, 16, 0.76) !important;
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px rgba(0, 0, 0, 0.58);
+      color: #f8fafc;
+      transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .act-btn .lbl {
+      font-size: 0.56rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: rgba(241, 245, 249, 0.92);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    }
+    .act-btn:active {
+      transform: scale(0.91);
+      background: rgba(255, 255, 255, 0.16) !important;
+    }
+    #btn-punch {
+      width: 68px; height: 68px;
+      background: radial-gradient(circle at 50% 35%, rgba(234, 88, 12, 0.42), rgba(10, 12, 16, 0.86)) !important;
+      border: 2.5px solid #f59e0b;
+      color: #fde68a;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 0 16px rgba(245, 158, 11, 0.35), 0 6px 18px rgba(0,0,0,0.62);
+    }
+    #btn-whip {
+      border-color: rgba(251, 146, 60, 0.72);
+      color: #fdba74;
+    }
+    #btn-cage {
+      border-color: rgba(56, 189, 248, 0.72);
+      color: #7dd3fc;
+    }
+    #btn-prison {
+      border-color: rgba(192, 132, 252, 0.72);
+      color: #d8b4fe;
+    }
+    #btn-dash {
+      border-color: rgba(45, 212, 191, 0.78);
+      color: #5eead4;
+    }
+    #btn-dash.nitro-mode {
+      background: radial-gradient(circle at 50% 35%, rgba(14, 165, 233, 0.48), rgba(10, 12, 16, 0.88)) !important;
+      border-color: #38bdf8 !important;
+      color: #e0f2fe !important;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.58);
+    }
+    #btn-combo {
+      border-color: rgba(52, 211, 153, 0.84);
+      color: #6ee7b7;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.28), 0 6px 16px rgba(0,0,0,0.55);
+    }
+    #btn-car {
+      border-color: rgba(56, 189, 248, 0.78);
+      color: #7dd3fc;
+    }
+    #btn-car.driving {
+      background: radial-gradient(circle at 50% 35%, rgba(225, 29, 72, 0.45), rgba(10, 12, 16, 0.88)) !important;
+      border-color: #fb7185 !important;
+      color: #ffe4e6 !important;
+    }
+    #btn-talk {
+      border-color: rgba(74, 222, 128, 0.78);
+      color: #86efac;
+    }
+    #btn-talk.ready {
+      background: radial-gradient(circle at 50% 35%, rgba(22, 163, 74, 0.45), rgba(10, 12, 16, 0.86)) !important;
+      border-color: #4ade80;
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.52), 0 6px 16px rgba(0, 0, 0, 0.55);
+    }
+    #btn-finisher {
+      background: radial-gradient(circle at 50% 35%, rgba(220, 38, 38, 0.46), rgba(10, 12, 16, 0.88)) !important;
+      border: 2px solid #ef4444;
+      color: #fecaca;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.48), 0 6px 16px rgba(0,0,0,0.6);
+    }
+    #speedometer {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.88);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-left: 3px solid #38bdf8;
+      color: #f8fafc;
+    }
+    #quick-service-btn {
+      border-radius: 5px;
+      background: rgba(8, 10, 14, 0.90);
+      border: 1.5px solid #22c55e;
+      border-right: 4px solid #22c55e;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+    #quick-service-btn.therapy-mode {
+      background: rgba(8, 10, 14, 0.90);
+      border-color: #38bdf8;
+      border-right: 4px solid #38bdf8;
+    }
+    #talk-panel {
+      border-radius: 6px;
+      background: rgba(8, 10, 14, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-top: 3px solid #22c55e;
+    }
+    .talk-choice-btn {
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-right: 3px solid #38bdf8;
+    }
+    .talk-choice-btn:hover, .talk-choice-btn:active {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    /* v4.39 GTA V Direct Opening Character Switcher & Full GTA Menus */
+    .gta-char-label {
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #facc15;
+      text-align: right;
+      padding-right: 4px;
+      margin-bottom: -4px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+    }
+    .gta-char-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .gta-char-card {
+      background: rgba(8, 10, 14, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-top: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 5px;
+      padding: 9px 10px;
+      text-align: right;
+      color: #f8fafc;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .gta-char-card:active { transform: scale(0.97); }
+    .gta-char-card.selected[data-hero="shahrokh"] {
+      background: linear-gradient(160deg, rgba(245, 158, 11, 0.20), rgba(8, 10, 14, 0.94));
+      border-color: #f59e0b;
+      border-top: 3px solid #facc15;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.26);
+    }
+    .gta-char-card.selected[data-hero="yasin"] {
+      background: linear-gradient(160deg, rgba(34, 197, 94, 0.20), rgba(8, 10, 14, 0.94));
+      border-color: #22c55e;
+      border-top: 3px solid #4ade80;
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.26);
+    }
+    .gta-char-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .gta-char-badge {
+      width: 30px; height: 30px; border-radius: 4px;
+      display: grid; place-items: center;
+      font-weight: 900; font-size: 0.92rem; color: #090b10; flex-shrink: 0;
+    }
+    .gta-char-badge.shahrokh { background: linear-gradient(135deg, #fde047, #f59e0b); }
+    .gta-char-badge.yasin { background: linear-gradient(135deg, #86efac, #22c55e); }
+    .gta-char-name { font-size: 0.88rem; font-weight: 900; line-height: 1.15; }
+    .gta-char-role { font-size: 0.60rem; color: #94a3b8; font-weight: 700; margin-top: 1px; }
+    .gta-stat-bars { display: flex; flex-direction: column; gap: 4px; }
+    .gta-stat-row {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.58rem; font-weight: 800; color: #cbd5e1;
+    }
+    .gta-stat-row span { width: 32px; flex-shrink: 0; }
+    .gta-stat-trk {
+      flex: 1; height: 4px; background: rgba(255,255,255,0.12);
+      border-radius: 2px; overflow: hidden;
+    }
+    .gta-stat-trk i { display: block; height: 100%; border-radius: 2px; }
+
+    /* Full GTA Pause / Settings / Upgrades / Guide styling */
+    .setting-row, .guide-item, .upg-card, .stat-tile {
+      border-radius: 4px !important;
+      background: rgba(255, 255, 255, 0.04) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      border-right: 2px solid rgba(250, 204, 21, 0.45) !important;
+    }
+    .small-toggle, .pill-btn, .btn-sec, .upg-buy-btn {
+      border-radius: 4px !important;
+    }
+    .pill-btn.selected {
+      border-color: #22c55e !important;
+      background: rgba(34, 197, 94, 0.18) !important;
+    }
+    .drawer-close {
+      border-radius: 4px !important;
+      background: rgba(255,255,255,0.08) !important;
+      border: 1px solid rgba(255,255,255,0.22) !important;
+    }
+    .wallet-bar {
+      border-radius: 4px !important;
+      background: rgba(34, 197, 94, 0.12) !important;
+      border: 1px solid rgba(34, 197, 94, 0.45) !important;
+      color: #86efac !important;
+    }
+    .start-btn {
+      border-radius: 5px !important;
+      background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 100%) !important;
+      color: #090b10 !important;
+      border-bottom: 3px solid #22c55e !important;
+    }
   </style>
 </head>
 <body>
@@ -996,34 +1375,64 @@
             <span class="profile-best" id="profile-best-display">رکورد: 0</span>
           </div>
         </button>
-        <div class="ver-badge">v4.16 · 3D</div>
+        <div class="ver-badge">v4.39 · GTA</div>
       </div>
 
       <div class="gta-hero-logo">
-        <span class="gta-kicker">OPEN WORLD · 3D ACTION</span>
-        <h1 class="gta-title">شهر رفقای بامرام</h1>
-        <p class="gta-sub">اهواز · جیرفت · شیراز — نبرد و کل‌کل خیابان‌ها</p>
+        <span class="gta-kicker">OPEN WORLD · GTA EDITION</span>
+        <h1 class="gta-title">شهر رفقای دوست‌داشتنی</h1>
+        <p class="gta-sub">آزادی کامل · نبرد و کل‌کل خیابان‌ها</p>
       </div>
     </div>
 
     <div class="gta-bottom-dock">
+      <div class="gta-char-label">انتخاب کاراکتر</div>
+      <div class="gta-char-grid">
+        <button type="button" class="gta-char-card selected" data-hero="shahrokh">
+          <div class="gta-char-head">
+            <span class="gta-char-badge shahrokh">ش</span>
+            <div>
+              <div class="gta-char-name">شاهرخ</div>
+              <div class="gta-char-role">سایبرپانک مشکی · مشت و شلاق</div>
+            </div>
+          </div>
+          <div class="gta-stat-bars">
+            <div class="gta-stat-row"><span>قدرت</span><div class="gta-stat-trk"><i style="width:94%;background:#f59e0b"></i></div></div>
+            <div class="gta-stat-row"><span>سرعت</span><div class="gta-stat-trk"><i style="width:82%;background:#38bdf8"></i></div></div>
+          </div>
+        </button>
+        <button type="button" class="gta-char-card" data-hero="yasin">
+          <div class="gta-char-head">
+            <span class="gta-char-badge yasin">ی</span>
+            <div>
+              <div class="gta-char-name">یاسین</div>
+              <div class="gta-char-role">استایل زرد · سرعت و قفس</div>
+            </div>
+          </div>
+          <div class="gta-stat-bars">
+            <div class="gta-stat-row"><span>قدرت</span><div class="gta-stat-trk"><i style="width:84%;background:#f59e0b"></i></div></div>
+            <div class="gta-stat-row"><span>سرعت</span><div class="gta-stat-trk"><i style="width:96%;background:#22c55e"></i></div></div>
+          </div>
+        </button>
+      </div>
+
       <div class="quick-summary" id="menu-summary">
-        <span id="sum-hero">شاهرخ (اهواز)</span>
-        <span class="qs-sep">•</span>
-        <span id="sum-map">شهر اهواز</span>
-        <span class="qs-sep">•</span>
+        <span id="sum-hero">شاهرخ</span>
+        <span class="qs-sep">|</span>
+        <span id="sum-map">شهر رفقای دوست‌داشتنی</span>
+        <span class="qs-sep">|</span>
         <span id="sum-mode">نبرد آزاد</span>
       </div>
 
       <button type="button" class="gta-play-btn" id="btn-start-game">
         <svg class="svg-ico"><use href="#ico-play"/></svg>
-        <span>شروع بازی</span>
+        <span>ورود به شهر</span>
       </button>
 
       <div class="gta-nav-row">
         <button type="button" class="gta-nav-btn" id="btn-open-loadout">
-          <svg class="svg-ico"><use href="#ico-fist"/></svg>
-          <span>قهرمان و شهر</span>
+          <svg class="svg-ico"><use href="#ico-swords"/></svg>
+          <span>مود بازی</span>
         </button>
         <button type="button" class="gta-nav-btn" id="btn-open-upgrades">
           <svg class="svg-ico"><use href="#ico-flame"/></svg>
@@ -1046,7 +1455,7 @@
     <div class="drawer-sheet">
       <div class="drawer-handle"></div>
       <div class="drawer-head">
-        <h3>انتخاب قهرمان، شهر و مود</h3>
+        <h3>انتخاب کاراکتر و مود بازی</h3>
         <button type="button" class="drawer-close" data-close-drawer="sheet-loadout"><svg style="width:14px;height:14px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-close"/></svg></button>
       </div>
 
@@ -1058,28 +1467,24 @@
         <div class="hero-card selected" data-hero="shahrokh" id="pick-shahrokh">
           <div class="hero-top">
             <span class="hero-name" style="color:#ff8f6b;">شاهرخ</span>
-            <span class="hero-city" style="background:rgba(232,93,63,0.3);color:#ffd5c7;">
-              <svg class="svg-ico svg-ico-sm"><use href="#ico-palm"/></svg> اهواز
-            </span>
+            
           </div>
-          <p class="hero-desc">بدنساز پوست برنزه، مشت سنگین و شلاق چرمی جنوب.</p>
+          <p class="hero-desc">استایل سایبرپانک مشکی · مشت سنگین، شلاق و فینیشر مرگبار.</p>
           <div class="hero-ally-note">
             <svg class="svg-ico svg-ico-sm"><use href="#ico-ally"/></svg>
-            متحد: یاسین (جیرفت)
+            متحد: یاسین
           </div>
         </div>
 
         <div class="hero-card" data-hero="yasin" id="pick-yasin">
           <div class="hero-top">
             <span class="hero-name" style="color:#4ade80;">یاسین</span>
-            <span class="hero-city" style="background:rgba(31,184,126,0.3);color:#c6f6d5;">
-              <svg class="svg-ico svg-ico-sm"><use href="#ico-palm"/></svg> جیرفت
-            </span>
+            
           </div>
-          <p class="hero-desc">بدنساز سبزه تیره، سرعت بالا، قفس آهنین و اتحاد.</p>
+          <p class="hero-desc">استایل زرد نئونی · سرعت بالا، قفس آهنین و حمله ترکیبی.</p>
           <div class="hero-ally-note">
             <svg class="svg-ico svg-ico-sm"><use href="#ico-ally"/></svg>
-            متحد: شاهرخ (اهواز)
+            متحد: شاهرخ
           </div>
         </div>
       </div>
@@ -1087,27 +1492,10 @@
       <div class="rivals-strip">
         <span class="rival-chip"><svg class="svg-ico svg-ico-sm" style="color:var(--gold-bright)"><use href="#ico-target"/></svg><strong>حریفان:</strong></span>
         <span class="rival-chip"><span class="dot" style="background:var(--shiraz)"></span>مهدی فمبوی</span>
-        <span class="rival-chip"><span class="dot" style="background:var(--babol)"></span>محمدحسین (بابل)</span>
+        <span class="rival-chip"><span class="dot" style="background:var(--babol)"></span>محمدحسین</span>
       </div>
 
-      <div class="section-label">
-        <svg class="svg-ico"><use href="#ico-citadel"/></svg>
-        شهر جهان‌باز:
-      </div>
-      <div class="option-row" id="map-selector">
-        <button type="button" class="pill-btn selected" data-map="ahvaz">
-          <span class="pill-head"><svg class="svg-ico svg-ico-sm"><use href="#ico-bridge"/></svg> اهواز</span>
-          <small>پل سفید و بلوار</small>
-        </button>
-        <button type="button" class="pill-btn" data-map="jiroft">
-          <span class="pill-head"><svg class="svg-ico svg-ico-sm"><use href="#ico-citadel"/></svg> جیرفت</span>
-          <small>ارگ کهن و نخل</small>
-        </button>
-        <button type="button" class="pill-btn" data-map="shiraz">
-          <span class="pill-head"><svg class="svg-ico svg-ico-sm"><use href="#ico-shiraz"/></svg> شیراز</span>
-          <small>باغ و حوض</small>
-        </button>
-      </div>
+
 
       <div class="section-label">
         <svg class="svg-ico"><use href="#ico-swords"/></svg>
@@ -3803,7 +4191,7 @@
         // Main Persian title
         g.fillStyle = '#fde047';
         g.font = '900 48px Vazirmatn, Tahoma, sans-serif';
-        g.fillText('شهر رفقای بامرام', W / 2 - 26, 68);
+        g.fillText('شهر رفقای دوست‌داشتنی', W / 2 - 26, 68);
 
         // Subtitle
         g.fillStyle = '#f8fafc';
@@ -4717,6 +5105,58 @@
       loadSingleRig('female', 'assets/female-real.glb?v=20261219f');
       loadSingleRig('doom', 'assets/doctor-doom.glb?v=20261220d');
       loadSingleRig('cyberpunk', 'assets/cyberpunk-hero.glb?v=4.30');
+      if (!window._cyberAnimsLoading && !window._cyberAnims) {
+        window._cyberAnimsLoading = true;
+        fetch('assets/anims/cyber-anims.json?v=4.38')
+          .then((r) => r.ok ? r.json() : null)
+          .then((data) => {
+            if (!data || !THREE.AnimationClip || typeof THREE.AnimationClip.parse !== 'function') return;
+            const parsed = {};
+            ['walk', 'run', 'punch', 'finisher'].forEach((k) => {
+              if (data[k]) {
+                try { parsed[k] = THREE.AnimationClip.parse(data[k]); } catch {}
+              }
+            });
+            window._cyberAnims = parsed;
+            if (typeof state !== 'undefined' && state.fighters) {
+              state.fighters.forEach((f) => {
+                if (f && f.isCyberpunkRig) attachCyberAnimsToFighter(f);
+              });
+            }
+          })
+          .catch(() => {});
+      }
+    }
+
+    function attachCyberAnimsToFighter(f) {
+      if (!f || !f.isCyberpunkRig || !f.rigClone || !window._cyberAnims || f.cyberMixer) return;
+      try {
+        const mixer = new THREE.AnimationMixer(f.rigClone);
+        const actions = {};
+        const anims = window._cyberAnims;
+        if (anims.walk) {
+          actions.walk = mixer.clipAction(anims.walk);
+          actions.walk.setLoop(THREE.LoopRepeat, Infinity);
+        }
+        if (anims.run) {
+          actions.run = mixer.clipAction(anims.run);
+          actions.run.setLoop(THREE.LoopRepeat, Infinity);
+        }
+        if (anims.punch) {
+          actions.punch = mixer.clipAction(anims.punch);
+          actions.punch.setLoop(THREE.LoopOnce, 1);
+          actions.punch.clampWhenFinished = false;
+        }
+        if (anims.finisher) {
+          actions.finisher = mixer.clipAction(anims.finisher);
+          actions.finisher.setLoop(THREE.LoopOnce, 1);
+          actions.finisher.clampWhenFinished = false;
+        }
+        f.cyberMixer = mixer;
+        f.cyberActions = actions;
+        f.cyberActiveAnim = null;
+        f._lastAttackAnim = 0;
+      } catch {}
     }
 
     function attachMaleGlbToNpc(npcObj, shirtHex, pantsHex, hairHex, skinHex = 0xd2a17e, animName = 'walk', scaleVec = null, extraType = null) {
@@ -5012,6 +5452,7 @@
         f.cyberIdleTime = Math.random() * 6.0;
         f.rigBones = rigBones;
         if (boneMeta.rHand) f.rightHandAnchor = boneMeta.rHand.bone;
+        attachCyberAnimsToFighter(f);
       } catch (err) {
         // Keep procedural fallback safely
       }
@@ -5031,7 +5472,9 @@
     function updateCyberpunkAnim(f, dt, hSpd) {
       const bm = f.cyberBones;
       if (!bm) return;
+      if (!f.cyberMixer && window._cyberAnims) attachCyberAnimsToFighter(f);
       if (f.dead) {
+        if (f.cyberMixer && f.cyberActiveAnim) { f.cyberMixer.stopAllAction(); f.cyberActiveAnim = null; }
         f.root.rotation.x = THREE.MathUtils.lerp(f.root.rotation.x, -Math.PI / 2, dt * 8);
         f.root.position.y = 0.25;
         return;
@@ -5039,8 +5482,55 @@
       f.root.rotation.x = THREE.MathUtils.lerp(f.root.rotation.x, f.tumble > 0 ? -f.tumble * 0.9 : 0, dt * 10);
       if (f.tumble > 0) f.tumble = Math.max(0, f.tumble - dt * 1.9);
 
-      const isMoving = hSpd > 0.55 && f.cagedTimer <= 0 && !f.imprisoned && !f.prisonMesh && f.stunTimer <= 0;
+      const isDisabled = f.cagedTimer > 0 || f.imprisoned || f.prisonMesh || f.stunTimer > 0;
+      const isMoving = hSpd > 0.55 && !isDisabled;
       const isRun = hSpd > 5.8;
+
+      // Real Mixamo motion-capture playback (Finisher -> Punch -> Run/Walk)
+      if (f.cyberMixer && f.cyberActions && !isDisabled) {
+        const acts = f.cyberActions;
+        const isFin = f.isPlayer && typeof finisherState !== 'undefined' && finisherState.active && acts.finisher;
+        const isPunch = !isFin && f.attackAnim > 0.01 && acts.punch;
+        const freshPunch = isPunch && (f.attackAnim > (f._lastAttackAnim || 0) + 0.04);
+        f._lastAttackAnim = f.attackAnim || 0;
+
+        let want = null;
+        let ts = 1.0;
+        if (isFin) {
+          want = 'finisher';
+          ts = 1.0;
+        } else if (isPunch) {
+          want = 'punch';
+          ts = 1.65;
+        } else if (isMoving && (acts.run || acts.walk)) {
+          want = (isRun && acts.run) ? 'run' : (acts.walk ? 'walk' : 'run');
+          ts = want === 'run'
+            ? THREE.MathUtils.clamp(hSpd / 12.2, 0.78, 1.48)
+            : THREE.MathUtils.clamp(hSpd / 4.2, 0.75, 1.38);
+        }
+
+        if (want && acts[want]) {
+          const next = acts[want];
+          if (f.cyberActiveAnim !== want || freshPunch) {
+            const prev = f.cyberActiveAnim ? acts[f.cyberActiveAnim] : null;
+            next.reset().setEffectiveTimeScale(ts).setEffectiveWeight(1).play();
+            if (prev && prev !== next) {
+              prev.crossFadeTo(next, want === 'punch' || want === 'finisher' ? 0.08 : 0.16, true);
+            }
+            f.cyberActiveAnim = want;
+          } else {
+            next.setEffectiveTimeScale(ts);
+          }
+          f.cyberMixer.update(Math.min(dt, 0.05));
+          return;
+        } else if (f.cyberActiveAnim) {
+          f.cyberMixer.stopAllAction();
+          f.cyberActiveAnim = null;
+        }
+      } else if (f.cyberMixer && f.cyberActiveAnim) {
+        f.cyberMixer.stopAllAction();
+        f.cyberActiveAnim = null;
+      }
       const freq = isRun ? Math.min(13.5, 7.8 + hSpd * 0.32) : (isMoving ? 6.4 : 2.3);
       f.cyberPhase = (f.cyberPhase || 0) + dt * freq;
       f.cyberIdleTime = (f.cyberIdleTime || 0) + dt;
@@ -8472,7 +8962,7 @@
       for (let i = 0; i < pairs; i++) {
         const rz = 88 - i * 38;
         spawnFighter('mahdi', 'rivals', -4.5, rz, false, i === 0 ? 'مهدی فمبوی' : `مهدی فمبوی #${i + 1}`);
-        spawnFighter('mohammadhossein', 'rivals', 4.5, rz - 14, false, i === 0 ? 'محمدحسین (بابل)' : `محمدحسین #${i + 1}`);
+        spawnFighter('mohammadhossein', 'rivals', 4.5, rz - 14, false, i === 0 ? 'محمدحسین' : `محمدحسین #${i + 1}`);
       }
     }
 
@@ -8537,8 +9027,9 @@
         });
       }
 
-      document.getElementById('hud-player-name').textContent = DIALOGUES[hType].name;
-      document.getElementById('hud-ally-name').textContent = DIALOGUES[aType].name;
+      const cleanName = (n) => (n || '').replace(/\s*\([^)]*\)/g, '').trim();
+      document.getElementById('hud-player-name').textContent = cleanName(DIALOGUES[hType].name) || (hType === 'shahrokh' ? 'شاهرخ' : 'یاسین');
+      document.getElementById('hud-ally-name').textContent = cleanName(DIALOGUES[aType].name) || (aType === 'shahrokh' ? 'شاهرخ' : 'یاسین');
 
       triggerDialogue(hType, 'start', true);
       setTimeout(() => { if (state.screen === 'playing') triggerDialogue('mahdi', 'scared', true); }, 2600);
@@ -8552,7 +9043,7 @@
       if (state.score > prevBest) localStorage.setItem('lobis_gta_best_v1', String(state.score));
       refreshMenuProfileAndSummary();
       if (victory) sfx.playVictory();
-      document.getElementById('modal-title').textContent = victory ? 'پیروزی مقتدرانه اهواز و جیرفت!' : 'نبرد به پایان رسید!';
+      document.getElementById('modal-title').textContent = victory ? 'پیروزی مقتدرانه در شهر رفقای دوست‌داشتنی!' : 'نبرد به پایان رسید!';
       document.getElementById('modal-desc').textContent = victory ? 'شاهرخ و یاسین در شهر جهان‌باز بر مهدی و محمدحسین پیروز شدند!' : 'دوباره وارد شهر شو!';
       updateModalStats();
       document.getElementById('btn-modal-primary').textContent = 'بازی مجدد';
@@ -8605,11 +9096,10 @@
       document.getElementById('profile-best-display').textContent = `رکورد: ${best.toLocaleString('en-US')}`;
       const nickInput = document.getElementById('input-nickname');
       if (nickInput && document.activeElement !== nickInput) nickInput.value = localStorage.getItem(LS_NAME) || '';
-      const heroNames = { shahrokh: 'شاهرخ (اهواز)', yasin: 'یاسین (جیرفت)' };
-      const mapNames  = { ahvaz: 'شهر اهواز', jiroft: 'شهر جیرفت', shiraz: 'شهر شیراز' };
+      const heroNames = { shahrokh: 'شاهرخ', yasin: 'یاسین' };
       const modeNames = { brawl: 'نبرد آزاد', capture: 'شکار و زندان', survival: 'موج بقا' };
       document.getElementById('sum-hero').textContent = heroNames[state.selectedHero] || 'شاهرخ';
-      document.getElementById('sum-map').textContent  = mapNames[state.selectedMap] || 'اهواز';
+      document.getElementById('sum-map').textContent  = 'شهر رفقای دوست‌داشتنی';
       document.getElementById('sum-mode').textContent = modeNames[state.selectedMode] || 'نبرد آزاد';
     }
     document.getElementById('input-nickname').addEventListener('input', (e) => {
@@ -8626,10 +9116,15 @@
       refreshMenuProfileAndSummary();
     });
 
-    document.querySelectorAll('.hero-card').forEach(c => c.addEventListener('click', () => {
-      document.querySelectorAll('.hero-card').forEach(x => x.classList.remove('selected'));
-      c.classList.add('selected'); state.selectedHero = c.dataset.hero;
+    const selectHeroUI = (heroKey) => {
+      state.selectedHero = heroKey;
+      document.querySelectorAll('.hero-card, .gta-char-card').forEach((x) => {
+        x.classList.toggle('selected', x.dataset.hero === heroKey);
+      });
       refreshMenuProfileAndSummary();
+    };
+    document.querySelectorAll('.hero-card, .gta-char-card').forEach(c => c.addEventListener('click', () => {
+      selectHeroUI(c.dataset.hero);
     }));
     document.querySelectorAll('#map-selector .pill-btn').forEach(b => b.addEventListener('click', () => {
       document.querySelectorAll('#map-selector .pill-btn').forEach(x => x.classList.remove('selected'));
@@ -8705,12 +9200,38 @@
     const mmCtx = document.getElementById('minimap').getContext('2d');
     function drawMinimap() {
       mmCtx.clearRect(0, 0, 84, 84);
-      mmCtx.fillStyle = 'rgba(15, 23, 42, 0.92)'; mmCtx.fillRect(0, 0, 84, 84);
-      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; mmCtx.lineWidth = 3;
-      mmCtx.strokeRect(24, 24, 36, 36); // Inner Ring road on minimap
-      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.2)'; mmCtx.lineWidth = 2;
-      mmCtx.strokeRect(10, 10, 64, 64); // Outer Loop on minimap
+      // GTA V Tactical Dark Radar background
+      mmCtx.fillStyle = '#0f131a'; mmCtx.fillRect(0, 0, 84, 84);
+      // Radar grid lines
+      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.08)'; mmCtx.lineWidth = 1;
+      for (let g = 21; g < 84; g += 21) {
+        mmCtx.beginPath(); mmCtx.moveTo(g, 0); mmCtx.lineTo(g, 84); mmCtx.stroke();
+        mmCtx.beginPath(); mmCtx.moveTo(0, g); mmCtx.lineTo(84, g); mmCtx.stroke();
+      }
       const scale = 78 / (WORLD_HALF * 2);
+      // Main GTA Boulevard + cross roads
+      mmCtx.fillStyle = '#2b3445';
+      mmCtx.fillRect(0, 42 + 2 * scale, 84, 16 * scale + 6);
+      mmCtx.fillRect(42 - 4, 0, 8, 84);
+      // Exact city building footprints on radar
+      mmCtx.fillStyle = '#1b2230';
+      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      mmCtx.lineWidth = 0.7;
+      for (let i = 0; i < obstacles.length; i++) {
+        const ob = obstacles[i];
+        if (!ob.halfW) continue;
+        const bx = 42 + (ob.x - ob.halfW) * scale;
+        const bz = 42 + (ob.z - ob.halfD) * scale;
+        const bw = Math.max(2, ob.halfW * 2 * scale);
+        const bd = Math.max(2, ob.halfD * 2 * scale);
+        mmCtx.fillRect(bx, bz, bw, bd);
+        mmCtx.strokeRect(bx, bz, bw, bd);
+      }
+      // Subtle compass N indicator
+      mmCtx.fillStyle = '#facc15';
+      mmCtx.font = 'bold 8px sans-serif';
+      mmCtx.textAlign = 'center';
+      mmCtx.fillText('N', 42, 9);
       for (const c of drivableCars) {
         mmCtx.fillStyle = c.driven ? '#facc15' : '#38bdf8';
         mmCtx.fillRect(40.5 + c.pos.x * scale, 40.5 + c.pos.z * scale, 3, 3);
@@ -9106,7 +9627,7 @@
 
     function animate() {
       requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
+      let dt = Math.min(clock.getDelta(), 0.05); const time = clock.elapsedTime;
 
       if (state.screen === 'lobby') {
         const ang = time * 0.14;
@@ -9281,6 +9802,7 @@
         updateAmbientCast(dt, time);
         updateDoctorDoom(dt, time);
         if (ambientNpcs) {
+          const _animTick = (window._perfFrame = (window._perfFrame || 0) + 1);
           if (_rigAssets.female.loaded) {
             if (!ambientNpcs._femaleRigAttached) {
               ambientNpcs._femaleRigAttached = true;
@@ -9301,7 +9823,6 @@
               if (ambientNpcs.strangerGirl) attachFemaleGlbToNpc(ambientNpcs.strangerGirl, 0xa855f7, 0x1e1b4b, 0x27150e, 'idle');
               if (ambientNpcs.sogand) attachFemaleGlbToNpc(ambientNpcs.sogand, 0xec4899, 0x1e293b, 0x3b1f14, 'walk');
             }
-            const _animTick = (window._perfFrame = (window._perfFrame || 0) + 1);
             // Enforce live building collision + boulevard bounds on all moving ambient NPCs so nobody walks into walls!
             if (ambientNpcs.whippables) {
               for (let wi = 0; wi < ambientNpcs.whippables.length; wi++) {
