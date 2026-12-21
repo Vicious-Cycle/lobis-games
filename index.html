@@ -3942,33 +3942,33 @@
 
       const themes = {
         ahvaz: {
-          sky: 0x386ba6, fog: 0x5d7694, fogNear: 135, fogFar: 420,
-          sun: 0xffe0b8, sunInt: 1.52, sunPos: [-58, 46, 44],
-          hemiSky: 0xaad0f5, hemiGnd: 0x3a3245, hemiInt: 0.96,
-          rimCol: 0x60a5fa, rimInt: 0.72, exposure: 1.24,
-          skyTop: '#162c52', skyMid: '#254a80', skyLow: '#4f7aa8', skyHor: '#5d7694',
-          ground: '#c7a47b', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm'
+          sky: 0x5ea2e8, fog: 0x8fb2d4, fogNear: 165, fogFar: 500,
+          sun: 0xfff0d4, sunInt: 1.88, sunPos: [-58, 52, 44],
+          hemiSky: 0xd8eeff, hemiGnd: 0x6f687a, hemiInt: 1.32,
+          rimCol: 0x93c5fd, rimInt: 0.96, exposure: 1.36,
+          skyTop: '#245ea8', skyMid: '#4589d6', skyLow: '#82b5e6', skyHor: '#8fb2d4',
+          ground: '#d8ba93', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm'
         },
         jiroft: {
-          sky: 0x1a8db5, fog: 0x4f7886, fogNear: 140, fogFar: 430,
-          sun: 0xfff0b3, sunInt: 1.55, sunPos: [28, 78, 22],
-          hemiSky: 0xbce6fa, hemiGnd: 0x32422d, hemiInt: 0.94,
-          rimCol: 0x60a5fa, rimInt: 0.68, exposure: 1.24,
-          skyTop: '#114466', skyMid: '#0b6ea0', skyLow: '#3a95b5', skyHor: '#4f7886',
-          ground: '#c9a976', acc: '#1fb87e', bldg: [0xd9a76c, 0xc2874c, 0xb57b45], tree: 'palm'
+          sky: 0x38b2d8, fog: 0x80b5c7, fogNear: 170, fogFar: 510,
+          sun: 0xfff6cf, sunInt: 1.92, sunPos: [28, 82, 22],
+          hemiSky: 0xddf6ff, hemiGnd: 0x5f735c, hemiInt: 1.30,
+          rimCol: 0x93c5fd, rimInt: 0.94, exposure: 1.36,
+          skyTop: '#166996', skyMid: '#249ad1', skyLow: '#6ec4de', skyHor: '#80b5c7',
+          ground: '#dac090', acc: '#1fb87e', bldg: [0xd9a76c, 0xc2874c, 0xb57b45], tree: 'palm'
         },
         shiraz: {
-          sky: 0x2d5ca8, fog: 0x53708e, fogNear: 140, fogFar: 430,
-          sun: 0xfff4d4, sunInt: 1.50, sunPos: [45, 70, 35],
-          hemiSky: 0xaad0f5, hemiGnd: 0x2d4232, hemiInt: 0.94,
-          rimCol: 0x7dd3fc, rimInt: 0.70, exposure: 1.24,
-          skyTop: '#143861', skyMid: '#2252a6', skyLow: '#5082bd', skyHor: '#53708e',
-          ground: '#c7b49c', acc: '#b45ce8', bldg: [0xd6c2a8, 0xb88b68, 0xc9a88a], tree: 'cypress'
+          sky: 0x4f8ee0, fog: 0x89add0, fogNear: 170, fogFar: 510,
+          sun: 0xfff8e1, sunInt: 1.86, sunPos: [45, 74, 35],
+          hemiSky: 0xd8eeff, hemiGnd: 0x607364, hemiInt: 1.30,
+          rimCol: 0x93c5fd, rimInt: 0.95, exposure: 1.36,
+          skyTop: '#1f5a9e', skyMid: '#3b82d6', skyLow: '#7fb2e6', skyHor: '#89add0',
+          ground: '#d8c8b2', acc: '#b45ce8', bldg: [0xd6c2a8, 0xb88b68, 0xc9a88a], tree: 'cypress'
         }
       };
       const th = themes[mapKey] || themes.ahvaz;
       scene.background = new THREE.Color(th.fog);
-      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0033 : 0.0031);
+      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0025 : 0.0024);
       sunLight.color.setHex(th.sun);
       sunLight.intensity = th.sunInt;
       sunLight.position.set(th.sunPos[0], th.sunPos[1], th.sunPos[2]);
@@ -4082,19 +4082,19 @@
       worldGroup.add(cloudInst);
 
       // ==================== FULL CYBER CITY GLB (22 DRAW CALLS, 2.4MB, 21 EXACT BUILDING COLLIDERS!) ====================
-      // Procedural distant urban ground texture (eliminates white/blank void beyond guardrails — 1 single DC!)
+      // Procedural distant urban ground texture (bright crisp daylight horizon beyond guardrails — 1 single DC!)
       const gCan = document.createElement('canvas'); gCan.width = 256; gCan.height = 256;
       const gg = gCan.getContext('2d');
-      gg.fillStyle = mapKey === 'jiroft' ? '#2c3d37' : '#2a3544';
+      gg.fillStyle = mapKey === 'jiroft' ? '#4a6258' : '#4a5a6e';
       gg.fillRect(0, 0, 256, 256);
       // Subtle city blocks & avenues
-      gg.fillStyle = mapKey === 'jiroft' ? '#364d45' : '#354354';
+      gg.fillStyle = mapKey === 'jiroft' ? '#587468' : '#586a80';
       for (let by = 14; by < 256; by += 64) {
         for (let bx = 14; bx < 256; bx += 64) {
           gg.fillRect(bx, by, 44, 44);
-          gg.fillStyle = 'rgba(15, 23, 34, 0.55)';
+          gg.fillStyle = 'rgba(30, 44, 62, 0.36)';
           gg.fillRect(bx + 5, by + 5, 34, 34);
-          gg.fillStyle = mapKey === 'jiroft' ? '#263832' : '#232c38';
+          gg.fillStyle = mapKey === 'jiroft' ? '#587468' : '#586a80';
         }
       }
       // Subtle road lane dashes & warm distant streetlamp dots
@@ -4190,22 +4190,22 @@
       }
       worldGroup.add(new THREE.Mesh(mergePartList(borderParts, false), sharedStaticMat));
 
-      // 1-Draw-Call distant glowing city-window horizon band with solid dark base (no white gaps between towers!)
+      // 1-Draw-Call distant city-window horizon band with solid grounded base (no floating gaps!)
       const winCan = document.createElement('canvas'); winCan.width = 1024; winCan.height = 128;
       const wg = winCan.getContext('2d');
       wg.clearRect(0, 0, 1024, 128);
-      wg.fillStyle = 'rgba(18, 26, 38, 1.0)';
-      wg.fillRect(0, 96, 1024, 32);
+      wg.fillStyle = 'rgba(54, 72, 94, 0.96)';
+      wg.fillRect(0, 82, 1024, 46);
       for (let bx = 0; bx < 1024; ) {
         const w = 14 + Math.floor(Math.random() * 24);
-        const h = 34 + Math.floor(Math.random() * 86);
-        wg.fillStyle = 'rgba(20, 30, 44, 0.90)';
+        const h = 40 + Math.floor(Math.random() * 80);
+        wg.fillStyle = 'rgba(44, 62, 84, 0.88)';
         wg.fillRect(bx, 128 - h, w, h);
-        // Subtle warm amber & cool cyan window dots
+        // Subtle warm daylight reflection & cool glass window dots
         for (let wy = 128 - h + 6; wy < 120; wy += 7) {
           for (let wx = bx + 3; wx < bx + w - 4; wx += 5) {
-            if (Math.random() < 0.36) {
-              wg.fillStyle = Math.random() < 0.72 ? 'rgba(253, 224, 71, 0.58)' : 'rgba(56, 189, 248, 0.54)';
+            if (Math.random() < 0.34) {
+              wg.fillStyle = Math.random() < 0.65 ? 'rgba(226, 240, 255, 0.55)' : 'rgba(253, 230, 138, 0.48)';
               wg.fillRect(wx, wy, 2.5, 3.5);
             }
           }
@@ -4293,12 +4293,15 @@
                 markSharedResource(tm);
                 return tm;
               }
+              const isRoadMesh = nm.includes('road') || nm.includes('asphalt') || nm.includes('street') || nm.includes('ground') || nm.includes('pave') || nm.includes('floor');
+              const baseCol = m.color ? m.color.clone() : new THREE.Color(0xffffff);
+              baseCol.multiplyScalar(isRoadMesh ? 1.42 : 1.08);
               const lm = new THREE.MeshLambertMaterial({
-                color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+                color: baseCol,
                 map: m.map || null,
-                emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+                emissive: m.emissive ? m.emissive.clone() : new THREE.Color(isRoadMesh ? 0x283240 : 0x0e141c),
                 emissiveMap: m.emissiveMap || null,
-                emissiveIntensity: m.emissiveIntensity !== undefined ? m.emissiveIntensity : 1.0,
+                emissiveIntensity: m.emissiveIntensity !== undefined && m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > 0.01) ? m.emissiveIntensity : (isRoadMesh ? 0.36 : 0.14),
                 transparent: !!m.transparent,
                 opacity: m.opacity !== undefined ? m.opacity : 1.0,
                 side: m.side
@@ -10011,7 +10014,7 @@
       if (!player || state.activeCar || player.dead) return null;
       let best = null, bestD = maxDist;
       for (const f of fighters) {
-        if (!f || f.isPlayer || f.dead || f.imprisoned) continue;
+        if (!f || f.isPlayer || f.team === 'heroes' || f.type === 'shahrokh' || f.type === 'yasin' || f.dead || f.imprisoned) continue;
         const d = player.pos.distanceTo(f.pos);
         if (d < bestD) { bestD = d; best = { type: 'fighter', obj: f, pos: f.pos, name: f.name }; }
       }
@@ -10028,6 +10031,7 @@
       if (finisherState.active || state.activeCar || !player || player.dead || state.finisherCd > 0) return;
       const tgt = findFinisherTarget(9.5);
       if (!tgt) { showPopText(player.pos, 'کسی نزدیک نیست برای فینیشر!', '#fb7185'); return; }
+      if (tgt.type === 'fighter' && tgt.obj && (tgt.obj.team === 'heroes' || tgt.obj.type === 'shahrokh' || tgt.obj.type === 'yasin')) return;
       finisherState.active = true;
       finisherState.timer = 3.60;
       finisherState.phase = 1;
