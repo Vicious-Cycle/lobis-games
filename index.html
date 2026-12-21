@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>شهر رفقای بامرام v4.35 | بازی سه‌بعدی جهان‌باز</title>
+  <title>شهر رفقای دوست‌داشتنی v4.41 | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-  <script src="dialogs-data.js?v=4.35"></script>
+  <script src="dialogs-data.js?v=4.41"></script>
   <style>
     :root {
       --bg-dark: #0b0f19;
@@ -742,7 +742,7 @@
     #btn-finisher { width: 56px; height: 56px; right: 134px; bottom: 146px; z-index: 6; background: radial-gradient(circle at 30% 30%, #ef4444, #7f1d1d); border-color: #fde047; box-shadow: 0 0 18px rgba(239,68,68,0.72); }
     #btn-finisher.dimmed { opacity: 0.55; box-shadow: 0 4px 12px rgba(0,0,0,0.45); }
     #quick-service-btn {
-      position: fixed; left: 50%; bottom: 208px; transform: translateX(-50%);
+      position: fixed; left: 50%; bottom: 228px; transform: translateX(-50%);
       z-index: 60; display: none; align-items: center; gap: 7px;
       padding: 9px 18px; border-radius: 999px; font-family: inherit;
       font-size: 0.84rem; font-weight: 900; color: #fff; cursor: pointer; pointer-events: auto;
@@ -918,11 +918,15 @@
       .hero-grid { grid-template-columns: 1fr; }
       .lobby-card { padding: 12px; }
     }
-    @media (max-width: 420px) {
-      #action-pad { transform: scale(0.90); transform-origin: bottom right; }
-      #joystick-zone { transform: scale(0.90); transform-origin: bottom left; }
+    @media (max-width: 480px) {
+      #action-pad { transform: scale(0.86); transform-origin: bottom right; }
+      #joystick-zone { transform: scale(0.86); transform-origin: bottom left; }
+      #quick-service-btn { bottom: 206px; font-size: 0.74rem; padding: 7px 14px; max-width: 92vw; }
       #combo-hud { top: 102px; right: 8px; padding: 4px 8px; }
-      #dialogue-box { top: 108px; }
+      #dialogue-box { top: 112px; max-width: 92vw; font-size: 0.78rem; }
+      #minimap-wrap { transform: scale(0.84); transform-origin: top left; }
+      #hud-mission { font-size: 0.68rem; padding: 4px 10px; }
+      .score-strip { font-size: 0.66rem; gap: 5px; padding: 3px 7px; }
     }
 
     /* ==================== MODAL ==================== */
@@ -940,6 +944,407 @@
     .btn-sec {
       flex: 1; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2);
       color: #fff; border-radius: 12px; padding: 10px; font-family: inherit; font-weight: 700; cursor: pointer;
+    }
+
+    /* ==================== v4.38 PRO GTA-STYLE HUD & MENU THEME (ZERO-BLUR) ==================== */
+    #lobby-screen.screen-overlay {
+      background:
+        linear-gradient(180deg, rgba(5, 7, 11, 0.86) 0%, rgba(5, 7, 11, 0.18) 32%, rgba(5, 7, 11, 0.25) 62%, rgba(5, 7, 11, 0.94) 100%),
+        radial-gradient(circle at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.62) 100%);
+    }
+    .profile-pill {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-right: 3px solid #22c55e;
+      padding: 6px 12px;
+    }
+    .profile-avatar {
+      border-radius: 4px;
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .profile-best { color: #4ade80; }
+    .ver-badge {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #facc15;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+    }
+    .gta-kicker {
+      border-radius: 3px;
+      background: #111827;
+      color: #facc15;
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      padding: 3px 12px;
+      letter-spacing: 0.18em;
+      font-size: 0.64rem;
+    }
+    .gta-title {
+      font-size: clamp(2.2rem, 9.4vw, 3.4rem);
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 52%, #e2e8f0 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 3px 0 #000000) drop-shadow(0 8px 22px rgba(0,0,0,0.88));
+    }
+    .gta-sub {
+      color: #cbd5e1;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+      letter-spacing: 0.02em;
+    }
+    .quick-summary {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 2px solid rgba(250, 204, 21, 0.55);
+      padding: 8px 12px;
+    }
+    .gta-play-btn {
+      border-radius: 5px;
+      background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 100%);
+      color: #090b10;
+      border: 1px solid #ffffff;
+      border-bottom: 3px solid #22c55e;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      letter-spacing: 0.02em;
+      padding: 14px 22px;
+    }
+    .gta-play-btn:active { transform: scale(0.98); background: #22c55e; color: #fff; }
+    .gta-nav-row {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .gta-nav-btn {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-top: 2px solid rgba(255, 255, 255, 0.22);
+      padding: 10px 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+    .gta-nav-btn:active {
+      transform: scale(0.96);
+      background: rgba(34, 197, 94, 0.22);
+      border-color: #22c55e;
+    }
+    .drawer-sheet, .modal-box, .lobby-card {
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(180deg, rgba(11, 14, 20, 0.98), rgba(6, 8, 12, 0.99));
+      border-top: 2px solid #facc15;
+    }
+    .modal-box, .lobby-card { border-radius: 6px; border: 1px solid rgba(255,255,255,0.16); border-top: 3px solid #facc15; }
+
+    /* GTA V Angular Top HUD */
+    .hud-bars {
+      background: rgba(8, 10, 14, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-right: 3px solid #22c55e;
+      border-radius: 4px;
+      padding: 6px 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+    .bar-head { font-size: 0.61rem; font-weight: 800; letter-spacing: 0.01em; color: #f1f5f9; }
+    .bar-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+    }
+    .bar-fill { border-radius: 2px; }
+    .fill-player { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    .fill-energy { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .fill-ally   { background: linear-gradient(90deg, #d97706, #facc15); }
+
+    .mission-pill {
+      background: rgba(8, 10, 14, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: 2px solid #facc15;
+      border-radius: 4px;
+      padding: 4px 11px;
+      color: #f8fafc;
+      letter-spacing: 0.01em;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+    }
+    .score-sub {
+      background: rgba(8, 10, 14, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      padding: 3px 9px;
+      font-weight: 800;
+    }
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(8, 10, 14, 0.84);
+      color: #f8fafc;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+    }
+    .icon-btn:active { background: rgba(255,255,255,0.18); border-color: #facc15; transform: scale(0.92); }
+
+    /* GTA V Rectangular Radar Minimap */
+    #minimap-wrap {
+      width: 72px;
+      height: 72px;
+      border-radius: 4px;
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      outline: 2px solid rgba(8, 10, 14, 0.88);
+      background: rgba(8, 11, 16, 0.92);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    /* GTA Tactical Joystick */
+    .joy-base {
+      background: radial-gradient(circle, rgba(8, 10, 14, 0.42) 0%, rgba(8, 10, 14, 0.72) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.32), 0 6px 18px rgba(0, 0, 0, 0.48);
+    }
+    .joy-knob {
+      width: 40px;
+      height: 40px;
+      background: radial-gradient(circle at 35% 30%, #334155, #0f172a);
+      border: 2px solid rgba(250, 204, 21, 0.88);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+
+    /* GTA V / Mobile Tactical Action Buttons (Smoked Dark + Crisp Accent Ring) */
+    .act-btn {
+      background: rgba(10, 12, 16, 0.76) !important;
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px rgba(0, 0, 0, 0.58);
+      color: #f8fafc;
+      transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .act-btn .lbl {
+      font-size: 0.56rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: rgba(241, 245, 249, 0.92);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    }
+    .act-btn:active {
+      transform: scale(0.91);
+      background: rgba(255, 255, 255, 0.16) !important;
+    }
+    #btn-punch {
+      width: 68px; height: 68px;
+      background: radial-gradient(circle at 50% 35%, rgba(234, 88, 12, 0.42), rgba(10, 12, 16, 0.86)) !important;
+      border: 2.5px solid #f59e0b;
+      color: #fde68a;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 0 16px rgba(245, 158, 11, 0.35), 0 6px 18px rgba(0,0,0,0.62);
+    }
+    #btn-whip {
+      border-color: rgba(251, 146, 60, 0.72);
+      color: #fdba74;
+    }
+    #btn-cage {
+      border-color: rgba(56, 189, 248, 0.72);
+      color: #7dd3fc;
+    }
+    #btn-prison {
+      border-color: rgba(192, 132, 252, 0.72);
+      color: #d8b4fe;
+    }
+    #btn-dash {
+      border-color: rgba(45, 212, 191, 0.78);
+      color: #5eead4;
+    }
+    #btn-dash.nitro-mode {
+      background: radial-gradient(circle at 50% 35%, rgba(14, 165, 233, 0.48), rgba(10, 12, 16, 0.88)) !important;
+      border-color: #38bdf8 !important;
+      color: #e0f2fe !important;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.58);
+    }
+    #btn-combo {
+      border-color: rgba(52, 211, 153, 0.84);
+      color: #6ee7b7;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.28), 0 6px 16px rgba(0,0,0,0.55);
+    }
+    #btn-car {
+      border-color: rgba(56, 189, 248, 0.78);
+      color: #7dd3fc;
+    }
+    #btn-car.driving {
+      background: radial-gradient(circle at 50% 35%, rgba(225, 29, 72, 0.45), rgba(10, 12, 16, 0.88)) !important;
+      border-color: #fb7185 !important;
+      color: #ffe4e6 !important;
+    }
+    #btn-talk {
+      border-color: rgba(74, 222, 128, 0.78);
+      color: #86efac;
+    }
+    #btn-talk.ready {
+      background: radial-gradient(circle at 50% 35%, rgba(22, 163, 74, 0.45), rgba(10, 12, 16, 0.86)) !important;
+      border-color: #4ade80;
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.52), 0 6px 16px rgba(0, 0, 0, 0.55);
+    }
+    #btn-finisher {
+      background: radial-gradient(circle at 50% 35%, rgba(220, 38, 38, 0.46), rgba(10, 12, 16, 0.88)) !important;
+      border: 2px solid #ef4444;
+      color: #fecaca;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.48), 0 6px 16px rgba(0,0,0,0.6);
+    }
+    #speedometer {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.88);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-left: 3px solid #38bdf8;
+      color: #f8fafc;
+    }
+    #quick-service-btn {
+      border-radius: 5px;
+      background: rgba(8, 10, 14, 0.90);
+      border: 1.5px solid #22c55e;
+      border-right: 4px solid #22c55e;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+    #quick-service-btn.therapy-mode {
+      background: rgba(8, 10, 14, 0.90);
+      border-color: #38bdf8;
+      border-right: 4px solid #38bdf8;
+    }
+    #talk-panel {
+      border-radius: 6px;
+      background: rgba(8, 10, 14, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-top: 3px solid #22c55e;
+    }
+    .talk-choice-btn {
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-right: 3px solid #38bdf8;
+    }
+    .talk-choice-btn:hover, .talk-choice-btn:active {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    /* v4.39 GTA V Direct Opening Character Switcher & Full GTA Menus */
+    .gta-char-label {
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #facc15;
+      text-align: right;
+      padding-right: 4px;
+      margin-bottom: -4px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+    }
+    .gta-char-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .gta-char-card {
+      background: rgba(8, 10, 14, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-top: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 5px;
+      padding: 9px 10px;
+      text-align: right;
+      color: #f8fafc;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .gta-char-card:active { transform: scale(0.97); }
+    .gta-char-card.selected[data-hero="shahrokh"] {
+      background: linear-gradient(160deg, rgba(245, 158, 11, 0.20), rgba(8, 10, 14, 0.94));
+      border-color: #f59e0b;
+      border-top: 3px solid #facc15;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.26);
+    }
+    .gta-char-card.selected[data-hero="yasin"] {
+      background: linear-gradient(160deg, rgba(34, 197, 94, 0.20), rgba(8, 10, 14, 0.94));
+      border-color: #22c55e;
+      border-top: 3px solid #4ade80;
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.26);
+    }
+    .gta-char-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .gta-char-badge {
+      width: 30px; height: 30px; border-radius: 4px;
+      display: grid; place-items: center;
+      font-weight: 900; font-size: 0.92rem; color: #090b10; flex-shrink: 0;
+    }
+    .gta-char-badge.shahrokh { background: linear-gradient(135deg, #fde047, #f59e0b); }
+    .gta-char-badge.yasin { background: linear-gradient(135deg, #86efac, #22c55e); }
+    .gta-char-name { font-size: 0.88rem; font-weight: 900; line-height: 1.15; }
+    .gta-char-role { font-size: 0.60rem; color: #94a3b8; font-weight: 700; margin-top: 1px; }
+    .gta-stat-bars { display: flex; flex-direction: column; gap: 4px; }
+    .gta-stat-row {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.58rem; font-weight: 800; color: #cbd5e1;
+    }
+    .gta-stat-row span { width: 32px; flex-shrink: 0; }
+    .gta-stat-trk {
+      flex: 1; height: 4px; background: rgba(255,255,255,0.12);
+      border-radius: 2px; overflow: hidden;
+    }
+    .gta-stat-trk i { display: block; height: 100%; border-radius: 2px; }
+
+    /* Full GTA Pause / Settings / Upgrades / Guide styling */
+    .setting-row, .guide-item, .upg-card, .stat-tile {
+      border-radius: 4px !important;
+      background: rgba(255, 255, 255, 0.04) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      border-right: 2px solid rgba(250, 204, 21, 0.45) !important;
+    }
+    .small-toggle, .pill-btn, .btn-sec, .upg-buy-btn {
+      border-radius: 4px !important;
+    }
+    .pill-btn.selected {
+      border-color: #22c55e !important;
+      background: rgba(34, 197, 94, 0.18) !important;
+    }
+    .drawer-close {
+      border-radius: 4px !important;
+      background: rgba(255,255,255,0.08) !important;
+      border: 1px solid rgba(255,255,255,0.22) !important;
+    }
+    .wallet-bar {
+      border-radius: 4px !important;
+      background: rgba(34, 197, 94, 0.12) !important;
+      border: 1px solid rgba(34, 197, 94, 0.45) !important;
+      color: #86efac !important;
+    }
+    .start-btn {
+      border-radius: 5px !important;
+      background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 100%) !important;
+      color: #090b10 !important;
+      border-bottom: 3px solid #22c55e !important;
+    }
+
+    /* GTA Mobile Dedicated Sprint Toggle Button (beside Joystick) */
+    #btn-sprint {
+      position: absolute;
+      left: 132px;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      width: 54px;
+      height: 54px;
+      z-index: 12;
+      pointer-events: auto;
+      border-color: rgba(255, 255, 255, 0.36);
+      color: #e2e8f0;
+    }
+    #btn-sprint.active {
+      background: radial-gradient(circle at 50% 35%, rgba(34, 197, 94, 0.55), rgba(10, 12, 16, 0.90)) !important;
+      border: 2.5px solid #4ade80 !important;
+      color: #dcfce7 !important;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.60), 0 6px 16px rgba(0, 0, 0, 0.55) !important;
+    }
+    @media (max-width: 420px) {
+      #btn-sprint { left: 118px; bottom: max(20px, env(safe-area-inset-bottom)); width: 50px; height: 50px; }
     }
   </style>
 </head>
@@ -996,34 +1401,64 @@
             <span class="profile-best" id="profile-best-display">رکورد: 0</span>
           </div>
         </button>
-        <div class="ver-badge">v4.16 · 3D</div>
+        <div class="ver-badge">v4.41 · GTA</div>
       </div>
 
       <div class="gta-hero-logo">
-        <span class="gta-kicker">OPEN WORLD · 3D ACTION</span>
-        <h1 class="gta-title">شهر رفقای بامرام</h1>
-        <p class="gta-sub">اهواز · جیرفت · شیراز — نبرد و کل‌کل خیابان‌ها</p>
+        <span class="gta-kicker">OPEN WORLD · GTA EDITION</span>
+        <h1 class="gta-title">شهر رفقای دوست‌داشتنی</h1>
+        <p class="gta-sub">آزادی کامل · نبرد و کل‌کل خیابان‌ها</p>
       </div>
     </div>
 
     <div class="gta-bottom-dock">
+      <div class="gta-char-label">انتخاب کاراکتر</div>
+      <div class="gta-char-grid">
+        <button type="button" class="gta-char-card selected" data-hero="shahrokh">
+          <div class="gta-char-head">
+            <span class="gta-char-badge shahrokh">ش</span>
+            <div>
+              <div class="gta-char-name">شاهرخ</div>
+              <div class="gta-char-role">سایبرپانک مشکی · مشت و شلاق</div>
+            </div>
+          </div>
+          <div class="gta-stat-bars">
+            <div class="gta-stat-row"><span>قدرت</span><div class="gta-stat-trk"><i style="width:94%;background:#f59e0b"></i></div></div>
+            <div class="gta-stat-row"><span>سرعت</span><div class="gta-stat-trk"><i style="width:82%;background:#38bdf8"></i></div></div>
+          </div>
+        </button>
+        <button type="button" class="gta-char-card" data-hero="yasin">
+          <div class="gta-char-head">
+            <span class="gta-char-badge yasin">ی</span>
+            <div>
+              <div class="gta-char-name">یاسین</div>
+              <div class="gta-char-role">استایل زرد · سرعت و قفس</div>
+            </div>
+          </div>
+          <div class="gta-stat-bars">
+            <div class="gta-stat-row"><span>قدرت</span><div class="gta-stat-trk"><i style="width:84%;background:#f59e0b"></i></div></div>
+            <div class="gta-stat-row"><span>سرعت</span><div class="gta-stat-trk"><i style="width:96%;background:#22c55e"></i></div></div>
+          </div>
+        </button>
+      </div>
+
       <div class="quick-summary" id="menu-summary">
-        <span id="sum-hero">شاهرخ (اهواز)</span>
-        <span class="qs-sep">•</span>
-        <span id="sum-map">شهر اهواز</span>
-        <span class="qs-sep">•</span>
+        <span id="sum-hero">شاهرخ</span>
+        <span class="qs-sep">|</span>
+        <span id="sum-map">شهر رفقای دوست‌داشتنی</span>
+        <span class="qs-sep">|</span>
         <span id="sum-mode">نبرد آزاد</span>
       </div>
 
       <button type="button" class="gta-play-btn" id="btn-start-game">
         <svg class="svg-ico"><use href="#ico-play"/></svg>
-        <span>شروع بازی</span>
+        <span>ورود به شهر</span>
       </button>
 
       <div class="gta-nav-row">
         <button type="button" class="gta-nav-btn" id="btn-open-loadout">
-          <svg class="svg-ico"><use href="#ico-fist"/></svg>
-          <span>قهرمان و شهر</span>
+          <svg class="svg-ico"><use href="#ico-swords"/></svg>
+          <span>مود بازی</span>
         </button>
         <button type="button" class="gta-nav-btn" id="btn-open-upgrades">
           <svg class="svg-ico"><use href="#ico-flame"/></svg>
@@ -1046,7 +1481,7 @@
     <div class="drawer-sheet">
       <div class="drawer-handle"></div>
       <div class="drawer-head">
-        <h3>انتخاب قهرمان، شهر و مود</h3>
+        <h3>انتخاب کاراکتر و مود بازی</h3>
         <button type="button" class="drawer-close" data-close-drawer="sheet-loadout"><svg style="width:14px;height:14px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-close"/></svg></button>
       </div>
 
@@ -1058,28 +1493,24 @@
         <div class="hero-card selected" data-hero="shahrokh" id="pick-shahrokh">
           <div class="hero-top">
             <span class="hero-name" style="color:#ff8f6b;">شاهرخ</span>
-            <span class="hero-city" style="background:rgba(232,93,63,0.3);color:#ffd5c7;">
-              <svg class="svg-ico svg-ico-sm"><use href="#ico-palm"/></svg> اهواز
-            </span>
+            
           </div>
-          <p class="hero-desc">بدنساز پوست برنزه، مشت سنگین و شلاق چرمی جنوب.</p>
+          <p class="hero-desc">استایل سایبرپانک مشکی · مشت سنگین، شلاق و فینیشر مرگبار.</p>
           <div class="hero-ally-note">
             <svg class="svg-ico svg-ico-sm"><use href="#ico-ally"/></svg>
-            متحد: یاسین (جیرفت)
+            متحد: یاسین
           </div>
         </div>
 
         <div class="hero-card" data-hero="yasin" id="pick-yasin">
           <div class="hero-top">
             <span class="hero-name" style="color:#4ade80;">یاسین</span>
-            <span class="hero-city" style="background:rgba(31,184,126,0.3);color:#c6f6d5;">
-              <svg class="svg-ico svg-ico-sm"><use href="#ico-palm"/></svg> جیرفت
-            </span>
+            
           </div>
-          <p class="hero-desc">بدنساز سبزه تیره، سرعت بالا، قفس آهنین و اتحاد.</p>
+          <p class="hero-desc">استایل زرد نئونی · سرعت بالا، قفس آهنین و حمله ترکیبی.</p>
           <div class="hero-ally-note">
             <svg class="svg-ico svg-ico-sm"><use href="#ico-ally"/></svg>
-            متحد: شاهرخ (اهواز)
+            متحد: شاهرخ
           </div>
         </div>
       </div>
@@ -1087,27 +1518,10 @@
       <div class="rivals-strip">
         <span class="rival-chip"><svg class="svg-ico svg-ico-sm" style="color:var(--gold-bright)"><use href="#ico-target"/></svg><strong>حریفان:</strong></span>
         <span class="rival-chip"><span class="dot" style="background:var(--shiraz)"></span>مهدی فمبوی</span>
-        <span class="rival-chip"><span class="dot" style="background:var(--babol)"></span>محمدحسین (بابل)</span>
+        <span class="rival-chip"><span class="dot" style="background:var(--babol)"></span>محمدحسین</span>
       </div>
 
-      <div class="section-label">
-        <svg class="svg-ico"><use href="#ico-citadel"/></svg>
-        شهر جهان‌باز:
-      </div>
-      <div class="option-row" id="map-selector">
-        <button type="button" class="pill-btn selected" data-map="ahvaz">
-          <span class="pill-head"><svg class="svg-ico svg-ico-sm"><use href="#ico-bridge"/></svg> اهواز</span>
-          <small>پل سفید و بلوار</small>
-        </button>
-        <button type="button" class="pill-btn" data-map="jiroft">
-          <span class="pill-head"><svg class="svg-ico svg-ico-sm"><use href="#ico-citadel"/></svg> جیرفت</span>
-          <small>ارگ کهن و نخل</small>
-        </button>
-        <button type="button" class="pill-btn" data-map="shiraz">
-          <span class="pill-head"><svg class="svg-ico svg-ico-sm"><use href="#ico-shiraz"/></svg> شیراز</span>
-          <small>باغ و حوض</small>
-        </button>
-      </div>
+
 
       <div class="section-label">
         <svg class="svg-ico"><use href="#ico-swords"/></svg>
@@ -1313,6 +1727,10 @@
     <div id="joystick-zone">
       <div class="joy-base" id="joy-base"><div class="joy-knob" id="joy-knob"></div></div>
     </div>
+    <button type="button" class="act-btn" id="btn-sprint" title="دویدن">
+      <svg class="svg-ico"><use href="#ico-bolt"/></svg>
+      <span class="lbl">دویدن</span>
+    </button>
 
     <div id="action-pad">
       <button type="button" class="act-btn" id="btn-punch"><svg class="svg-ico svg-ico-lg"><use href="#ico-fist"/></svg><span class="lbl">مشت</span><div class="cd-mask"></div></button>
@@ -2315,7 +2733,7 @@
     const isTouchMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     const initFov = window.innerHeight > window.innerWidth ? 62 : 55;
     const camera = new THREE.PerspectiveCamera(initFov, window.innerWidth / window.innerHeight, 0.4, 850);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: !isTouchMobile, powerPreference: 'high-performance' });
     // Merges all untextured solid-color MeshLambertMaterial children of a static Group into 1 single Draw Call!
     function mergeStaticGroupMeshes(grp) {
       if (!grp || !grp.updateMatrixWorld) return 0;
@@ -2351,9 +2769,10 @@
       const dpr = window.devicePixelRatio || 1;
       const w = Math.max(1, window.innerWidth || 390);
       if (isTouchMobile) {
-        const targetW = state.highQuality ? 960 : 720;
-        const maxPr = state.highQuality ? 2.25 : 1.65;
-        const prTarget = Math.min(maxPr, Math.max(1.0, targetW / w));
+        const drs = window._drsScale || 1.0;
+        const targetW = (state.highQuality ? 720 : 580) * drs;
+        const maxPr = (state.highQuality ? 1.65 : 1.25) * drs;
+        const prTarget = Math.min(maxPr, Math.max(0.80, targetW / w));
         renderer.setPixelRatio(Math.min(dpr, prTarget));
       } else {
         renderer.setPixelRatio(Math.min(dpr, state.highQuality ? 1.5 : 1.0));
@@ -3292,33 +3711,33 @@
 
       const themes = {
         ahvaz: {
-          sky: 0x5ca4e8, fog: 0xe8d7be, fogNear: 155, fogFar: 485,
+          sky: 0x3b82c4, fog: 0x9ab0c7, fogNear: 190, fogFar: 620,
           sun: 0xffd28e, sunInt: 1.54, sunPos: [-58, 46, 44],
           hemiSky: 0x93c5fd, hemiGnd: 0x282138, hemiInt: 0.86,
           rimCol: 0x38bdf8, rimInt: 0.76, exposure: 1.15,
-          skyTop: '#172554', skyMid: '#2563eb', skyLow: '#93c5fd', skyHor: '#fed7aa',
+          skyTop: '#0f172a', skyMid: '#1e3a8a', skyLow: '#60a5fa', skyHor: '#9ab0c7',
           ground: '#d2aa7d', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm'
         },
         jiroft: {
-          sky: 0x22d3ee, fog: 0xe8f5d3, fogNear: 165, fogFar: 500,
+          sky: 0x0ea5c6, fog: 0x89b3b8, fogNear: 195, fogFar: 630,
           sun: 0xffee99, sunInt: 1.56, sunPos: [28, 78, 22],
           hemiSky: 0xbae6fd, hemiGnd: 0x22331f, hemiInt: 0.82,
           rimCol: 0x38bdf8, rimInt: 0.68, exposure: 1.16,
-          skyTop: '#0369a1', skyMid: '#0ea5e9', skyLow: '#7dd3fc', skyHor: '#fef08a',
+          skyTop: '#0c4a6e', skyMid: '#0284c7', skyLow: '#38bdf8', skyHor: '#89b3b8',
           ground: '#dab67a', acc: '#1fb87e', bldg: [0xd9a76c, 0xc2874c, 0xb57b45], tree: 'palm'
         },
         shiraz: {
-          sky: 0x38bdf8, fog: 0xd4eeff, fogNear: 175, fogFar: 525,
+          sky: 0x2563eb, fog: 0x8ea9c4, fogNear: 200, fogFar: 650,
           sun: 0xfff5cc, sunInt: 1.46, sunPos: [45, 70, 35],
           hemiSky: 0x93c5fd, hemiGnd: 0x1e3222, hemiInt: 0.84,
           rimCol: 0x60a5fa, rimInt: 0.70, exposure: 1.14,
-          skyTop: '#0369a1', skyMid: '#2563eb', skyLow: '#93c5fd', skyHor: '#e0f2fe',
+          skyTop: '#0c4a6e', skyMid: '#1d4ed8', skyLow: '#60a5fa', skyHor: '#8ea9c4',
           ground: '#d3c2aa', acc: '#b45ce8', bldg: [0xd6c2a8, 0xb88b68, 0xc9a88a], tree: 'cypress'
         }
       };
       const th = themes[mapKey] || themes.ahvaz;
-      scene.background = new THREE.Color(th.sky);
-      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0024 : (mapKey === 'jiroft' ? 0.0020 : 0.0018));
+      scene.background = new THREE.Color(th.fog);
+      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0018 : (mapKey === 'jiroft' ? 0.0016 : 0.0015));
       sunLight.color.setHex(th.sun);
       sunLight.intensity = th.sunInt;
       sunLight.position.set(th.sunPos[0], th.sunPos[1], th.sunPos[2]);
@@ -3395,8 +3814,8 @@
       worldGroup.add(skyDome);
 
       // Single-Draw-Call 3D Drifting Clouds (1 InstancedMesh = 1 DC instead of 108 DC, zero alpha overdraw!)
-      const cloudTopCol = mapKey === 'ahvaz' ? 0xffe8cc : (mapKey === 'jiroft' ? 0xfff8dc : 0xf8fafc);
-      const cloudMat = new THREE.MeshLambertMaterial({ color: cloudTopCol, fog: false });
+      const cloudTopCol = mapKey === 'ahvaz' ? 0xfff3e0 : (mapKey === 'jiroft' ? 0xfffbeb : 0xffffff);
+      const cloudMat = new THREE.MeshLambertMaterial({ color: cloudTopCol, emissive: cloudTopCol, emissiveIntensity: 0.42, fog: false });
       const puffGeo = new THREE.DodecahedronGeometry(1, 1);
       const puffOffsets = [
         [-1.3, 0, 0, 1.18, 0.58, 0.95],
@@ -3414,7 +3833,7 @@
       for (let ci = 0; ci < numClusters; ci++) {
         const sc = 8.0 + (ci % 4) * 2.8;
         const bx = -240 + ((ci * 37) % 480);
-        const by = 64 + (ci % 4) * 11;
+        const by = 98 + (ci % 4) * 14;
         const bz = -220 + ((ci * 79) % 440);
         const spd = 2.4 + (ci % 4) * 0.95;
         cloudData.push({ bx, by, bz, sc, spd, startIdx: cIdx });
@@ -3433,12 +3852,76 @@
 
       // ==================== FULL CYBER CITY GLB (22 DRAW CALLS, 2.4MB, 21 EXACT BUILDING COLLIDERS!) ====================
       const outerAsphalt = new THREE.Mesh(
-        new THREE.PlaneGeometry(1600, 1600),
-        new THREE.MeshLambertMaterial({ color: 0x1e2430 })
+        new THREE.PlaneGeometry(1800, 1800),
+        new THREE.MeshLambertMaterial({ color: 0x262c36 })
       );
       outerAsphalt.rotation.x = -Math.PI / 2;
-      outerAsphalt.position.y = -0.14;
+      outerAsphalt.position.y = -0.16;
       worldGroup.add(outerAsphalt);
+
+      // Extended outer terrain skirt to completely eliminate any bright white edge beyond the road
+      const outerSkirt = new THREE.Mesh(
+        new THREE.PlaneGeometry(1800, 1800).rotateX(-Math.PI / 2),
+        new THREE.MeshLambertMaterial({ color: mapKey === 'jiroft' ? 0x3f4e34 : (mapKey === 'shiraz' ? 0x3b4956 : 0x464d56) })
+      );
+      outerSkirt.position.y = -0.26;
+      worldGroup.add(outerSkirt);
+
+      // Highway Guardrail + Distant Mountain Ridges & Horizon Skyline (1 single merged Draw Call!)
+      const borderParts = [];
+      const _bm = new THREE.Matrix4();
+      const railMatCol = 0xcbd5e1, postCol = 0x334155, stripeCol = 0xfacc15;
+      const minX = -245, maxX = 275, minZ = -172, maxZ = 88;
+      // South, North, West, East continuous steel highway guardrails + hazard posts
+      const railSpans = [
+        [ (minX + maxX) * 0.5, maxZ, (maxX - minX), 0.32, false ],
+        [ (minX + maxX) * 0.5, minZ, (maxX - minX), 0.32, false ],
+        [ minX, (minZ + maxZ) * 0.5, 0.32, (maxZ - minZ), true  ],
+        [ maxX, (minZ + maxZ) * 0.5, 0.32, (maxZ - minZ), true  ],
+      ];
+      railSpans.forEach(([cx, cz, sx, sz, isVert]) => {
+        // Concrete jersey barrier base + steel top rail + yellow warning band
+        borderParts.push({ geo: new THREE.BoxGeometry(sx, 0.95, sz), matrix: new THREE.Matrix4().makeTranslation(cx, 0.48, cz), color: 0x64748b });
+        borderParts.push({ geo: new THREE.BoxGeometry(sx, 0.24, sz + 0.14), matrix: new THREE.Matrix4().makeTranslation(cx, 1.18, cz), color: railMatCol });
+        borderParts.push({ geo: new THREE.BoxGeometry(sx, 0.12, sz + 0.16), matrix: new THREE.Matrix4().makeTranslation(cx, 0.86, cz), color: stripeCol });
+        const len = isVert ? sz : sx;
+        const step = 12;
+        for (let d = -len * 0.5; d <= len * 0.5; d += step) {
+          const px = isVert ? cx : cx + d;
+          const pz = isVert ? cz + d : cz;
+          borderParts.push({ geo: new THREE.BoxGeometry(0.28, 1.45, 0.28), matrix: new THREE.Matrix4().makeTranslation(px, 0.72, pz), color: postCol });
+        }
+      });
+      // Distant Mountain Ridges & Dense 360° Fake City Skyline (eliminates empty white horizon — still 1 Draw Call!)
+      const mtnCols = mapKey === 'ahvaz' ? [0x5b6470, 0x4a5562, 0x3c4552] : (mapKey === 'jiroft' ? [0x4c5f48, 0x3f503c, 0x334131] : [0x4d5f72, 0x3f4f5e, 0x313e4b]);
+      const skyCols = [0x334155, 0x3e4c5e, 0x2b3644, 0x475569];
+      for (let i = 0; i < 48; i++) {
+        const ang = (i / 48) * Math.PI * 2;
+        const rad = 410 + (i % 4) * 34;
+        const mx = Math.cos(ang) * rad;
+        const mz = -42 + Math.sin(ang) * rad;
+        const mh = 26 + (i % 4) * 10;
+        const mr = 82 + (i % 3) * 26;
+        const cone = new THREE.ConeGeometry(mr, mh, 7);
+        borderParts.push({ geo: cone, matrix: new THREE.Matrix4().makeTranslation(mx, mh * 0.36, mz), color: mtnCols[i % mtnCols.length] });
+      }
+      // 72 layered silhouette skyline towers ring right behind the highway guardrails
+      for (let i = 0; i < 72; i++) {
+        const ang = (i / 72) * Math.PI * 2;
+        const rad = 295 + (i % 3) * 28;
+        const bx = Math.cos(ang) * rad;
+        const bz = -42 + Math.sin(ang) * rad;
+        const bw = 18 + (i % 4) * 7;
+        const bd = 18 + ((i + 2) % 3) * 8;
+        const bh = 16 + ((i * 7) % 38);
+        const bm = new THREE.Matrix4().compose(
+          new THREE.Vector3(bx, bh * 0.5 - 0.5, bz),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang + Math.PI * 0.5, 0)),
+          new THREE.Vector3(1, 1, 1)
+        );
+        borderParts.push({ geo: new THREE.BoxGeometry(bw, bh, bd), matrix: bm, color: skyCols[i % skyCols.length] });
+      }
+      worldGroup.add(new THREE.Mesh(mergePartList(borderParts, false), sharedStaticMat));
 
       // Exact AABB building collision boxes extracted from ccity_building_set_1.glb
       const cyberCityColliders = [{ x: -78.07, z: -19.78, halfW: 11.12, halfD: 12.73 }, { x: -23.64, z: -20.29, halfW: 21.72, halfD: 12.11 }, { x: -56.47, z: -21.22, halfW: 11.34, halfD: 11.5 }, { x: 73.18, z: -64.22, halfW: 11.11, halfD: 11.16 }, { x: 234.49, z: -21.53, halfW: 22.55, halfD: 11.14 }, { x: -142.85, z: -20.78, halfW: 11.06, halfD: 12.36 }, { x: -207.62, z: -21.52, halfW: 31.41, halfD: 9.08 }, { x: -34.82, z: -64.72, halfW: 31.41, halfD: 9.08 }, { x: 31.82, z: -43.13, halfW: 12.73, halfD: 11.12 }, { x: 27.0, z: -25.4, halfW: 7.43, halfD: 6.5 }, { x: 138.32, z: -21.42, halfW: 32.08, halfD: 9.78 }, { x: 159.42, z: -64.48, halfW: 9.78, halfD: 32.08 }, { x: -121.23, z: -21.2, halfW: 10.54, halfD: 11.02 }, { x: 29.92, z: -129.62, halfW: 9.08, halfD: 31.41 }, { x: 30.4, z: -64.77, halfW: 11.02, halfD: 10.54 }, { x: 116.52, z: -43.51, halfW: 11.16, halfD: 11.11 }, { x: -56.55, z: -106.56, halfW: 11.06, halfD: 12.36 }, { x: -56.61, z: -44.19, halfW: 11.16, halfD: 11.11 }, { x: 72.53, z: -108.05, halfW: 12.36, halfD: 11.06 }, { x: 84.36, z: -149.89, halfW: 21.72, halfD: 12.11 }, { x: 94.77, z: -107.6, halfW: 10.54, halfD: 11.02 }];
@@ -3451,19 +3934,80 @@
         const cityClone = gltfScene.clone(true);
         cityClone.traverse((ch) => {
           if (ch.isMesh && ch.material) {
-            const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
-            mats.forEach((m) => {
-              if (m.map) {
-                m.map.anisotropy = _maxAniso;
-                m.map.needsUpdate = true;
+            const nm = (ch.name || '').toLowerCase();
+            const isEliseBody = nm === 'city_elise';
+            const isEliseTire = nm === 'city_tire';
+            const convertMat = (m) => {
+              if (m.map) { m.map.anisotropy = Math.min(8, _maxAniso); m.map.needsUpdate = true; }
+              if (isEliseBody) {
+                const sm = new THREE.MeshStandardMaterial({
+                  color: new THREE.Color(0xfde047),
+                  map: m.map || null,
+                  metalness: 0.72,
+                  roughness: 0.16,
+                  envMapIntensity: 1.45,
+                  side: m.side
+                });
+                markSharedResource(sm);
+                return sm;
               }
-              if ('envMapIntensity' in m) m.envMapIntensity = 0.25;
-              markSharedResource(m);
-            });
+              if (isEliseTire) {
+                const tm = new THREE.MeshStandardMaterial({
+                  color: m.color ? m.color.clone().multiplyScalar(0.82) : new THREE.Color(0x1f2937),
+                  map: m.map || null,
+                  metalness: 0.22,
+                  roughness: 0.68,
+                  envMapIntensity: 0.85,
+                  side: m.side
+                });
+                markSharedResource(tm);
+                return tm;
+              }
+              const lm = new THREE.MeshLambertMaterial({
+                color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+                map: m.map || null,
+                emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+                emissiveMap: m.emissiveMap || null,
+                emissiveIntensity: m.emissiveIntensity !== undefined ? m.emissiveIntensity : 1.0,
+                transparent: !!m.transparent,
+                opacity: m.opacity !== undefined ? m.opacity : 1.0,
+                side: m.side
+              });
+              markSharedResource(lm);
+              return lm;
+            };
+            ch.material = Array.isArray(ch.material) ? ch.material.map(convertMat) : convertMat(ch.material);
             markSharedResource(ch.geometry);
             ch.frustumCulled = true;
           }
         });
+        // Detach the Yellow Lotus Elise (city_elise + city_Tire) from static city & mount onto our drivable Elise!
+        const eliseParts = [];
+        cityClone.traverse((ch) => {
+          const nm = (ch.name || '').toLowerCase();
+          if (nm === 'city_elise' || nm === 'city_tire') eliseParts.push(ch);
+        });
+        if (eliseParts.length) {
+          const elisePivot = new THREE.Group();
+          const eliseInner = new THREE.Group();
+          eliseParts.forEach((p) => {
+            if (p.parent) p.parent.remove(p);
+            eliseInner.add(p);
+          });
+          // Center Lotus Elise at origin & align front hood (-X) toward +Z driving direction
+          eliseInner.position.set(-34.03, -0.21, 13.11);
+          elisePivot.add(eliseInner);
+          elisePivot.rotation.y = Math.PI * 0.5;
+          // Bigger, more imposing glossy sports-car scale!
+          elisePivot.scale.setScalar(0.84);
+          window._eliseMeshGroup = elisePivot;
+          const eliseCar = drivableCars.find((c) => c.model === 'elise');
+          if (eliseCar && eliseCar.body) {
+            while (eliseCar.body.children.length) eliseCar.body.remove(eliseCar.body.children[0]);
+            eliseCar.body.add(elisePivot);
+            eliseCar.glbAttached = true;
+          }
+        }
         cityHolder.add(cityClone);
       };
 
@@ -3476,16 +4020,9 @@
         });
       }
 
-      // 5. REAL GLB CARS (car-sedan.glb + car-hotrod.glb) in multiple painted variants!
+      // 5. ONLY THE ICONIC YELLOW LOTUS ELISE (detached from cyber-city.glb & made 100% drivable!)
       const carDefs = [
-        // Parked right on the new main boulevard beside spawn!
-        { x:   9.5, z:  14, yaw: -Math.PI * 0.5, model: 'sedan',  tint: 0xf8fafc, name: 'سدان سفید',   taxi: false, cruise: false },
-        { x: -11.5, z:  16, yaw:  Math.PI * 0.5, model: 'hotrod', tint: 0xfacc15, name: 'هات‌راد زرد',  taxi: false, cruise: false },
-        { x: -34.0, z:   8, yaw:  Math.PI * 0.5, model: 'hotrod', tint: 0xef4444, name: 'هات‌راد قرمز', taxi: false, cruise: false },
-        { x:  42.0, z:  12, yaw: -Math.PI * 0.5, model: 'sedan',  tint: 0x3b82f6, name: 'سدان آبی',    taxi: false, cruise: false },
-        { x: -72.0, z:  14, yaw:  Math.PI * 0.5, model: 'sedan',  tint: 0x10b981, name: 'سدان سبز',    taxi: false, cruise: false },
-        { x:  78.0, z:  18, yaw: -Math.PI * 0.5, model: 'hotrod', tint: 0xf97316, name: 'هات‌راد نارنجی', taxi: false, cruise: false },
-        { x:  14.0, z:  34, yaw:  Math.PI * 0.5, model: 'sedan',  tint: 0xfacc15, name: 'تاکسی سدان',  taxi: true,  cruise: false },
+        { x: 10.5, z: 14.0, yaw: -Math.PI * 0.5, model: 'elise', tint: 0xfacc15, name: 'لوتوس زرد', taxi: false, cruise: false },
       ];
       carDefs.forEach((def) => {
         const grp = new THREE.Group();
@@ -3518,6 +4055,7 @@
         const beamL = new THREE.Mesh(new THREE.ConeGeometry(1.1, 7.5, 10).rotateX(Math.PI / 2), beamMat);
         beamL.position.set(-0.72, 0.72, 6.1);
         const beamR = beamL.clone(); beamR.position.x = 0.72;
+        beamL.visible = false; beamR.visible = false;
         grp.add(beamL, beamR);
 
         // Placeholder body holder upgraded automatically to real GLB!
@@ -3528,6 +4066,20 @@
           sign.position.set(0, 1.98, 0);
           grp.add(sign);
         }
+        // Twin glowing rear brake/tail lights (dim ruby when driving, blazing red when braking/reversing!)
+        const tailLightMat = new THREE.MeshBasicMaterial({ color: 0x991b1b, transparent: true, opacity: 0.0 });
+        const tailGlowMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+        const tailZ = def.model === 'elise' ? -3.44 : -2.35;
+        const tailY = def.model === 'elise' ? 1.38 : 0.92;
+        const tailX = def.model === 'elise' ? 1.18 : 0.72;
+        [-tailX, tailX].forEach((lx) => {
+          const lens = new THREE.Mesh(new THREE.CircleGeometry(def.model === 'elise' ? 0.14 : 0.14, 12).rotateY(Math.PI), tailLightMat);
+          lens.position.set(lx, tailY, tailZ);
+          const halo = new THREE.Mesh(new THREE.CircleGeometry(def.model === 'elise' ? 0.27 : 0.24, 12).rotateY(Math.PI), tailGlowMat);
+          halo.position.set(lx, tailY, tailZ - 0.02);
+          grp.add(lens, halo);
+        });
+
         worldGroup.add(grp);
         const carObj = {
           ...def,
@@ -3536,19 +4088,31 @@
           wheels: [],
           doorPivot,
           beamMat,
+          tailLightMat,
+          tailGlowMat,
           pos: new THREE.Vector3(def.x, 0, def.z),
           speedCur: 0,
           steer: 0,
-          maxSpeed: def.model === 'hotrod' ? 48 : 38,
-          radius: 2.6,
+          maxSpeed: def.model === 'elise' ? 50 : 42,
+          radius: def.model === 'elise' ? 3.05 : 2.6,
           driven: false,
           progress: def.side === 0 || def.side === 2 ? def.x : def.z
         };
         drivableCars.push(carObj);
-        attachCarGlb(carObj);
+        if (def.model === 'elise') {
+          if (window._eliseMeshGroup) {
+            while (carObj.body.children.length) carObj.body.remove(carObj.body.children[0]);
+            carObj.body.add(window._eliseMeshGroup);
+            carObj.glbAttached = true;
+          }
+        } else {
+          attachCarGlb(carObj);
+        }
       });
 
-      // New cyber city already has built-in neon landmarks & billboards (skip old procedural billboards!)
+      // Compact, clean billboards placed neatly along open cyber-city sidewalks!
+      addMissingBillboards();
+      addVideoBillboard();
 
       // 6. Legacy decimated building GLBs removed in v3.6 — replaced with cohesive procedural Iranian buildings above!
     }
@@ -3654,20 +4218,18 @@
       const frameMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
       const trimMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
       const placements = [
-        // Towering street billboards strictly on sidewalks — 100% clear of 0 and ±90 roads!
-        { x: -20, z:  114, photo: 'assets/missing-1.jpg', scale: 1.0 },
-        { x:  20, z:   68, photo: 'assets/missing-2.jpg', scale: 1.0 },
-        { x: -20, z:   30, photo: 'assets/missing-2.jpg', scale: 1.0 },
-        { x:  20, z:  -24, photo: 'assets/missing-1.jpg', scale: 1.0 },
-        { x: -20, z:  -58, photo: 'assets/missing-1.jpg', scale: 0.95 },
-        { x:  20, z: -116, photo: 'assets/missing-2.jpg', scale: 0.95 },
+        // Compact, clean street billboards on open sidewalks — 100% clear of roads, poles & buildings!
+        { x: -24, z: 24, photo: 'assets/missing-1.jpg', scale: 0.92 },
+        { x:  28, z: 36, photo: 'assets/missing-2.jpg', scale: 0.92 },
+        { x: -28, z: 52, photo: 'assets/missing-2.jpg', scale: 0.90 },
+        { x:  28, z: 68, photo: 'assets/missing-1.jpg', scale: 0.90 },
       ];
 
-      const boardW = 7.4, boardH = 9.25;
-      const poleGeo = new THREE.CylinderGeometry(0.24, 0.30, 5.2, 8);
-      const frameGeo = new THREE.BoxGeometry(boardW + 0.55, boardH + 0.55, 0.45);
+      const boardW = 4.6, boardH = 5.75;
+      const poleGeo = new THREE.CylinderGeometry(0.16, 0.20, 3.8, 8);
+      const frameGeo = new THREE.BoxGeometry(boardW + 0.36, boardH + 0.36, 0.30);
       const faceGeo = new THREE.PlaneGeometry(boardW, boardH);
-      const barGeo = new THREE.BoxGeometry(boardW + 0.85, 0.32, 0.65);
+      const barGeo = new THREE.BoxGeometry(boardW + 0.56, 0.22, 0.44);
 
       const bm = new THREE.Matrix4();
       const bq = new THREE.Quaternion();
@@ -3679,7 +4241,7 @@
       const face2Parts = [];
 
       placements.forEach(({ x, z, photo, scale }) => {
-        const yaw = Math.atan2(-x, -z);
+        const yaw = x < 0 ? 0.35 : -0.35;
         bEuler.set(0, yaw, 0); bq.setFromEuler(bEuler);
         bScale.setScalar(scale); bPos.set(x, 0, z);
         const parentM = new THREE.Matrix4().compose(bPos, bq, bScale);
@@ -3691,17 +4253,17 @@
           );
           list.push({ geo, color: col, matrix: parentM.clone().multiply(lm) });
         };
-        // Poles + frame + yellow trim bars all merged into 1 single Draw Call!
-        addP(structParts, poleGeo, 0x334155, -2.3, 2.6, 0);
-        addP(structParts, poleGeo, 0x334155,  2.3, 2.6, 0);
-        addP(structParts, frameGeo, 0x0f172a, 0, 9.4, 0);
-        addP(structParts, barGeo, 0xfacc15, 0, 9.4 + boardH / 2 + 0.25, 0);
-        addP(structParts, barGeo, 0xfacc15, 0, 9.4 - boardH / 2 - 0.25, 0);
+        // Poles + frame + gold trim bars all merged into 1 single Draw Call!
+        addP(structParts, poleGeo, 0x334155, -1.45, 1.9, 0);
+        addP(structParts, poleGeo, 0x334155,  1.45, 1.9, 0);
+        addP(structParts, frameGeo, 0x0f172a, 0, 6.2, 0);
+        addP(structParts, barGeo, 0xfacc15, 0, 6.2 + boardH / 2 + 0.16, 0);
+        addP(structParts, barGeo, 0xfacc15, 0, 6.2 - boardH / 2 - 0.16, 0);
         // Poster faces merged by texture (only 1 Draw Call per photo!)
         const targetList = photo.includes('missing-1') ? face1Parts : face2Parts;
-        addP(targetList, faceGeo, 0xffffff, 0, 9.4,  0.24, 0);
-        addP(targetList, faceGeo, 0xffffff, 0, 9.4, -0.24, Math.PI);
-        obstacles.push({ x, z, r: 2.6 * scale });
+        addP(targetList, faceGeo, 0xffffff, 0, 6.2,  0.17, 0);
+        addP(targetList, faceGeo, 0xffffff, 0, 6.2, -0.17, Math.PI);
+        obstacles.push({ x, z, r: 1.8 * scale });
       });
       worldGroup.add(new THREE.Mesh(mergePartList(structParts, false), sharedStaticMat));
       if (face1Parts.length) {
@@ -3755,7 +4317,7 @@
         // Main Persian title
         g.fillStyle = '#fde047';
         g.font = '900 48px Vazirmatn, Tahoma, sans-serif';
-        g.fillText('شهر رفقای بامرام', W / 2 - 26, 68);
+        g.fillText('شهر رفقای دوست‌داشتنی', W / 2 - 26, 68);
 
         // Subtitle
         g.fillStyle = '#f8fafc';
@@ -3791,55 +4353,54 @@
       vTex.magFilter = THREE.LinearFilter;
       vTex.encoding = THREE.sRGBEncoding;
 
-      const bx = 20, bz = 114;
+      const bx = 26, bz = 20;
       const grp = new THREE.Group();
-      // Placed cleanly on the right sidewalk near spawn (z=114), 100% clear of the z=90 ring road!
+      // Compact video billboard neatly on the right sidewalk inside the city (clear of Lotus Elise & Sharbat stall!)
       grp.position.set(bx, 0, bz);
-      grp.rotation.y = Math.atan2(-bx, 22);
+      grp.rotation.y = -0.35;
 
       const poleMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-      [-2.8, 2.8].forEach((px) => {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 6.2, 8), poleMat);
-        pole.position.set(px, 3.1, 0);
+      [-1.7, 1.7].forEach((px) => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 4.2, 8), poleMat);
+        pole.position.set(px, 2.1, 0);
         grp.add(pole);
       });
 
-      // Main video frame (elevated slightly to fit crisp Persian caption board underneath!)
+      // Main compact video frame (elevated cleanly with Persian caption strip below)
       const frame = new THREE.Mesh(
-        new THREE.BoxGeometry(9.2, 11.4, 0.55),
+        new THREE.BoxGeometry(5.8, 7.0, 0.34),
         new THREE.MeshLambertMaterial({ color: 0x0f172a })
       );
-      frame.position.set(0, 10.6, 0);
+      frame.position.set(0, 6.8, 0);
       grp.add(frame);
 
       const trim = new THREE.Mesh(
-        new THREE.BoxGeometry(9.5, 11.7, 0.38),
+        new THREE.BoxGeometry(6.0, 7.2, 0.24),
         new THREE.MeshBasicMaterial({ color: 0xfacc15 })
       );
-      trim.position.set(0, 10.6, 0);
+      trim.position.set(0, 6.8, 0);
       grp.add(trim);
 
-      // Video screen (upper 8.5 x 8.5 section)
+      // Video screen (upper 5.2 x 5.2 section)
       const faceMat = new THREE.MeshBasicMaterial({ map: vTex });
-      const front = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 8.5), faceMat);
-      front.position.set(0, 11.65, 0.30);
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 8.5), faceMat);
-      back.position.set(0, 11.65, -0.30);
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), faceMat);
+      front.position.set(0, 7.45, 0.19);
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), faceMat);
+      back.position.set(0, 7.45, -0.19);
       back.rotation.y = Math.PI;
       grp.add(front, back);
 
       // Persian caption board right underneath the video screen (front & back!)
       const capMat = getVideoBillboardCaptionMaterial();
-      const capFront = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 2.15), capMat);
-      capFront.position.set(0, 6.18, 0.30);
-      const capBack = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 2.15), capMat);
-      capBack.position.set(0, 6.18, -0.30);
+      const capFront = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.32), capMat);
+      capFront.position.set(0, 4.10, 0.19);
+      const capBack = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.32), capMat);
+      capBack.position.set(0, 4.10, -0.19);
       capBack.rotation.y = Math.PI;
       grp.add(capFront, capBack);
 
       worldGroup.add(grp);
-      // Fixed collision coordinate matching the real billboard location (was broken at z=-18!)
-      obstacles.push({ x: bx, z: bz, r: 2.8 });
+      obstacles.push({ x: bx, z: bz, r: 2.0 });
     }
 
     // ==================== ULTRA-OPTIMIZED GLB CITY MODELS LOADER ====================
@@ -4079,6 +4640,8 @@
         car.speedCur *= 0.1;
         car.vx = 0; car.vz = 0;
         car.beamMat.opacity = 0.0;
+        if (car.tailLightMat) car.tailLightMat.opacity = 0.0;
+        if (car.tailGlowMat) car.tailGlowMat.opacity = 0.0;
         state.activeCar = null;
         sfx.setEngine(0, false);
         btnCar.classList.remove('driving');
@@ -4114,12 +4677,37 @@
         car: nearCar,
         startPos: player.pos.clone(),
         age: 0,
-        duration: 1.65,
+        duration: 1.05,
         doorOpened: false,
         doorClosed: false,
         ignited: false
       };
       showPopText(nearCar.pos, 'باز کردن در ماشین...', '#38bdf8');
+    }
+
+    function playCyberCarClip(f, clipKey, ts, dt) {
+      if (!f || !f.isCyberpunkRig) return false;
+      if (!f.cyberMixer && window._cyberAnims) attachCyberAnimsToFighter(f);
+      if (!f.cyberMixer || !f.cyberActions || !f.cyberActions[clipKey]) return false;
+      const acts = f.cyberActions;
+      const act = acts[clipKey];
+      if (f.cyberActiveAnim !== clipKey) {
+        Object.keys(acts).forEach((k) => { if (k !== clipKey && acts[k]) acts[k].stop(); });
+        act.enabled = true;
+        act.paused = false;
+        act.reset();
+        act.setEffectiveTimeScale(ts);
+        act.setEffectiveWeight(1.0);
+        act.play();
+        f.cyberActiveAnim = clipKey;
+      } else {
+        act.enabled = true;
+        act.paused = false;
+        act.setEffectiveWeight(1.0);
+        act.setEffectiveTimeScale(ts);
+      }
+      f.cyberMixer.update(Math.min(dt, 0.05));
+      return true;
     }
 
     function updateCarEntryAnim(dt) {
@@ -4128,28 +4716,30 @@
       a.age += dt;
       const t = Math.min(1, a.age / a.duration);
       const sideX = Math.cos(car.yaw), sideZ = -Math.sin(car.yaw);
-      const doorX = car.pos.x - sideX * 2.05, doorZ = car.pos.z - sideZ * 2.05;
-      const seatX = car.pos.x - sideX * 0.65, seatZ = car.pos.z - sideZ * 0.65;
+      const doorOff = car.model === 'elise' ? 2.48 : 2.05;
+      const doorX = car.pos.x - sideX * doorOff, doorZ = car.pos.z - sideZ * doorOff;
+      const seatX = car.pos.x - sideX * 0.72, seatZ = car.pos.z - sideZ * 0.72;
       const faceDoorYaw = Math.atan2(car.pos.x - doorX, car.pos.z - doorZ);
 
       player.root.scale.setScalar(1);
       player.labelEl.style.display = 'none';
 
+      const showFakeDoor = car.model !== 'elise' && car.model !== 'hotrod';
       if (a.mode === 'exit') {
         if (t < 0.25) {
           // Stage 1: Door swings open cleanly
           const k = t / 0.25;
           const ease = 1 - Math.pow(1 - k, 3);
           if (!a.doorOpened) { a.doorOpened = true; sfx.playDoorOpen(); }
-          car.doorPivot.visible = true;
-          car.doorPivot.rotation.y = 1.12 * ease;
+          car.doorPivot.visible = showFakeDoor;
+          if (showFakeDoor) car.doorPivot.rotation.y = 1.12 * ease;
           player.root.visible = false;
         } else if (t < 0.72) {
           // Stage 2: Step cleanly out of open door onto street (normal walk animation, mild duck)
           const k = (t - 0.25) / 0.47;
           const smooth = k * k * (3 - 2 * k);
-          car.doorPivot.visible = true;
-          car.doorPivot.rotation.y = 1.12;
+          car.doorPivot.visible = showFakeDoor;
+          if (showFakeDoor) car.doorPivot.rotation.y = 1.12;
           player.root.visible = true;
           player.pos.set(
             THREE.MathUtils.lerp(seatX, doorX, smooth),
@@ -4160,15 +4750,17 @@
           player.root.position.copy(player.pos);
           player.root.rotation.y = player.yaw;
           car.body.rotation.z = -Math.sin(k * Math.PI) * 0.04;
-          setFighterAnim(player, 'walk', 0.08, 1.0);
-          if (player.mixer) player.mixer.update(dt);
-          applyCarPoseBones(player, { duck: (1 - smooth) * 0.65 });
+          if (!playCyberCarClip(player, 'exitCar', 3.4, dt)) {
+            setFighterAnim(player, 'walk', 0.08, 1.0);
+            if (player.mixer) player.mixer.update(dt);
+            applyCarPoseBones(player, { duck: (1 - smooth) * 0.65 });
+          }
         } else {
           // Stage 3: Door swings shut cleanly
           const k = (t - 0.72) / 0.28;
           const ease = k * k;
-          car.doorPivot.visible = true;
-          car.doorPivot.rotation.y = 1.12 * (1 - ease);
+          car.doorPivot.visible = showFakeDoor;
+          if (showFakeDoor) car.doorPivot.rotation.y = 1.12 * (1 - ease);
           car.body.rotation.z = 0;
           player.root.visible = true;
           player.pos.set(doorX, 0, doorZ);
@@ -4187,6 +4779,7 @@
           resolveNpcObstacles(player.pos, 0.7);
           player.root.position.copy(player.pos);
           player.root.visible = true;
+          if (player.cyberMixer) { player.cyberMixer.stopAllAction(); player.cyberActiveAnim = null; }
           showPopText(player.pos, 'پیاده شدی', '#bae6fd');
           carEntryAnim = null;
         }
@@ -4203,27 +4796,31 @@
         player.yaw = k > 0.70 ? lerpAngle(walkYaw, faceDoorYaw, (k - 0.70) / 0.30) : walkYaw;
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        setFighterAnim(player, 'walk', 0.08, 1.25);
-        if (player.mixer) player.mixer.update(dt);
+        if (!playCyberCarClip(player, 'walk', 1.25, dt)) {
+          setFighterAnim(player, 'walk', 0.08, 1.25);
+          if (player.mixer) player.mixer.update(dt);
+        }
       } else if (t < 0.52) {
         // Stage 2: Stand beside door while it swings open cleanly
         const k = (t - 0.30) / 0.22;
         const ease = 1 - Math.pow(1 - k, 3);
         if (!a.doorOpened) { a.doorOpened = true; sfx.playDoorOpen(); }
-        car.doorPivot.visible = true;
-        car.doorPivot.rotation.y = 1.12 * ease;
+        car.doorPivot.visible = showFakeDoor;
+        if (showFakeDoor) car.doorPivot.rotation.y = 1.12 * ease;
         player.pos.set(doorX, 0, doorZ);
         player.yaw = lerpAngle(player.yaw, faceDoorYaw, Math.min(1, dt * 14));
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        setFighterAnim(player, 'idle', 0.08, 1.0);
-        if (player.mixer) player.mixer.update(dt);
+        if (!playCyberCarClip(player, 'enterCar', 3.2, dt)) {
+          setFighterAnim(player, 'idle', 0.08, 1.0);
+          if (player.mixer) player.mixer.update(dt);
+        }
       } else if (t < 0.78) {
         // Stage 3: Gently duck head & step smoothly into cabin (hides right as player enters seat!)
         const k = (t - 0.52) / 0.26;
         const smooth = k * k * (3 - 2 * k);
-        car.doorPivot.visible = true;
-        car.doorPivot.rotation.y = 1.12;
+        car.doorPivot.visible = showFakeDoor;
+        if (showFakeDoor) car.doorPivot.rotation.y = 1.12;
         player.pos.set(
           THREE.MathUtils.lerp(doorX, seatX, smooth),
           THREE.MathUtils.lerp(0, -0.52, smooth),
@@ -4236,9 +4833,11 @@
         car.body.position.y = -Math.sin(k * Math.PI) * 0.06;
         if (k < 0.80) {
           player.root.visible = true;
-          setFighterAnim(player, 'walk', 0.08, 0.9);
-          if (player.mixer) player.mixer.update(dt);
-          applyCarPoseBones(player, { duck: Math.sin(k * Math.PI) * 0.85 });
+          if (!playCyberCarClip(player, 'enterCar', 3.2, dt)) {
+            setFighterAnim(player, 'walk', 0.08, 0.9);
+            if (player.mixer) player.mixer.update(dt);
+            applyCarPoseBones(player, { duck: Math.sin(k * Math.PI) * 0.85 });
+          }
         } else {
           player.root.visible = false;
         }
@@ -4246,8 +4845,8 @@
         // Stage 4: Door pulls shut cleanly from inside
         const k = (t - 0.78) / 0.14;
         const ease = k * k;
-        car.doorPivot.visible = true;
-        car.doorPivot.rotation.y = 1.12 * (1 - ease);
+        car.doorPivot.visible = showFakeDoor;
+        if (showFakeDoor) car.doorPivot.rotation.y = 1.12 * (1 - ease);
         car.body.rotation.z = 0;
         car.body.position.y = 0;
         player.root.visible = false;
@@ -4264,7 +4863,7 @@
           car.doorPivot.rotation.y = 0;
           car.doorPivot.visible = false;
           player.root.visible = false;
-          sfx.playIgnition(!!(car && ((car.kind === 'hotrod') || (car.name && car.name.includes('هات')))));
+          sfx.playIgnition(true);
           addScreenShake(0.20, 0.16);
           car.beamMat.opacity = 0.0;
         }
@@ -4327,10 +4926,10 @@
           c.steer = THREE.MathUtils.lerp(c.steer, steerInput * 0.65, 1 - Math.exp(-10 * dt));
           c.yaw += steerInput * steerAuthority * speedFactor * dirSign * dt;
 
-          // Tire lateral grip (lower grip on sharp high-speed turns or handbrake = juicy controlled drift!)
+          // Tire lateral grip (razor-straight tracking on normal driving; drift only with handbrake!)
           const nfx = Math.sin(c.yaw), nfz = Math.cos(c.yaw);
           const nrx = Math.cos(c.yaw), nrz = -Math.sin(c.yaw);
-          const lateralGrip = brakePressed ? 2.4 : (Math.abs(steerInput) > 0.6 && speedAbs > 18 ? 4.8 : 8.5);
+          const lateralGrip = brakePressed ? 2.4 : (Math.abs(steerInput) < 0.08 ? 22.0 : 14.5);
           latVel *= Math.exp(-lateralGrip * dt);
 
           c.vx = nfx * fwdVel + nrx * latVel;
@@ -4371,23 +4970,40 @@
             }
           }
 
-          // Suspension body roll/pitch + drift tire smoke + crisp wheels + dynamic speed FOV kick!
+          // Low-slung sports-car body roll/pitch + rear brake lights + twin exhaust smoke!
           const driftAmt = Math.abs(latVel);
-          c.body.rotation.z = THREE.MathUtils.lerp(c.body.rotation.z, -steerInput * speedFactor * 0.09, 1 - Math.exp(-9 * dt));
-          c.body.rotation.x = THREE.MathUtils.lerp(c.body.rotation.x, -throttle * 0.048, 1 - Math.exp(-8 * dt));
-          c.body.position.y = Math.sin(state.elapsed * 18) * 0.012 * Math.min(1, speedAbs / 20);
+          c.body.rotation.z = THREE.MathUtils.lerp(c.body.rotation.z, -steerInput * speedFactor * 0.042, 1 - Math.exp(-10 * dt));
+          c.body.rotation.x = THREE.MathUtils.lerp(c.body.rotation.x, -throttle * 0.036, 1 - Math.exp(-9 * dt));
+          c.body.position.y = Math.sin(state.elapsed * 18) * 0.010 * Math.min(1, speedAbs / 20);
+          // Rear tail/brake lights flare blazing red on brake, reverse, or coasting deceleration!
+          if (c.tailLightMat && c.tailGlowMat) {
+            const isBraking = brakePressed || throttle < -0.1 || (throttle <= 0.02 && speedAbs > 3.5);
+            c.tailLightMat.color.setHex(isBraking ? 0xff1e1e : 0x991b1b);
+            c.tailLightMat.opacity = isBraking ? 1.0 : 0.72;
+            c.tailGlowMat.opacity = isBraking ? 0.78 : 0.16;
+          }
+          // Twin rear exhaust smoke puffs (turns blue/orange flame during Nitro!)
+          const exBack = c.model === 'elise' ? 3.68 : 2.45;
+          const exY = c.model === 'elise' ? 0.44 : 0.42;
+          const exSpread = c.model === 'elise' ? 0.46 : 0.36;
+          if (state.nitroTimer > 0) {
+            const exX = c.pos.x - nfx * exBack, exZ = c.pos.z - nfz * exBack;
+            spawnParticles(_tmpVecA.set(exX + nrx * exSpread, exY, exZ + nrz * exSpread), 0x38bdf8, 2, 7.5);
+            spawnParticles(_tmpVecA.set(exX - nrx * exSpread, exY, exZ - nrz * exSpread), 0xf97316, 2, 7.5);
+            if (Math.random() < 0.35) addScreenShake(0.08, 0.08);
+          } else if (throttle > 0.08 || speedAbs > 2.2) {
+            if (Math.random() < (throttle > 0.1 ? 0.72 : 0.35)) {
+              const exX = c.pos.x - nfx * exBack, exZ = c.pos.z - nfz * exBack;
+              const side = Math.random() < 0.5 ? exSpread : -exSpread;
+              spawnParticles(_tmpVecA.set(exX + nrx * side, exY, exZ + nrz * side), 0xcbd5e1, 1, 2.2 + Math.min(3.5, speedAbs * 0.08));
+            }
+          }
           c.wheels.forEach((w, wi) => {
             if (!w || !w.spin) return;
             w.spin.rotation.x += (c.speedCur * dt) / 0.38;
             if (wi < 2) w.pivot.rotation.y = c.steer * 0.56;
           });
           const targetFov = 58 + Math.min(14, (speedAbs / c.maxSpeed) * 14) + (state.nitroTimer > 0 ? 11 : 0);
-          if (state.nitroTimer > 0) {
-            const exX = c.pos.x - fx * 2.5, exZ = c.pos.z - fz * 2.5;
-            spawnParticles(_tmpVecA.set(exX + rx * 0.45, 0.45, exZ + rz * 0.45), 0x38bdf8, 2, 7.5);
-            spawnParticles(_tmpVecA.set(exX - rx * 0.45, 0.45, exZ - rz * 0.45), 0xf97316, 2, 7.5);
-            if (Math.random() < 0.35) addScreenShake(0.08, 0.08);
-          }
           if (Math.abs(camera.fov - targetFov) > 0.1) {
             camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-5 * dt));
             camera.updateProjectionMatrix();
@@ -4669,6 +5285,68 @@
       loadSingleRig('female', 'assets/female-real.glb?v=20261219f');
       loadSingleRig('doom', 'assets/doctor-doom.glb?v=20261220d');
       loadSingleRig('cyberpunk', 'assets/cyberpunk-hero.glb?v=4.30');
+      if (!window._cyberAnimsLoading && !window._cyberAnims) {
+        window._cyberAnimsLoading = true;
+        fetch('assets/anims/cyber-anims.json?v=4.41')
+          .then((r) => r.ok ? r.json() : null)
+          .then((data) => {
+            if (!data || !THREE.AnimationClip || typeof THREE.AnimationClip.parse !== 'function') return;
+            const parsed = {};
+            ['walk', 'run', 'punch', 'finisher', 'enterCar', 'exitCar'].forEach((k) => {
+              if (data[k]) {
+                try { parsed[k] = THREE.AnimationClip.parse(data[k]); } catch {}
+              }
+            });
+            window._cyberAnims = parsed;
+            if (typeof fighters !== 'undefined' && Array.isArray(fighters)) {
+              fighters.forEach((f) => {
+                if (f && f.isCyberpunkRig) attachCyberAnimsToFighter(f);
+              });
+            }
+          })
+          .catch(() => {});
+      }
+    }
+
+    function attachCyberAnimsToFighter(f) {
+      if (!f || !f.isCyberpunkRig || !f.rigClone || !window._cyberAnims || f.cyberMixer) return;
+      try {
+        const mixer = new THREE.AnimationMixer(f.rigClone);
+        const actions = {};
+        const anims = window._cyberAnims;
+        if (anims.walk) {
+          actions.walk = mixer.clipAction(anims.walk);
+          actions.walk.setLoop(THREE.LoopRepeat, Infinity);
+        }
+        if (anims.run) {
+          actions.run = mixer.clipAction(anims.run);
+          actions.run.setLoop(THREE.LoopRepeat, Infinity);
+        }
+        if (anims.punch) {
+          actions.punch = mixer.clipAction(anims.punch);
+          actions.punch.setLoop(THREE.LoopOnce, 1);
+          actions.punch.clampWhenFinished = false;
+        }
+        if (anims.finisher) {
+          actions.finisher = mixer.clipAction(anims.finisher);
+          actions.finisher.setLoop(THREE.LoopOnce, 1);
+          actions.finisher.clampWhenFinished = false;
+        }
+        if (anims.enterCar) {
+          actions.enterCar = mixer.clipAction(anims.enterCar);
+          actions.enterCar.setLoop(THREE.LoopOnce, 1);
+          actions.enterCar.clampWhenFinished = true;
+        }
+        if (anims.exitCar) {
+          actions.exitCar = mixer.clipAction(anims.exitCar);
+          actions.exitCar.setLoop(THREE.LoopOnce, 1);
+          actions.exitCar.clampWhenFinished = true;
+        }
+        f.cyberMixer = mixer;
+        f.cyberActions = actions;
+        f.cyberActiveAnim = null;
+        f._lastAttackAnim = 0;
+      } catch {}
     }
 
     function attachMaleGlbToNpc(npcObj, shirtHex, pantsHex, hairHex, skinHex = 0xd2a17e, animName = 'walk', scaleVec = null, extraType = null) {
@@ -4964,6 +5642,7 @@
         f.cyberIdleTime = Math.random() * 6.0;
         f.rigBones = rigBones;
         if (boneMeta.rHand) f.rightHandAnchor = boneMeta.rHand.bone;
+        attachCyberAnimsToFighter(f);
       } catch (err) {
         // Keep procedural fallback safely
       }
@@ -4983,7 +5662,9 @@
     function updateCyberpunkAnim(f, dt, hSpd) {
       const bm = f.cyberBones;
       if (!bm) return;
+      if (!f.cyberMixer && window._cyberAnims) attachCyberAnimsToFighter(f);
       if (f.dead) {
+        if (f.cyberMixer && f.cyberActiveAnim) { f.cyberMixer.stopAllAction(); f.cyberActiveAnim = null; }
         f.root.rotation.x = THREE.MathUtils.lerp(f.root.rotation.x, -Math.PI / 2, dt * 8);
         f.root.position.y = 0.25;
         return;
@@ -4991,8 +5672,64 @@
       f.root.rotation.x = THREE.MathUtils.lerp(f.root.rotation.x, f.tumble > 0 ? -f.tumble * 0.9 : 0, dt * 10);
       if (f.tumble > 0) f.tumble = Math.max(0, f.tumble - dt * 1.9);
 
-      const isMoving = hSpd > 0.55 && f.cagedTimer <= 0 && !f.imprisoned && !f.prisonMesh && f.stunTimer <= 0;
-      const isRun = hSpd > 5.8;
+      const isDisabled = f.cagedTimer > 0 || f.imprisoned || f.prisonMesh || f.stunTimer > 0;
+      const isMoving = hSpd > 0.45 && !isDisabled;
+      const isRun = f.isPlayer
+        ? !!(state.isSprinting || input.keys['ShiftLeft'] || input.keys['ShiftRight'])
+        : (hSpd > 7.5);
+
+      // Real Mixamo motion-capture playback (Finisher -> Punch -> Sprint/Walk) — ZERO crossFade freeze!
+      if (f.cyberMixer && f.cyberActions && !isDisabled) {
+        const acts = f.cyberActions;
+        const isFin = f.isPlayer && typeof finisherState !== 'undefined' && finisherState.active && acts.finisher;
+        const isPunch = !isFin && f.attackAnim > 0.01 && acts.punch;
+        const freshPunch = isPunch && (f.attackAnim > (f._lastAttackAnim || 0) + 0.04);
+        f._lastAttackAnim = f.attackAnim || 0;
+
+        let want = null;
+        let ts = 1.0;
+        if (isFin) {
+          want = 'finisher';
+          ts = 1.0;
+        } else if (isPunch) {
+          want = 'punch';
+          ts = 1.65;
+        } else if (isMoving && (acts.run || acts.walk)) {
+          want = (isRun && acts.run) ? 'run' : (acts.walk ? 'walk' : 'run');
+          ts = want === 'run'
+            ? THREE.MathUtils.clamp(hSpd / 11.5, 0.85, 1.45)
+            : THREE.MathUtils.clamp(hSpd / 4.8, 0.82, 1.35);
+        }
+
+        if (want && acts[want]) {
+          const next = acts[want];
+          if (f.cyberActiveAnim !== want || freshPunch) {
+            Object.keys(acts).forEach((k) => {
+              if (k !== want && acts[k]) acts[k].stop();
+            });
+            next.enabled = true;
+            next.paused = false;
+            next.reset();
+            next.setEffectiveTimeScale(ts);
+            next.setEffectiveWeight(1.0);
+            next.play();
+            f.cyberActiveAnim = want;
+          } else {
+            next.enabled = true;
+            next.paused = false;
+            next.setEffectiveWeight(1.0);
+            next.setEffectiveTimeScale(ts);
+          }
+          f.cyberMixer.update(Math.min(dt, 0.05));
+          return;
+        } else if (f.cyberActiveAnim) {
+          f.cyberMixer.stopAllAction();
+          f.cyberActiveAnim = null;
+        }
+      } else if (f.cyberMixer && f.cyberActiveAnim) {
+        f.cyberMixer.stopAllAction();
+        f.cyberActiveAnim = null;
+      }
       const freq = isRun ? Math.min(13.5, 7.8 + hSpd * 0.32) : (isMoving ? 6.4 : 2.3);
       f.cyberPhase = (f.cyberPhase || 0) + dt * freq;
       f.cyberIdleTime = (f.cyberIdleTime || 0) + dt;
@@ -5020,8 +5757,8 @@
         // Opposite athletic arm swing + bent elbows
         poseCyberBone(bm.lArm, 1, 0, 0,  s * armAmp, false);
         poseCyberBone(bm.rArm, 1, 0, 0, -s * armAmp, false);
-        poseCyberBone(bm.lArm, 0, 0, 1, -0.26, false);
-        poseCyberBone(bm.rArm, 0, 0, 1,  0.26, false);
+        poseCyberBone(bm.lArm, 0, 0, 1,  0.14, false);
+        poseCyberBone(bm.rArm, 0, 0, 1, -0.14, false);
         poseCyberBone(bm.lForeArm, 1, 0, 0, isRun ? -1.05 : -0.46, false);
         poseCyberBone(bm.rForeArm, 1, 0, 0, isRun ? -1.05 : -0.46, false);
         // Athletic forward sprint lean + counter-twist torso
@@ -5043,8 +5780,8 @@
         poseCyberBone(bm.lShoulder, 0, 0, 1, breath * 0.04, false);
         poseCyberBone(bm.rShoulder, 0, 0, 1, -breath * 0.04, false);
         // Relaxed arms at sides with gentle sway
-        poseCyberBone(bm.lArm, 0, 0, 1, -0.24 + breath * 0.03, false);
-        poseCyberBone(bm.rArm, 0, 0, 1,  0.24 - breath * 0.03, false);
+        poseCyberBone(bm.lArm, 0, 0, 1,  0.16 + breath * 0.025, false);
+        poseCyberBone(bm.rArm, 0, 0, 1, -0.16 - breath * 0.025, false);
         poseCyberBone(bm.lArm, 1, 0, 0, Math.sin(it * 1.1) * 0.04, false);
         poseCyberBone(bm.rArm, 1, 0, 0, -Math.sin(it * 1.1) * 0.04, false);
         poseCyberBone(bm.lForeArm, 1, 0, 0, -0.24 - breath * 0.04, false);
@@ -5621,7 +6358,7 @@
       legBack.position.set(0, 0.95, -0.58); legBack.rotation.x = -0.35;
       boardGrp.add(board, legL, legR, legBack);
       const zara = createHumanSkinnedMesh('girl', { topColor: 0x6d28d9, pantsColor: 0x1e1b4b, hairColor: 0x18181b });
-      zara.root.position.set(-14.0, 0, 16); zara.root.rotation.y = -Math.PI * 0.5;
+      zara.root.position.set(-14.0, 0, 13.8); zara.root.rotation.y = -Math.PI * 0.5;
       mergeStaticGroupMeshes(boardGrp);
       ambientGroup.add(boardGrp, zara.root);
 
@@ -5726,7 +6463,7 @@
 
       // NEW 3: MOHAMMADEHSAN using the SAME rigged 3D male-base.glb (bulky gorilla scale + wrench!)
       const mohammadehsan = createHumanSkinnedMesh('npc', { topColor: 0x3b3532, pantsColor: 0x262322, hairColor: 0x181412 });
-      mohammadehsan.root.position.set(-15.2, 0, -66);
+      mohammadehsan.root.position.set(-15.2, 0, 34);
       mohammadehsan.root.rotation.y = -Math.PI * 0.5;
       const wrench = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.12), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
       wrench.position.set(0.72, 1.55, 0.65); wrench.rotation.x = Math.PI * 0.4;
@@ -5734,9 +6471,9 @@
       mohammadehsan.root.add(wrench);
       // Broken car with raised open hood right in front of MohammadEhsan!
       const fixCar = createMergedPrideCar();
-      fixCar.position.set(-18.8, 0, -66); fixCar.rotation.y = Math.PI * 0.5;
+      fixCar.position.set(-18.8, 0, 34); fixCar.rotation.y = Math.PI * 0.5;
       const openHood = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.12, 1.35), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
-      openHood.position.set(-17.5, 1.62, -66); openHood.rotation.z = -0.82;
+      openHood.position.set(-17.5, 1.62, 34); openHood.rotation.z = -0.82;
       ambientGroup.add(mohammadehsan.root, fixCar, openHood);
 
       // NEW 4: YASHAR & ALI (chilling on a shared picnic rug around the blue gas picnic stove / پیک‌نیک!)
@@ -5818,7 +6555,7 @@
 
       // 10. MOBINA HYENA (مبینا کفتار — sandy gray fur, dark mane ridge, pointy hyena ears, snout, bushy tail!)
       const mobina = createHumanSkinnedMesh('npc', { topColor: 0x8d7b68, pantsColor: 0x574b40, hairColor: 0x2f2620 });
-      mobina.root.position.set(-14.5, 0, -10);
+      mobina.root.position.set(-14.5, 0, 4);
       mobina.root.rotation.y = Math.PI * 0.5;
       // Hyena ears, snout, mane & tail now attach cleanly to GLB Head/Hips bones in attachMaleGlbToNpc!
       ambientGroup.add(mobina.root);
@@ -5828,15 +6565,15 @@
       seyed.root.position.set(3.5, 0, -4);
       ambientGroup.add(seyed.root);
 
-      // 12. HAMZA (حمزه نیگر — hiding behind a crate & bush corner far down the street!)
+      // 12. HAMZA (حمزه نیگر — hiding behind a crate & bush corner far left, clear of Sanaz!)
       const hamza = createHumanSkinnedMesh('npc', { topColor: 0x1e293b, pantsColor: 0x0f172a, hairColor: 0x0b0b0b });
-      hamza.root.position.set(-20.0, 0, 126);
+      hamza.root.position.set(-38.0, 0, 64);
       hamza.root.rotation.y = Math.PI * 0.45;
       const hideCrate = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.65, 1.9), new THREE.MeshLambertMaterial({ color: 0x78350f }));
-      hideCrate.position.set(-18.1, 0.82, 126.2);
-      obstacles.push({ x: -18.1, z: 126.2, halfW: 1.2, halfD: 1.1 });
+      hideCrate.position.set(-36.1, 0.82, 64.2);
+      obstacles.push({ x: -36.1, z: 64.2, halfW: 1.2, halfD: 1.1 });
       const hideBush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 1), new THREE.MeshLambertMaterial({ color: 0x3f5e31 }));
-      hideBush.position.set(-18.6, 0.78, 124.2); hideBush.scale.set(1.1, 0.85, 1.1);
+      hideBush.position.set(-36.6, 0.78, 62.2); hideBush.scale.set(1.1, 0.85, 1.1);
       ambientGroup.add(hamza.root, hideCrate, hideBush);
 
       // 13. ALIREZA HIDDEN (علیرضا هیدن — anonymous hoodie & censored face hiding behind stealth cover!)
@@ -5978,7 +6715,8 @@
         bubble._wasHidden = true;
         return;
       }
-      const sx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
+      const halfPad = Math.min(115, Math.round(window.innerWidth * 0.28));
+      const sx = Math.max(halfPad, Math.min(window.innerWidth - halfPad, Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth)));
       let sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
       // Anti-overlap against enemy/ally fighter nametags first
       for (let i = 0; i < _enemyLabelRects.length; i++) {
@@ -6756,16 +7494,22 @@
         }
       }
 
-      // 4. Delara cycling
-      a.delaraAngle -= dt * 0.35;
-      const dr = 38;
-      a.delaraBike.position.set(Math.cos(a.delaraAngle) * dr, 0, Math.sin(a.delaraAngle) * dr);
-      a.delaraBike.rotation.y = Math.atan2(Math.sin(a.delaraAngle), -Math.cos(a.delaraAngle));
+      // 4. Delara cycling along an open south-side boulevard loop (100% clear of all buildings!)
+      a.delaraAngle -= dt * 0.24;
+      const dLap = ((a.delaraAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const dT = dLap / (Math.PI * 2);
+      let dxPos, dzPos, dyaw;
+      if (dT < 0.35) { const k = dT / 0.35; dxPos = THREE.MathUtils.lerp(-48, 48, k); dzPos = 42; dyaw = Math.PI * 0.5; }
+      else if (dT < 0.5) { const k = (dT - 0.35) / 0.15; dxPos = 48; dzPos = THREE.MathUtils.lerp(42, 68, k); dyaw = 0; }
+      else if (dT < 0.85) { const k = (dT - 0.5) / 0.35; dxPos = THREE.MathUtils.lerp(48, -48, k); dzPos = 68; dyaw = -Math.PI * 0.5; }
+      else { const k = (dT - 0.85) / 0.15; dxPos = -48; dzPos = THREE.MathUtils.lerp(68, 42, k); dyaw = Math.PI; }
+      a.delaraBike.position.set(dxPos, 0, dzPos);
+      a.delaraBike.rotation.y = dyaw;
       const ped = Math.sin(time * 11) * 0.7;
       a.delara.bones.leftLeg.rotation.x = -0.6 + ped; a.delara.bones.rightLeg.rotation.x = -0.6 - ped;
       positionNpcBubble(a.delaraBubble, a.delaraBike.position, 3.0, getRotatingDlgLine('delara', 'idle', 'دلارا بوشهری روی دوچرخه', 5.2, time), player.pos.distanceTo(a.delaraBike.position) < 15);
 
-      // 5. Zara Karaji facing the portrait board (-X) & sobbing/crying animation
+      // 5. Zara Karaji standing beside the portrait board facing it & sobbing/crying animation
       a.zara.root.rotation.y = -Math.PI * 0.5;
       const sob = Math.sin(time * 6.5);
       a.zara.root.position.y = Math.max(0, sob) * 0.035;
@@ -6776,6 +7520,39 @@
         spawnParticles(_tmpVecA.set(a.zara.root.position.x - 0.22, 2.24, a.zara.root.position.z + side), 0x38bdf8, 1, 1.3);
       }
       positionNpcBubble(a.zaraBubble, a.zara.root.position, 2.8, getRotatingDlgLine('zara', 'idle', 'آخ آخ کاش بودی...', 5.4, time), player.pos.distanceTo(a.zara.root.position) < 16);
+
+      // 6. Camera distance + frustum culling on SkinnedMesh ambient NPCs (slashes 60-90 wasted Draw Calls!)
+      camera.getWorldDirection(_tmpVecA);
+      const cPos = camera.position;
+      const cullNpcRoot = (root, maxDist = 42) => {
+        if (!root) return;
+        const dx = root.position.x - cPos.x;
+        const dz = root.position.z - cPos.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 > maxDist * maxDist) { root.visible = false; return; }
+        if (d2 > 144) {
+          const d = Math.sqrt(d2);
+          const dot = (dx * _tmpVecA.x + dz * _tmpVecA.z) / d;
+          if (dot < -0.12) { root.visible = false; return; }
+        }
+        root.visible = true;
+      };
+      const cullList = [
+        a.viana, a.ramin, a.sanaz, a.zara, a.dina, a.mahdiElev, a.mohammadehsan,
+        a.yashar, a.ali, a.rezaShirazi, a.ghava, a.farhad, a.shima, a.mobina,
+        a.seyed, a.hamza, a.alirezaHidden, a.strangerGirl, a.sogand, a.mamal, a.khodakhast
+      ];
+      for (let ci = 0; ci < cullList.length; ci++) {
+        if (cullList[ci] && cullList[ci].root) cullNpcRoot(cullList[ci].root, 34);
+      }
+      if (a.worshippers) {
+        for (let wi = 0; wi < a.worshippers.length; wi++) {
+          if (a.worshippers[wi] && a.worshippers[wi].mesh && a.worshippers[wi].mesh.root) {
+            cullNpcRoot(a.worshippers[wi].mesh.root, 34);
+          }
+        }
+      }
+      cullNpcRoot(a.delaraBike, 42);
     }
 
     // ==================== FIGHTER SPAWN & COMBAT ====================
@@ -6789,7 +7566,7 @@
 
       const labelEl = document.createElement('div');
       labelEl.className = 'float-tag';
-      const baseName = customLabel || DIALOGUES[type].name;
+      const baseName = (customLabel || DIALOGUES[type].name).replace(/\s*\([^)]*\)/g, '').trim();
       labelEl.innerHTML = `<span class="ft-txt">${baseName}</span><div class="float-hp-bar"><div class="float-hp-fill"></div></div>`;
       labelEl.style.color = DIALOGUES[type].color;
       floatingLayer.appendChild(labelEl);
@@ -6801,7 +7578,7 @@
         labelEl, hpFillEl: labelEl.querySelector('.float-hp-fill'), txtEl: labelEl.querySelector('.ft-txt'),
         pos: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(), yaw: 0,
         radius: type === 'mahdi' ? 1.18 : 0.96, hp: maxHp, maxHp, energy: 100,
-        speed: isHero ? (isPlayer ? 18.2 * getSpeedMult() : 15.0) : (type === 'mahdi' ? 8.2 : 10.0),
+        speed: isHero ? (isPlayer ? 16.0 * getSpeedMult() : 13.5) : (type === 'mahdi' ? 8.6 : 10.4),
         panicMode: false, dodgeCd: 0,
         walkPhase: 0, attackAnim: 0, whipAnim: 0, hitFlash: 0, stunTimer: 0, tumble: 0,
         cagedTimer: 0, cageCenter: new THREE.Vector3(), cageMesh: null,
@@ -8194,7 +8971,12 @@
         if (k === 'Digit3') { selectTalkChoice(2); return; }
       }
       if (k === 'KeyT') { triggerNearestTalk(); return; }
-      if (k === 'KeyF') { triggerMortalFinisher(); return; }
+      if (k === 'KeyG') { triggerMortalFinisher(); return; }
+      if (k === 'KeyF') {
+        if (state.activeCar || getNearestDrivableCar(player.pos, 10.0)) toggleEnterExitCar();
+        else triggerMortalFinisher();
+        return;
+      }
       if ((k === 'ShiftLeft' || k === 'ShiftRight') && state.activeCar) { triggerCarNitro(); return; }
       if (k === 'Space' || k === 'KeyJ') { e.preventDefault(); doPunch(player); }
       if (k === 'Digit1' || k === 'KeyK') doWhip(player);
@@ -8202,7 +8984,6 @@
       if (k === 'Digit3' || k === 'KeyU') doPrison(player);
       if (k === 'ShiftLeft' || k === 'ShiftRight') doDash(player);
       if (k === 'Digit4' || k === 'KeyE') doAllyCombo(player);
-      if (k === 'KeyF') toggleEnterExitCar();
       if (k === 'KeyH' && state.activeCar) {
         sfx.playHorn();
         showPopText(state.activeCar.pos, 'بوووق!', '#facc15');
@@ -8225,7 +9006,7 @@
       state.nitroCd = 5.0;
       sfx.playNitro();
       addScreenShake(0.32, 0.25);
-      showPopText(state.activeCar.pos, '🔥 نیترو فعال شد!', '#38bdf8');
+      showPopText(state.activeCar.pos, 'نیترو فعال شد!', '#38bdf8');
     }
 
     // ==================== MORTAL KOMBAT FINISHER SYSTEM (WORKS ON ALL FIGHTERS & NPCs!) ====================
@@ -8233,7 +9014,7 @@
     function showMkBanner(title, sub = '') {
       const el = document.getElementById('mk-banner');
       const vig = document.getElementById('mk-vignette');
-      if (el) { el.innerHTML = title + (sub ? `<small>${sub}</small>` : ''); el.classList.add('show'); }
+      if (el) { el.innerHTML = `<span dir="ltr" style="display:inline-block;">${title}</span>` + (sub ? `<small>${sub}</small>` : ''); el.classList.add('show'); }
       if (vig) vig.classList.add('show');
     }
     function hideMkBanner() {
@@ -8343,6 +9124,15 @@
       }
     }
 
+    const sprintBtnEl = document.getElementById('btn-sprint');
+    if (sprintBtnEl) {
+      const toggleSprint = (e) => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        state.isSprinting = !state.isSprinting;
+        sprintBtnEl.classList.toggle('active', !!state.isSprinting);
+      };
+      sprintBtnEl.addEventListener('pointerdown', toggleSprint);
+    }
     bindBtn('btn-punch', doPunch); bindBtn('btn-whip', doWhip); bindBtn('btn-cage', doCage); bindBtn('btn-prison', doPrison); bindBtn('btn-dash', (p) => { if (state.activeCar) triggerCarNitro(); else doDash(p); }); bindBtn('btn-combo', doAllyCombo); bindBtn('btn-finisher', triggerMortalFinisher);
     const qsBtnEl = document.getElementById('quick-service-btn');
     if (qsBtnEl) {
@@ -8424,7 +9214,7 @@
       for (let i = 0; i < pairs; i++) {
         const rz = 88 - i * 38;
         spawnFighter('mahdi', 'rivals', -4.5, rz, false, i === 0 ? 'مهدی فمبوی' : `مهدی فمبوی #${i + 1}`);
-        spawnFighter('mohammadhossein', 'rivals', 4.5, rz - 14, false, i === 0 ? 'محمدحسین (بابل)' : `محمدحسین #${i + 1}`);
+        spawnFighter('mohammadhossein', 'rivals', 4.5, rz - 14, false, i === 0 ? 'محمدحسین' : `محمدحسین #${i + 1}`);
       }
     }
 
@@ -8442,7 +9232,7 @@
       if (hudEl) hudEl.classList.remove('hidden');
 
       carEntryAnim = null; closeTalkPanel(); clearEntities(); buildOpenWorldCity(state.selectedMap);
-      state.score = 0; state.capturedCount = 0; state.specialsUsed = 0; state.wave = 1; state.elapsed = 0; state.cameraYaw = 0; state.activeCar = null; state.screen = 'playing';
+      state.score = 0; state.capturedCount = 0; state.specialsUsed = 0; state.wave = 1; state.elapsed = 0; state.cameraYaw = 0; state.activeCar = null; state.isSprinting = false; state.screen = 'playing'; const spB = document.getElementById('btn-sprint'); if (spB) spB.classList.remove('active');
       state.comboCount = 0; state.comboTimer = 0; state.activeQuest = null; state.completedQuests = {};
       updateQuestHud();
       const cHud0 = document.getElementById('combo-hud'); if (cHud0) cHud0.classList.remove('show');
@@ -8464,12 +9254,14 @@
       // Keep every spawned fighter & ambient NPC 100% clear of the new city's 21 building colliders!
       const pushClearOfBuildings = (vec, pad = 2.6) => {
         if (!vec) return;
+        vec.x = THREE.MathUtils.clamp(vec.x, -145, 155);
+        vec.z = THREE.MathUtils.clamp(vec.z, -28, 28);
         for (let pass = 0; pass < 3; pass++) {
           for (let i = 0; i < obstacles.length; i++) {
             const ob = obstacles[i];
             if (!ob.halfW) continue;
             if (Math.abs(vec.x - ob.x) < ob.halfW + pad && Math.abs(vec.z - ob.z) < ob.halfD + pad) {
-              vec.z = ob.z + ob.halfD + pad + 1.5;
+              vec.z = Math.min(30, ob.z + ob.halfD + pad + 1.5);
             }
           }
         }
@@ -8487,8 +9279,9 @@
         });
       }
 
-      document.getElementById('hud-player-name').textContent = DIALOGUES[hType].name;
-      document.getElementById('hud-ally-name').textContent = DIALOGUES[aType].name;
+      const cleanName = (n) => (n || '').replace(/\s*\([^)]*\)/g, '').trim();
+      document.getElementById('hud-player-name').textContent = cleanName(DIALOGUES[hType].name) || (hType === 'shahrokh' ? 'شاهرخ' : 'یاسین');
+      document.getElementById('hud-ally-name').textContent = cleanName(DIALOGUES[aType].name) || (aType === 'shahrokh' ? 'شاهرخ' : 'یاسین');
 
       triggerDialogue(hType, 'start', true);
       setTimeout(() => { if (state.screen === 'playing') triggerDialogue('mahdi', 'scared', true); }, 2600);
@@ -8502,7 +9295,7 @@
       if (state.score > prevBest) localStorage.setItem('lobis_gta_best_v1', String(state.score));
       refreshMenuProfileAndSummary();
       if (victory) sfx.playVictory();
-      document.getElementById('modal-title').textContent = victory ? 'پیروزی مقتدرانه اهواز و جیرفت!' : 'نبرد به پایان رسید!';
+      document.getElementById('modal-title').textContent = victory ? 'پیروزی مقتدرانه در شهر رفقای دوست‌داشتنی!' : 'نبرد به پایان رسید!';
       document.getElementById('modal-desc').textContent = victory ? 'شاهرخ و یاسین در شهر جهان‌باز بر مهدی و محمدحسین پیروز شدند!' : 'دوباره وارد شهر شو!';
       updateModalStats();
       document.getElementById('btn-modal-primary').textContent = 'بازی مجدد';
@@ -8555,11 +9348,10 @@
       document.getElementById('profile-best-display').textContent = `رکورد: ${best.toLocaleString('en-US')}`;
       const nickInput = document.getElementById('input-nickname');
       if (nickInput && document.activeElement !== nickInput) nickInput.value = localStorage.getItem(LS_NAME) || '';
-      const heroNames = { shahrokh: 'شاهرخ (اهواز)', yasin: 'یاسین (جیرفت)' };
-      const mapNames  = { ahvaz: 'شهر اهواز', jiroft: 'شهر جیرفت', shiraz: 'شهر شیراز' };
+      const heroNames = { shahrokh: 'شاهرخ', yasin: 'یاسین' };
       const modeNames = { brawl: 'نبرد آزاد', capture: 'شکار و زندان', survival: 'موج بقا' };
       document.getElementById('sum-hero').textContent = heroNames[state.selectedHero] || 'شاهرخ';
-      document.getElementById('sum-map').textContent  = mapNames[state.selectedMap] || 'اهواز';
+      document.getElementById('sum-map').textContent  = 'شهر رفقای دوست‌داشتنی';
       document.getElementById('sum-mode').textContent = modeNames[state.selectedMode] || 'نبرد آزاد';
     }
     document.getElementById('input-nickname').addEventListener('input', (e) => {
@@ -8576,10 +9368,15 @@
       refreshMenuProfileAndSummary();
     });
 
-    document.querySelectorAll('.hero-card').forEach(c => c.addEventListener('click', () => {
-      document.querySelectorAll('.hero-card').forEach(x => x.classList.remove('selected'));
-      c.classList.add('selected'); state.selectedHero = c.dataset.hero;
+    const selectHeroUI = (heroKey) => {
+      state.selectedHero = heroKey;
+      document.querySelectorAll('.hero-card, .gta-char-card').forEach((x) => {
+        x.classList.toggle('selected', x.dataset.hero === heroKey);
+      });
       refreshMenuProfileAndSummary();
+    };
+    document.querySelectorAll('.hero-card, .gta-char-card').forEach(c => c.addEventListener('click', () => {
+      selectHeroUI(c.dataset.hero);
     }));
     document.querySelectorAll('#map-selector .pill-btn').forEach(b => b.addEventListener('click', () => {
       document.querySelectorAll('#map-selector .pill-btn').forEach(x => x.classList.remove('selected'));
@@ -8655,12 +9452,38 @@
     const mmCtx = document.getElementById('minimap').getContext('2d');
     function drawMinimap() {
       mmCtx.clearRect(0, 0, 84, 84);
-      mmCtx.fillStyle = 'rgba(15, 23, 42, 0.92)'; mmCtx.fillRect(0, 0, 84, 84);
-      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; mmCtx.lineWidth = 3;
-      mmCtx.strokeRect(24, 24, 36, 36); // Inner Ring road on minimap
-      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.2)'; mmCtx.lineWidth = 2;
-      mmCtx.strokeRect(10, 10, 64, 64); // Outer Loop on minimap
+      // GTA V Tactical Dark Radar background
+      mmCtx.fillStyle = '#0f131a'; mmCtx.fillRect(0, 0, 84, 84);
+      // Radar grid lines
+      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.08)'; mmCtx.lineWidth = 1;
+      for (let g = 21; g < 84; g += 21) {
+        mmCtx.beginPath(); mmCtx.moveTo(g, 0); mmCtx.lineTo(g, 84); mmCtx.stroke();
+        mmCtx.beginPath(); mmCtx.moveTo(0, g); mmCtx.lineTo(84, g); mmCtx.stroke();
+      }
       const scale = 78 / (WORLD_HALF * 2);
+      // Main GTA Boulevard + cross roads
+      mmCtx.fillStyle = '#2b3445';
+      mmCtx.fillRect(0, 42 + 2 * scale, 84, 16 * scale + 6);
+      mmCtx.fillRect(42 - 4, 0, 8, 84);
+      // Exact city building footprints on radar
+      mmCtx.fillStyle = '#1b2230';
+      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      mmCtx.lineWidth = 0.7;
+      for (let i = 0; i < obstacles.length; i++) {
+        const ob = obstacles[i];
+        if (!ob.halfW) continue;
+        const bx = 42 + (ob.x - ob.halfW) * scale;
+        const bz = 42 + (ob.z - ob.halfD) * scale;
+        const bw = Math.max(2, ob.halfW * 2 * scale);
+        const bd = Math.max(2, ob.halfD * 2 * scale);
+        mmCtx.fillRect(bx, bz, bw, bd);
+        mmCtx.strokeRect(bx, bz, bw, bd);
+      }
+      // Subtle compass N indicator
+      mmCtx.fillStyle = '#facc15';
+      mmCtx.font = 'bold 8px sans-serif';
+      mmCtx.textAlign = 'center';
+      mmCtx.fillText('N', 42, 9);
       for (const c of drivableCars) {
         mmCtx.fillStyle = c.driven ? '#facc15' : '#38bdf8';
         mmCtx.fillRect(40.5 + c.pos.x * scale, 40.5 + c.pos.z * scale, 3, 3);
@@ -8782,9 +9605,8 @@
       if (!f.imprisoned && f.cagedTimer <= 0 && !f.prisonMesh) { f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt; }
       const fr = Math.exp(-7.2 * dt); f.vel.x *= fr; f.vel.z *= fr;
 
-      const lim = WORLD_HALF - 4;
-      if (f.pos.x < -lim) { f.pos.x = -lim; f.vel.x = 0; } if (f.pos.x > lim) { f.pos.x = lim; f.vel.x = 0; }
-      if (f.pos.z < -lim) { f.pos.z = -lim; f.vel.z = 0; } if (f.pos.z > lim) { f.pos.z = lim; f.vel.z = 0; }
+      if (f.pos.x < -240) { f.pos.x = -240; f.vel.x = 0; } if (f.pos.x > 270) { f.pos.x = 270; f.vel.x = 0; }
+      if (f.pos.z < -168) { f.pos.z = -168; f.vel.z = 0; } if (f.pos.z > 84)  { f.pos.z = 84;  f.vel.z = 0; }
 
       // Building AABB + Tree Circle collisions
       for (let i = 0; i < obstacles.length; i++) {
@@ -9057,7 +9879,7 @@
 
     function animate() {
       requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
+      let dt = Math.min(clock.getDelta(), 0.05); const time = clock.elapsedTime;
 
       if (state.screen === 'lobby') {
         const ang = time * 0.14;
@@ -9081,6 +9903,19 @@
         if (finisherState.active) {
           updateMortalFinisher(rawDt);
           dt = rawDt * 0.34;
+        }
+        if (isTouchMobile && rawDt > 0.004 && rawDt < 0.12) {
+          window._drsAcc = (window._drsAcc || 0) + rawDt;
+          window._drsCnt = (window._drsCnt || 0) + 1;
+          if (window._drsAcc >= 1.4) {
+            const fps = window._drsCnt / window._drsAcc;
+            const cur = window._drsScale || 1.0;
+            let next = cur;
+            if (fps < 42 && cur > 0.78) next = Math.max(0.78, cur - 0.08);
+            else if (fps > 55 && cur < 1.0) next = Math.min(1.0, cur + 0.05);
+            if (Math.abs(next - cur) > 0.01) { window._drsScale = next; applyTargetResolution(); }
+            window._drsAcc = 0; window._drsCnt = 0;
+          }
         }
         if (state.nitroTimer > 0) state.nitroTimer = Math.max(0, state.nitroTimer - rawDt);
         if (state.nitroCd > 0) state.nitroCd = Math.max(0, state.nitroCd - rawDt);
@@ -9115,10 +9950,10 @@
           if (qsMode !== window._lastQsMode) {
             window._lastQsMode = qsMode;
             if (qsMode === 'sharbat') {
-              qsBtn.textContent = '🥤 خرید شربت مادری (۱۰ ت · جون ۱۰۰٪)';
+              qsBtn.textContent = 'خرید شربت مادری (۱۰ ت · جون ۱۰۰٪)';
               qsBtn.className = 'show';
             } else if (qsMode === 'therapy') {
-              qsBtn.textContent = '🛋️ تراپی پیش قوا (۱۵ ت · انرژی ۱۰۰٪)';
+              qsBtn.textContent = 'تراپی پیش قوا (۱۵ ت · انرژی ۱۰۰٪)';
               qsBtn.className = 'show therapy-mode';
             } else {
               qsBtn.className = '';
@@ -9172,7 +10007,9 @@
           if (!carEntryAnim && mag > 0.08 && !player.dead && player.stunTimer <= 0) {
             const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag), sY = Math.sin(state.cameraYaw), cY = Math.cos(state.cameraYaw);
             const wx = nx * cY + ny * sY, wz = -nx * sY + ny * cY;
-            player.vel.x += wx * player.speed * 6.8 * dt; player.vel.z += wz * player.speed * 6.8 * dt;
+            const sprinting = !!(state.isSprinting || input.keys['ShiftLeft'] || input.keys['ShiftRight']);
+            const moveSpd = sprinting ? player.speed : (player.speed * 0.42);
+            player.vel.x += wx * moveSpd * 5.6 * dt; player.vel.z += wz * moveSpd * 5.6 * dt;
             const targetYaw = Math.atan2(wx, wz);
             player.yaw = lerpAngle(player.yaw, targetYaw, 1 - Math.exp(-12.5 * dt));
           }
@@ -9219,6 +10056,7 @@
         updateAmbientCast(dt, time);
         updateDoctorDoom(dt, time);
         if (ambientNpcs) {
+          const _animTick = (window._perfFrame = (window._perfFrame || 0) + 1);
           if (_rigAssets.female.loaded) {
             if (!ambientNpcs._femaleRigAttached) {
               ambientNpcs._femaleRigAttached = true;
@@ -9239,11 +10077,36 @@
               if (ambientNpcs.strangerGirl) attachFemaleGlbToNpc(ambientNpcs.strangerGirl, 0xa855f7, 0x1e1b4b, 0x27150e, 'idle');
               if (ambientNpcs.sogand) attachFemaleGlbToNpc(ambientNpcs.sogand, 0xec4899, 0x1e293b, 0x3b1f14, 'walk');
             }
+            // Enforce live building collision + boulevard bounds on all moving ambient NPCs so nobody walks into walls!
+            if (ambientNpcs.whippables) {
+              for (let wi = 0; wi < ambientNpcs.whippables.length; wi++) {
+                const w = ambientNpcs.whippables[wi];
+                if (!w || !w.root || !w.root.position) continue;
+                const p = w.root.position;
+                p.x = THREE.MathUtils.clamp(p.x, -230, 260);
+                p.z = THREE.MathUtils.clamp(p.z, -160, 80);
+                for (let oi = 0; oi < obstacles.length; oi++) {
+                  const ob = obstacles[oi];
+                  if (!ob.halfW) continue;
+                  const pad = 1.65;
+                  if (Math.abs(p.x - ob.x) < ob.halfW + pad && Math.abs(p.z - ob.z) < ob.halfD + pad) {
+                    const dx = (ob.halfW + pad) - Math.abs(p.x - ob.x);
+                    const dz = (ob.halfD + pad) - Math.abs(p.z - ob.z);
+                    if (dz <= dx) p.z = (p.z >= ob.z) ? (ob.z + ob.halfD + pad) : (ob.z - ob.halfD - pad);
+                    else p.x = (p.x >= ob.x) ? (ob.x + ob.halfW + pad) : (ob.x - ob.halfW - pad);
+                  }
+                }
+              }
+            }
             [ambientNpcs.viana, ambientNpcs.sanaz, ambientNpcs.delara, ambientNpcs.zara, ambientNpcs.dina, ambientNpcs.strangerGirl, ambientNpcs.sogand].filter(Boolean).forEach((n) => {
               const refPos = (n === ambientNpcs.delara && ambientNpcs.delaraBike) ? ambientNpcs.delaraBike.position : n.root.position;
-              const far = camera.position.distanceToSquared(refPos) > 84 * 84;
+              const dSq = camera.position.distanceToSquared(refPos);
+              const far = dSq > 54 * 54;
               n.root.visible = !far;
-              if (!far && n._mixer) n._mixer.update(dt);
+              if (!far && n._mixer) {
+                if (dSq < 26 * 26) n._mixer.update(dt);
+                else if (dSq < 42 * 42 && (_animTick & 1) === 0) n._mixer.update(dt * 2);
+              }
             });
             // Post-mixer seated cycling pose & smooth pedaling animation for Delara on bicycle!
             if (ambientNpcs.delara && ambientNpcs.delara._rigBones && ambientNpcs.delara.root.visible) {
@@ -9317,10 +10180,21 @@
             ];
             for (let mi = 0; mi < maleList.length; mi++) {
               const m = maleList[mi];
-              if (m && m._mixer) m._mixer.update(dt);
+              if (!m || !m.root) continue;
+              const dSq = camera.position.distanceToSquared(m.root.position);
+              const far = dSq > 54 * 54;
+              m.root.visible = !far;
+              if (!far && m._mixer) {
+                if (dSq < 26 * 26) m._mixer.update(dt);
+                else if (dSq < 42 * 42 && ((_animTick + mi) & 1) === 0) m._mixer.update(dt * 2);
+              }
             }
-            ambientNpcs.wallPeekers.forEach((wp) => {
-              if (wp.mesh && wp.mesh._mixer) wp.mesh._mixer.update(dt);
+            ambientNpcs.wallPeekers.forEach((wp, wi) => {
+              if (!wp.mesh || !wp.mesh.root) return;
+              const dSq = camera.position.distanceToSquared(wp.mesh.root.position);
+              const far = dSq > 48 * 48;
+              wp.mesh.root.visible = !far;
+              if (!far && wp.mesh._mixer && ((_animTick + wi) & 1) === 0) wp.mesh._mixer.update(dt * 2);
             });
             // Post-mixer alternating picnic chill animation for Yashar & Ali (safe Spine/Head nodding!)
             const yW2 = ambientNpcs.whippables && ambientNpcs.whippables.find(w => w.key === 'yashar');
@@ -9448,6 +10322,31 @@
             player.pos.y + camC.lookY,
             player.pos.z - Math.cos(state.cameraYaw) * camC.ahead
           );
+        }
+        // Push targetCam out of ANY building AABB (prevents clipping during walking, driving, finishers & Doctor Doom cutscenes!)
+        if (typeof obstacles !== 'undefined' && obstacles.length) {
+          const pad = 1.35;
+          const samples = 8;
+          let hitT = 1.0;
+          for (let oi = 0; oi < obstacles.length; oi++) {
+            const ob = obstacles[oi];
+            if (!ob.halfW) continue;
+            for (let si = 1; si <= samples; si++) {
+              const t = si / samples;
+              const sx = desiredLook.x + (targetCam.x - desiredLook.x) * t;
+              const sz = desiredLook.z + (targetCam.z - desiredLook.z) * t;
+              if (Math.abs(sx - ob.x) < ob.halfW + pad && Math.abs(sz - ob.z) < ob.halfD + pad) {
+                const safeT = Math.max(0.22, (si - 1) / samples);
+                if (safeT < hitT) hitT = safeT;
+                break;
+              }
+            }
+          }
+          if (hitT < 1.0) {
+            targetCam.x = desiredLook.x + (targetCam.x - desiredLook.x) * hitT;
+            targetCam.z = desiredLook.z + (targetCam.z - desiredLook.z) * hitT;
+            targetCam.y = Math.max(targetCam.y, desiredLook.y + 1.45);
+          }
         }
         camera.position.lerp(targetCam, 1 - Math.exp(-camLerp * dt));
         if (state.shakeTimer > 0) {
