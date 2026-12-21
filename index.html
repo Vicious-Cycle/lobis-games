@@ -3711,33 +3711,33 @@
 
       const themes = {
         ahvaz: {
-          sky: 0x3b82c4, fog: 0x9ab0c7, fogNear: 190, fogFar: 620,
-          sun: 0xffd28e, sunInt: 1.54, sunPos: [-58, 46, 44],
-          hemiSky: 0x93c5fd, hemiGnd: 0x282138, hemiInt: 0.86,
-          rimCol: 0x38bdf8, rimInt: 0.76, exposure: 1.15,
-          skyTop: '#0f172a', skyMid: '#1e3a8a', skyLow: '#60a5fa', skyHor: '#9ab0c7',
-          ground: '#d2aa7d', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm'
+          sky: 0x2b5e96, fog: 0x5d7288, fogNear: 120, fogFar: 380,
+          sun: 0xffd29e, sunInt: 1.24, sunPos: [-58, 46, 44],
+          hemiSky: 0x7fb4e8, hemiGnd: 0x221c30, hemiInt: 0.68,
+          rimCol: 0x38bdf8, rimInt: 0.56, exposure: 1.04,
+          skyTop: '#0b1324', skyMid: '#1a3668', skyLow: '#4876a8', skyHor: '#5d7288',
+          ground: '#b8946b', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm'
         },
         jiroft: {
-          sky: 0x0ea5c6, fog: 0x89b3b8, fogNear: 195, fogFar: 630,
-          sun: 0xffee99, sunInt: 1.56, sunPos: [28, 78, 22],
-          hemiSky: 0xbae6fd, hemiGnd: 0x22331f, hemiInt: 0.82,
-          rimCol: 0x38bdf8, rimInt: 0.68, exposure: 1.16,
-          skyTop: '#0c4a6e', skyMid: '#0284c7', skyLow: '#38bdf8', skyHor: '#89b3b8',
-          ground: '#dab67a', acc: '#1fb87e', bldg: [0xd9a76c, 0xc2874c, 0xb57b45], tree: 'palm'
+          sky: 0x0e7ea0, fog: 0x52737c, fogNear: 125, fogFar: 400,
+          sun: 0xffe899, sunInt: 1.28, sunPos: [28, 78, 22],
+          hemiSky: 0x99d6f0, hemiGnd: 0x1d2b1a, hemiInt: 0.66,
+          rimCol: 0x38bdf8, rimInt: 0.52, exposure: 1.05,
+          skyTop: '#08324d', skyMid: '#0369a1', skyLow: '#2b8db8', skyHor: '#52737c',
+          ground: '#bf9d68', acc: '#1fb87e', bldg: [0xd9a76c, 0xc2874c, 0xb57b45], tree: 'palm'
         },
         shiraz: {
-          sky: 0x2563eb, fog: 0x8ea9c4, fogNear: 200, fogFar: 650,
-          sun: 0xfff5cc, sunInt: 1.46, sunPos: [45, 70, 35],
-          hemiSky: 0x93c5fd, hemiGnd: 0x1e3222, hemiInt: 0.84,
-          rimCol: 0x60a5fa, rimInt: 0.70, exposure: 1.14,
-          skyTop: '#0c4a6e', skyMid: '#1d4ed8', skyLow: '#60a5fa', skyHor: '#8ea9c4',
-          ground: '#d3c2aa', acc: '#b45ce8', bldg: [0xd6c2a8, 0xb88b68, 0xc9a88a], tree: 'cypress'
+          sky: 0x1e4c9c, fog: 0x516880, fogNear: 125, fogFar: 400,
+          sun: 0xfff0c4, sunInt: 1.22, sunPos: [45, 70, 35],
+          hemiSky: 0x82b4e8, hemiGnd: 0x192b1d, hemiInt: 0.66,
+          rimCol: 0x60a5fa, rimInt: 0.54, exposure: 1.04,
+          skyTop: '#0a2f4d', skyMid: '#1d4ed8', skyLow: '#4882c9', skyHor: '#516880',
+          ground: '#bba890', acc: '#b45ce8', bldg: [0xd6c2a8, 0xb88b68, 0xc9a88a], tree: 'cypress'
         }
       };
       const th = themes[mapKey] || themes.ahvaz;
       scene.background = new THREE.Color(th.fog);
-      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0018 : (mapKey === 'jiroft' ? 0.0016 : 0.0015));
+      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0048 : (mapKey === 'jiroft' ? 0.0042 : 0.0044));
       sunLight.color.setHex(th.sun);
       sunLight.intensity = th.sunInt;
       sunLight.position.set(th.sunPos[0], th.sunPos[1], th.sunPos[2]);
@@ -3859,10 +3859,10 @@
       outerAsphalt.position.y = -0.16;
       worldGroup.add(outerAsphalt);
 
-      // Extended outer terrain skirt to completely eliminate any bright white edge beyond the road
+      // Extended outer terrain skirt matching horizon fog color to completely eliminate any white seam
       const outerSkirt = new THREE.Mesh(
         new THREE.PlaneGeometry(1800, 1800).rotateX(-Math.PI / 2),
-        new THREE.MeshLambertMaterial({ color: mapKey === 'jiroft' ? 0x3f4e34 : (mapKey === 'shiraz' ? 0x3b4956 : 0x464d56) })
+        new THREE.MeshLambertMaterial({ color: mapKey === 'jiroft' ? 0x3a4a3a : (mapKey === 'shiraz' ? 0x384858 : 0x3d4b5a) })
       );
       outerSkirt.position.y = -0.26;
       worldGroup.add(outerSkirt);
@@ -3892,36 +3892,79 @@
           borderParts.push({ geo: new THREE.BoxGeometry(0.28, 1.45, 0.28), matrix: new THREE.Matrix4().makeTranslation(px, 0.72, pz), color: postCol });
         }
       });
-      // Distant Mountain Ridges & Dense 360° Fake City Skyline (eliminates empty white horizon — still 1 Draw Call!)
-      const mtnCols = mapKey === 'ahvaz' ? [0x5b6470, 0x4a5562, 0x3c4552] : (mapKey === 'jiroft' ? [0x4c5f48, 0x3f503c, 0x334131] : [0x4d5f72, 0x3f4f5e, 0x313e4b]);
-      const skyCols = [0x334155, 0x3e4c5e, 0x2b3644, 0x475569];
-      for (let i = 0; i < 48; i++) {
-        const ang = (i / 48) * Math.PI * 2;
-        const rad = 410 + (i % 4) * 34;
+      // Distant Mountain Ridges & Detailed Multi-Tiered Architectural Skyline (1 single merged Draw Call!)
+      const mtnCols = mapKey === 'ahvaz' ? [0x3d4c5c, 0x344252, 0x2c3846] : (mapKey === 'jiroft' ? [0x374c48, 0x2f413f, 0x283735] : [0x394b5e, 0x304052, 0x283645]);
+      const skyCols = [0x263342, 0x2e3d4e, 0x202c38, 0x364659];
+      const trimCols = [0x475569, 0x52657a, 0x3b4c5e];
+      for (let i = 0; i < 42; i++) {
+        const ang = (i / 42) * Math.PI * 2;
+        const rad = 395 + (i % 4) * 32;
         const mx = Math.cos(ang) * rad;
         const mz = -42 + Math.sin(ang) * rad;
-        const mh = 26 + (i % 4) * 10;
-        const mr = 82 + (i % 3) * 26;
-        const cone = new THREE.ConeGeometry(mr, mh, 7);
-        borderParts.push({ geo: cone, matrix: new THREE.Matrix4().makeTranslation(mx, mh * 0.36, mz), color: mtnCols[i % mtnCols.length] });
+        const mh = 22 + (i % 5) * 11;
+        const mr = 78 + (i % 3) * 28;
+        const cone = new THREE.ConeGeometry(mr, mh, 6 + (i % 3));
+        borderParts.push({ geo: cone, matrix: new THREE.Matrix4().makeTranslation(mx, mh * 0.32, mz), color: mtnCols[i % mtnCols.length] });
       }
-      // 72 layered silhouette skyline towers ring right behind the highway guardrails
-      for (let i = 0; i < 72; i++) {
-        const ang = (i / 72) * Math.PI * 2;
-        const rad = 295 + (i % 3) * 28;
+      // 60 detailed layered skyscrapers (podium + stepped upper tier + penthouse crown + rooftop spire/antenna!)
+      for (let i = 0; i < 60; i++) {
+        const ang = (i / 60) * Math.PI * 2;
+        const rad = 290 + (i % 3) * 24;
         const bx = Math.cos(ang) * rad;
         const bz = -42 + Math.sin(ang) * rad;
-        const bw = 18 + (i % 4) * 7;
-        const bd = 18 + ((i + 2) % 3) * 8;
-        const bh = 16 + ((i * 7) % 38);
-        const bm = new THREE.Matrix4().compose(
-          new THREE.Vector3(bx, bh * 0.5 - 0.5, bz),
-          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang + Math.PI * 0.5, 0)),
-          new THREE.Vector3(1, 1, 1)
-        );
-        borderParts.push({ geo: new THREE.BoxGeometry(bw, bh, bd), matrix: bm, color: skyCols[i % skyCols.length] });
+        const bw = 14 + (i % 4) * 5;
+        const bd = 14 + ((i + 2) % 3) * 6;
+        const bh = 18 + ((i * 11) % 38);
+        const col = skyCols[i % skyCols.length];
+        const tCol = trimCols[i % trimCols.length];
+        const qRot = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang + Math.PI * 0.5, 0));
+        // Main tower shaft
+        borderParts.push({ geo: new THREE.BoxGeometry(bw, bh, bd), matrix: new THREE.Matrix4().compose(new THREE.Vector3(bx, bh * 0.5 - 0.5, bz), qRot, new THREE.Vector3(1, 1, 1)), color: col });
+        // Architectural stepped upper setback tier
+        const uh = 5 + (i % 5) * 3.5;
+        borderParts.push({ geo: new THREE.BoxGeometry(bw * 0.72, uh, bd * 0.72), matrix: new THREE.Matrix4().compose(new THREE.Vector3(bx, bh + uh * 0.5 - 0.6, bz), qRot, new THREE.Vector3(1, 1, 1)), color: tCol });
+        // Tall skyscraper penthouse / spire on every other building
+        if (i % 2 === 0) {
+          const sh = 6 + (i % 4) * 4.5;
+          borderParts.push({ geo: new THREE.CylinderGeometry(0.32, 0.85, sh, 5), matrix: new THREE.Matrix4().makeTranslation(bx, bh + uh + sh * 0.5 - 0.6, bz), color: 0x64748b });
+          // Glowing aviation beacon dot on tallest spires
+          if (bh > 36) borderParts.push({ geo: new THREE.SphereGeometry(0.85, 6, 4), matrix: new THREE.Matrix4().makeTranslation(bx, bh + uh + sh - 0.5, bz), color: 0xf97316 });
+        } else {
+          // Rooftop mechanical crown
+          borderParts.push({ geo: new THREE.BoxGeometry(bw * 0.36, 2.8, bd * 0.36), matrix: new THREE.Matrix4().compose(new THREE.Vector3(bx, bh + uh + 1.0, bz), qRot, new THREE.Vector3(1, 1, 1)), color: 0x1e293b });
+        }
       }
       worldGroup.add(new THREE.Mesh(mergePartList(borderParts, false), sharedStaticMat));
+
+      // 1-Draw-Call distant glowing city-window horizon band (replaces flat bare skyline silhouettes!)
+      const winCan = document.createElement('canvas'); winCan.width = 1024; winCan.height = 128;
+      const wg = winCan.getContext('2d');
+      wg.clearRect(0, 0, 1024, 128);
+      for (let bx = 0; bx < 1024; ) {
+        const w = 14 + Math.floor(Math.random() * 24);
+        const h = 28 + Math.floor(Math.random() * 88);
+        wg.fillStyle = 'rgba(20, 30, 44, 0.72)';
+        wg.fillRect(bx, 128 - h, w, h);
+        // Subtle warm amber & cool cyan window dots
+        for (let wy = 128 - h + 6; wy < 122; wy += 7) {
+          for (let wx = bx + 3; wx < bx + w - 4; wx += 5) {
+            if (Math.random() < 0.36) {
+              wg.fillStyle = Math.random() < 0.72 ? 'rgba(253, 224, 71, 0.55)' : 'rgba(56, 189, 248, 0.52)';
+              wg.fillRect(wx, wy, 2.5, 3.5);
+            }
+          }
+        }
+        bx += w + Math.floor(Math.random() * 6);
+      }
+      const winTex = new THREE.CanvasTexture(winCan);
+      winTex.wrapS = THREE.RepeatWrapping;
+      winTex.repeat.set(4, 1);
+      const skylineRing = new THREE.Mesh(
+        new THREE.CylinderGeometry(282, 282, 58, 48, 1, true),
+        new THREE.MeshBasicMaterial({ map: winTex, transparent: true, opacity: 0.78, side: THREE.BackSide, fog: true, depthWrite: false })
+      );
+      skylineRing.position.set(0, 26, -42);
+      worldGroup.add(skylineRing);
 
       // Exact AABB building collision boxes extracted from ccity_building_set_1.glb
       const cyberCityColliders = [{ x: -78.07, z: -19.78, halfW: 11.12, halfD: 12.73 }, { x: -23.64, z: -20.29, halfW: 21.72, halfD: 12.11 }, { x: -56.47, z: -21.22, halfW: 11.34, halfD: 11.5 }, { x: 73.18, z: -64.22, halfW: 11.11, halfD: 11.16 }, { x: 234.49, z: -21.53, halfW: 22.55, halfD: 11.14 }, { x: -142.85, z: -20.78, halfW: 11.06, halfD: 12.36 }, { x: -207.62, z: -21.52, halfW: 31.41, halfD: 9.08 }, { x: -34.82, z: -64.72, halfW: 31.41, halfD: 9.08 }, { x: 31.82, z: -43.13, halfW: 12.73, halfD: 11.12 }, { x: 27.0, z: -25.4, halfW: 7.43, halfD: 6.5 }, { x: 138.32, z: -21.42, halfW: 32.08, halfD: 9.78 }, { x: 159.42, z: -64.48, halfW: 9.78, halfD: 32.08 }, { x: -121.23, z: -21.2, halfW: 10.54, halfD: 11.02 }, { x: 29.92, z: -129.62, halfW: 9.08, halfD: 31.41 }, { x: 30.4, z: -64.77, halfW: 11.02, halfD: 10.54 }, { x: 116.52, z: -43.51, halfW: 11.16, halfD: 11.11 }, { x: -56.55, z: -106.56, halfW: 11.06, halfD: 12.36 }, { x: -56.61, z: -44.19, halfW: 11.16, halfD: 11.11 }, { x: 72.53, z: -108.05, halfW: 12.36, halfD: 11.06 }, { x: 84.36, z: -149.89, halfW: 21.72, halfD: 12.11 }, { x: 94.77, z: -107.6, halfW: 10.54, halfD: 11.02 }];
@@ -5366,22 +5409,32 @@
             } else if (nm.includes('eye_pupil')) {
               m.color.setHex(0x0b0f19); m.roughness = 0.12;
             } else if (nm.includes('chest')) {
-              m.color.setHex(shirtHex);
+              m.color.setHex(shirtHex).multiplyScalar(0.86);
+              if ('metalness' in m) m.metalness = 0.04;
+              if ('roughness' in m) m.roughness = 0.86;
+              if ('envMapIntensity' in m) m.envMapIntensity = 0.30;
               if (overrideAllSkin) { m.vertexColors = false; m.roughness = 0.92; }
             } else if (nm.includes('shorts')) {
-              m.color.setHex(pantsHex);
+              m.color.setHex(pantsHex).multiplyScalar(0.88);
+              if ('metalness' in m) m.metalness = 0.04;
+              if ('roughness' in m) m.roughness = 0.88;
+              if ('envMapIntensity' in m) m.envMapIntensity = 0.28;
               if (overrideAllSkin) { m.vertexColors = false; m.roughness = 0.90; }
             } else if (nm.includes('hair')) {
               m.color.setHex(hairHex);
+              if ('roughness' in m) m.roughness = 0.82;
             } else if (overrideAllSkin) {
               m.vertexColors = false;
               m.color.setHex(skinHex);
-              m.roughness = 0.94;
+              m.roughness = 0.92;
+              if ('envMapIntensity' in m) m.envMapIntensity = 0.25;
             } else if (nm.includes('skin')) {
-              // Clean uniform warm skin tone with higher roughness so bright sunlight never washes faces chalky white!
+              // Rich warm natural skin tone (never chalky white under sunlight!)
               m.vertexColors = false;
-              m.color.setHex(skinHex);
-              m.roughness = 0.90;
+              m.color.setHex(skinHex).multiplyScalar(0.82);
+              if ('metalness' in m) m.metalness = 0.02;
+              if ('roughness' in m) m.roughness = 0.88;
+              if ('envMapIntensity' in m) m.envMapIntensity = 0.28;
             }
             ch.material = m;
             ch.frustumCulled = false;
@@ -5530,9 +5583,9 @@
           if (ch.isMesh && ch.material) {
             const m = ch.material.clone();
             const nm = (m.name || '').toLowerCase();
-            if (nm.includes('chest')) { m.color.setHex(topHex); m.roughness = 0.88; }
-            else if (nm.includes('shorts')) { m.color.setHex(pantsHex); m.roughness = 0.88; }
-            else if (nm.includes('skin')) { m.vertexColors = false; m.color.setHex(0xdca989); m.roughness = 0.90; }
+            if (nm.includes('chest')) { m.color.setHex(topHex).multiplyScalar(0.86); m.roughness = 0.86; if ('metalness' in m) m.metalness = 0.04; if ('envMapIntensity' in m) m.envMapIntensity = 0.30; }
+            else if (nm.includes('shorts')) { m.color.setHex(pantsHex).multiplyScalar(0.88); m.roughness = 0.88; if ('metalness' in m) m.metalness = 0.04; if ('envMapIntensity' in m) m.envMapIntensity = 0.28; }
+            else if (nm.includes('skin')) { m.vertexColors = false; m.color.setHex(0xb8815e); m.roughness = 0.88; if ('metalness' in m) m.metalness = 0.02; if ('envMapIntensity' in m) m.envMapIntensity = 0.28; }
             ch.material = m;
             ch.frustumCulled = false;
           }
@@ -7921,13 +7974,16 @@
       clone.traverse((ch) => {
         if (ch.isBone) bones[ch.name] = ch;
         if (ch.isMesh && ch.material) {
-          // Bright Lambert material (zero dark metalness washout!) so emerald cloak & silver mask POP vividly!
-          ch.material = new THREE.MeshLambertMaterial({
+          // Metallic emerald armor & flowing cloak shading (zero flat washout!)
+          ch.material = new THREE.MeshStandardMaterial({
             vertexColors: true,
             skinning: true,
             side: THREE.DoubleSide,
-            emissive: 0x052e16,
-            emissiveIntensity: 0.22
+            metalness: 0.58,
+            roughness: 0.34,
+            emissive: 0x064e3b,
+            emissiveIntensity: 0.30,
+            envMapIntensity: 1.25
           });
           ch.frustumCulled = false;
         }
@@ -7935,14 +7991,31 @@
       clone.scale.setScalar(1.12);
       root.add(clone);
 
-      // Glowing emerald eyes under Doctor Doom's hood + subtle steel mask sheen
+      // Glowing emerald eyes under Doctor Doom's hood + soft additive eye halos
       if (bones.Head) {
-        const dEyeMat = new THREE.MeshBasicMaterial({ color: 0x6ee7b7 });
+        const dEyeMat = new THREE.MeshBasicMaterial({ color: 0xa7f3d0 });
+        const dEyeGlowMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
         const dEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.045, 0.05), dEyeMat);
         dEyeL.position.set(0.10, 0.16, 0.29);
         const dEyeR = dEyeL.clone(); dEyeR.position.x = -0.10;
-        bones.Head.add(dEyeL, dEyeR);
+        const gL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), dEyeGlowMat);
+        gL.position.copy(dEyeL.position);
+        const gR = gL.clone(); gR.position.x = -0.10;
+        bones.Head.add(dEyeL, dEyeR, gL, gR);
       }
+      // Latverian glowing emerald chest core + mystic back halo aura
+      const chestCore = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.16, 0),
+        new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.92 })
+      );
+      chestCore.position.set(0, 0.18, 0.34);
+      const doomHalo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.95, 0.045, 6, 24),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      doomHalo.position.set(0, 0.32, -0.34);
+      if (bones.Torso) bones.Torso.add(chestCore, doomHalo);
+      else { chestCore.position.set(0, 2.2, 0.34); doomHalo.position.set(0, 2.4, -0.34); root.add(chestCore, doomHalo); }
 
       // Glowing emerald arcane orb attached to right forearm (visible during casting!)
       const orb = new THREE.Mesh(
@@ -10299,32 +10372,47 @@
             player.pos.z - Math.cos(state.cameraYaw) * camC.ahead
           );
         }
-        // Push targetCam out of ANY building AABB (prevents clipping during walking, driving, finishers & Doctor Doom cutscenes!)
-        if (typeof obstacles !== 'undefined' && obstacles.length) {
-          const pad = 1.35;
-          const samples = 8;
+        // Push targetCam AND final camera.position out of ANY building AABB (prevents clipping during walking, driving, finishers & Doctor Doom cutscenes!)
+        const pushCamOutOfWalls = (camPos, lookPos) => {
+          if (typeof obstacles === 'undefined' || !obstacles.length) return;
+          const pad = 2.0;
+          const samples = 16;
           let hitT = 1.0;
           for (let oi = 0; oi < obstacles.length; oi++) {
             const ob = obstacles[oi];
             if (!ob.halfW) continue;
             for (let si = 1; si <= samples; si++) {
               const t = si / samples;
-              const sx = desiredLook.x + (targetCam.x - desiredLook.x) * t;
-              const sz = desiredLook.z + (targetCam.z - desiredLook.z) * t;
+              const sx = lookPos.x + (camPos.x - lookPos.x) * t;
+              const sz = lookPos.z + (camPos.z - lookPos.z) * t;
               if (Math.abs(sx - ob.x) < ob.halfW + pad && Math.abs(sz - ob.z) < ob.halfD + pad) {
-                const safeT = Math.max(0.22, (si - 1) / samples);
+                const safeT = Math.max(0.18, (si - 1) / samples);
                 if (safeT < hitT) hitT = safeT;
                 break;
               }
             }
           }
           if (hitT < 1.0) {
-            targetCam.x = desiredLook.x + (targetCam.x - desiredLook.x) * hitT;
-            targetCam.z = desiredLook.z + (targetCam.z - desiredLook.z) * hitT;
-            targetCam.y = Math.max(targetCam.y, desiredLook.y + 1.45);
+            camPos.x = lookPos.x + (camPos.x - lookPos.x) * hitT;
+            camPos.z = lookPos.z + (camPos.z - lookPos.z) * hitT;
+            camPos.y = Math.max(camPos.y, lookPos.y + 2.2);
           }
-        }
+          // Guarantee camPos itself is never strictly inside a building box
+          for (let oi = 0; oi < obstacles.length; oi++) {
+            const ob = obstacles[oi];
+            if (!ob.halfW) continue;
+            const dx = Math.abs(camPos.x - ob.x), dz = Math.abs(camPos.z - ob.z);
+            if (dx < ob.halfW + pad && dz < ob.halfD + pad) {
+              const ox = (ob.halfW + pad) - dx, oz = (ob.halfD + pad) - dz;
+              if (ox < oz) camPos.x = ob.x + (camPos.x >= ob.x ? 1 : -1) * (ob.halfW + pad);
+              else camPos.z = ob.z + (camPos.z >= ob.z ? 1 : -1) * (ob.halfD + pad);
+              camPos.y = Math.max(camPos.y, lookPos.y + 2.2);
+            }
+          }
+        };
+        pushCamOutOfWalls(targetCam, desiredLook);
         camera.position.lerp(targetCam, 1 - Math.exp(-camLerp * dt));
+        pushCamOutOfWalls(camera.position, desiredLook);
         if (state.shakeTimer > 0) {
           state.shakeTimer -= dt;
           camera.position.x += (Math.random() - 0.5) * state.shakeIntensity;
