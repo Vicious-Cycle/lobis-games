@@ -2250,68 +2250,121 @@
       }
       setEngine(speedRatio, active) {
         if (!active || this.muted || !this.ctx) {
-          if (this._engGain && this.ctx) this._engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
+          if (this._engGain && this.ctx) this._engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.14);
           return;
         }
-        // Continuous zero-stutter multi-layer V8/Lotus sports-car synthesizer (NO buffer restarts!)
+        // Studio-grade continuous sports-car exhaust synth: 3-osc dual-pipe + combustion LFO + intake rush noise + gear shift pops!
         if (!this._engReady) {
           const c = this.ctx;
           const oSub = c.createOscillator();
           const oMain = c.createOscillator();
-          const oHarm = c.createOscillator();
+          const oDet = c.createOscillator();
+          const oLfo = c.createOscillator();
           oSub.type = 'triangle';
           oMain.type = 'sawtooth';
-          oHarm.type = 'sawtooth';
+          oDet.type = 'sawtooth';
+          oLfo.type = 'sine';
 
-          const gSub = c.createGain(); gSub.gain.value = 0.55;
+          const gSub = c.createGain(); gSub.gain.value = 0.58;
           const gMain = c.createGain(); gMain.gain.value = 0.28;
-          const gHarm = c.createGain(); gHarm.gain.value = 0.16;
+          const gDet = c.createGain(); gDet.gain.value = 0.22;
+
+          // Combustion stroke flutter (makes it throb like real cylinders instead of a flat synth!)
+          const pulseNode = c.createGain(); pulseNode.gain.value = 0.86;
+          const lfoDepth = c.createGain(); lfoDepth.gain.value = 0.18;
+          oLfo.connect(lfoDepth); lfoDepth.connect(pulseNode.gain);
+
+          // Continuous looped exhaust air-rush & rasp noise layer
+          const nLen = Math.floor(c.sampleRate * 1.5);
+          const nBuf = c.createBuffer(1, nLen, c.sampleRate);
+          const nData = nBuf.getChannelData(0);
+          let lastN = 0;
+          for (let i = 0; i < nLen; i++) {
+            const w = Math.random() * 2 - 1;
+            lastN = (lastN + 0.08 * w) / 1.08;
+            nData[i] = lastN * 2.2 + w * 0.25;
+          }
+          const nSrc = c.createBufferSource();
+          nSrc.buffer = nBuf;
+          nSrc.loop = true;
+          const nFlt = c.createBiquadFilter();
+          nFlt.type = 'bandpass';
+          nFlt.frequency.value = 420;
+          nFlt.Q.value = 1.1;
+          const nGain = c.createGain();
+          nGain.gain.value = 0.12;
+          nSrc.connect(nFlt); nFlt.connect(nGain);
 
           const mix = c.createGain(); mix.gain.value = 1.0;
 
-          // Subtle warm overdrive waveshaper for authentic exhaust growl
+          // Warm exhaust tube waveshaper
           const shaper = c.createWaveShaper();
           const curve = new Float32Array(256);
           for (let i = 0; i < 256; i++) {
             const x = (i / 127.5) - 1;
-            curve[i] = Math.tanh(x * 2.1);
+            curve[i] = Math.tanh(x * 2.45);
           }
           shaper.curve = curve;
 
           const flt = c.createBiquadFilter();
           flt.type = 'lowpass';
-          flt.frequency.value = 280;
-          flt.Q.value = 1.8;
+          flt.frequency.value = 300;
+          flt.Q.value = 2.0;
 
           const master = c.createGain();
           master.gain.value = 0;
 
-          oSub.connect(gSub); gSub.connect(mix);
-          oMain.connect(gMain); gMain.connect(mix);
-          oHarm.connect(gHarm); gHarm.connect(mix);
+          oSub.connect(gSub); gSub.connect(pulseNode);
+          oMain.connect(gMain); gMain.connect(pulseNode);
+          oDet.connect(gDet); gDet.connect(pulseNode);
+          pulseNode.connect(mix);
+          nGain.connect(mix);
           mix.connect(shaper);
           shaper.connect(flt);
           flt.connect(master);
           master.connect(c.destination);
 
-          oSub.start(); oMain.start(); oHarm.start();
+          oSub.start(); oMain.start(); oDet.start(); oLfo.start(); nSrc.start();
           this._engSub = oSub;
           this._engMain = oMain;
-          this._engHarm = oHarm;
+          this._engDet = oDet;
+          this._engLfo = oLfo;
+          this._engNoiseFlt = nFlt;
+          this._engNoiseGain = nGain;
           this._engFilter = flt;
           this._engGain = master;
+          this._engLastGear = 1;
           this._engReady = true;
         }
         const t = this.ctx.currentTime;
         const r = Math.min(1, Math.max(0, speedRatio));
-        // Smooth 4-gear virtual RPM sweep so accelerating sounds deep & alive like GTA V!
-        const gearProgress = r < 0.04 ? 0 : (r < 0.30 ? r / 0.30 : (r < 0.56 ? 0.28 + ((r - 0.30) / 0.26) * 0.72 : (r < 0.80 ? 0.35 + ((r - 0.56) / 0.24) * 0.65 : 0.42 + ((r - 0.80) / 0.20) * 0.58)));
-        const baseHz = 44 + gearProgress * 96 + r * 38;
-        this._engSub.frequency.setTargetAtTime(baseHz * 0.5, t, 0.09);
-        this._engMain.frequency.setTargetAtTime(baseHz, t, 0.09);
-        this._engHarm.frequency.setTargetAtTime(baseHz * 1.498, t, 0.09);
-        this._engFilter.frequency.setTargetAtTime(220 + gearProgress * 780 + r * 340, t, 0.10);
-        this._engGain.gain.setTargetAtTime(0.055 + r * 0.085, t, 0.14);
+        const hasNitro = (typeof state !== 'undefined' && state.nitroTimer > 0);
+        // 4-gear virtual transmission with crisp shift-pop backfire on upshift!
+        const gear = r < 0.28 ? 1 : (r < 0.54 ? 2 : (r < 0.78 ? 3 : 4));
+        if (gear > (this._engLastGear || 1) && r > 0.25) {
+          // Crisp exhaust shift crackle/pop
+          const pSz = Math.floor(this.ctx.sampleRate * 0.085);
+          const pBuf = this.ctx.createBuffer(1, pSz, this.ctx.sampleRate);
+          const pD = pBuf.getChannelData(0);
+          for (let i = 0; i < pSz; i++) pD[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / pSz, 2.2);
+          const pS = this.ctx.createBufferSource(); pS.buffer = pBuf;
+          const pF = this.ctx.createBiquadFilter(); pF.type = 'bandpass'; pF.frequency.value = 340 + gear * 120; pF.Q.value = 1.4;
+          const pG = this.ctx.createGain(); pG.gain.setValueAtTime(0.18, t); pG.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+          pS.connect(pF); pF.connect(pG); pG.connect(this.ctx.destination); pS.start(t);
+        }
+        this._engLastGear = gear;
+
+        const gearProgress = r < 0.03 ? 0 : (gear === 1 ? r / 0.28 : (gear === 2 ? 0.28 + ((r - 0.28) / 0.26) * 0.72 : (gear === 3 ? 0.34 + ((r - 0.54) / 0.24) * 0.66 : 0.40 + ((r - 0.78) / 0.22) * 0.60)));
+        const nitroBoost = hasNitro ? 28 : 0;
+        const baseHz = 42 + gearProgress * 94 + r * 36 + nitroBoost;
+        this._engSub.frequency.setTargetAtTime(baseHz * 0.5, t, 0.08);
+        this._engMain.frequency.setTargetAtTime(baseHz, t, 0.08);
+        this._engDet.frequency.setTargetAtTime(baseHz * 1.012, t, 0.08);
+        this._engLfo.frequency.setTargetAtTime(9.5 + gearProgress * 22 + r * 10, t, 0.08);
+        this._engNoiseFlt.frequency.setTargetAtTime(340 + gearProgress * 1150 + (hasNitro ? 750 : 0), t, 0.09);
+        this._engNoiseGain.gain.setTargetAtTime(0.05 + r * 0.14 + (hasNitro ? 0.16 : 0), t, 0.10);
+        this._engFilter.frequency.setTargetAtTime(240 + gearProgress * 820 + r * 380 + (hasNitro ? 420 : 0), t, 0.09);
+        this._engGain.gain.setTargetAtTime(0.065 + r * 0.095 + (hasNitro ? 0.05 : 0), t, 0.12);
       }
       playDoomSummon(worldPos = null) {
         if (this.muted || !this.ctx) return;
