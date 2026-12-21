@@ -4707,7 +4707,7 @@
           mode: 'exit',
           car,
           age: 0,
-          duration: 0.95,
+          duration: 1.10,
           doorOpened: false,
           doorClosed: false
         };
@@ -4729,7 +4729,7 @@
         car: nearCar,
         startPos: player.pos.clone(),
         age: 0,
-        duration: 1.05,
+        duration: 1.25,
         doorOpened: false,
         doorClosed: false,
         ignited: false
@@ -4777,38 +4777,45 @@
       player.labelEl.style.display = 'none';
 
       const showFakeDoor = car.model !== 'elise' && car.model !== 'hotrod';
+      // Always stop broken Mixamo car/walk clips while using our clean procedural character-space rig
+      if (player.isCyberpunkRig && player.cyberMixer && player.cyberActiveAnim) {
+        player.cyberMixer.stopAllAction();
+        player.cyberActiveAnim = null;
+      }
       if (a.mode === 'exit') {
-        if (t < 0.25) {
+        if (t < 0.22) {
           // Stage 1: Door swings open cleanly
-          const k = t / 0.25;
+          const k = t / 0.22;
           const ease = 1 - Math.pow(1 - k, 3);
           if (!a.doorOpened) { a.doorOpened = true; sfx.playDoorOpen(); }
           car.doorPivot.visible = showFakeDoor;
           if (showFakeDoor) car.doorPivot.rotation.y = 1.12 * ease;
           player.root.visible = false;
         } else if (t < 0.72) {
-          // Stage 2: Step cleanly out of open door onto street (normal walk animation, mild duck)
-          const k = (t - 0.25) / 0.47;
+          // Stage 2: Duck out of roofline, step leg out onto asphalt & stand up cleanly
+          const k = (t - 0.22) / 0.50;
           const smooth = k * k * (3 - 2 * k);
           car.doorPivot.visible = showFakeDoor;
           if (showFakeDoor) car.doorPivot.rotation.y = 1.12;
           player.root.visible = true;
           player.pos.set(
             THREE.MathUtils.lerp(seatX, doorX, smooth),
-            THREE.MathUtils.lerp(-0.42, 0, smooth),
+            THREE.MathUtils.lerp(-0.22, 0, smooth),
             THREE.MathUtils.lerp(seatZ, doorZ, smooth)
           );
           player.yaw = lerpAngle(car.yaw, faceDoorYaw + Math.PI, smooth);
           player.root.position.copy(player.pos);
           player.root.rotation.y = player.yaw;
           car.body.rotation.z = -Math.sin(k * Math.PI) * 0.04;
-          if (!playCyberCarClip(player, 'exitCar', 3.4, dt)) {
+          if (player.isCyberpunkRig && player.cyberBones) {
+            poseCyberpunkCarEntry(player, 'exit_seat', smooth);
+          } else {
             setFighterAnim(player, 'walk', 0.08, 1.0);
             if (player.mixer) player.mixer.update(dt);
             applyCarPoseBones(player, { duck: (1 - smooth) * 0.65 });
           }
         } else {
-          // Stage 3: Door swings shut cleanly
+          // Stage 3: Reach arm to swing door shut cleanly
           const k = (t - 0.72) / 0.28;
           const ease = k * k;
           car.doorPivot.visible = showFakeDoor;
@@ -4816,11 +4823,15 @@
           car.body.rotation.z = 0;
           player.root.visible = true;
           player.pos.set(doorX, 0, doorZ);
-          player.yaw = lerpAngle(player.yaw, faceDoorYaw, Math.min(1, dt * 8));
+          player.yaw = lerpAngle(player.yaw, faceDoorYaw, Math.min(1, dt * 10));
           player.root.position.copy(player.pos);
           player.root.rotation.y = player.yaw;
-          setFighterAnim(player, 'idle', 0.08, 1.0);
-          if (player.mixer) player.mixer.update(dt);
+          if (player.isCyberpunkRig && player.cyberBones) {
+            poseCyberpunkCarEntry(player, 'close_door', k);
+          } else {
+            setFighterAnim(player, 'idle', 0.08, 1.0);
+            if (player.mixer) player.mixer.update(dt);
+          }
           if (k > 0.85 && !a.doorClosed) { a.doorClosed = true; sfx.playDoorClose(); }
         }
         if (t >= 1) {
@@ -4831,30 +4842,34 @@
           resolveNpcObstacles(player.pos, 0.7);
           player.root.position.copy(player.pos);
           player.root.visible = true;
-          if (player.cyberMixer) { player.cyberMixer.stopAllAction(); player.cyberActiveAnim = null; }
+          if (player.cyberBones && player.cyberBones.hips) {
+            player.cyberBones.hips.bone.position.copy(player.cyberBones.hips.restP);
+          }
           showPopText(player.pos, 'پیاده شدی', '#bae6fd');
           carEntryAnim = null;
         }
         return;
       }
 
-      // ===== ENTER CAR: CLEAN 4 STAGES (ZERO LIMB TWISTING!) =====
-      if (t < 0.30) {
+      // ===== ENTER CAR: CLEAN 5 STAGES (ANATOMICALLY SAFE CHARACTER-SPACE RIG!) =====
+      if (t < 0.28) {
         // Stage 1: Walk smoothly to driver door
-        const k = t / 0.30;
+        const k = t / 0.28;
         const smooth = k * (2 - k);
         player.pos.set(THREE.MathUtils.lerp(a.startPos.x, doorX, smooth), 0, THREE.MathUtils.lerp(a.startPos.z, doorZ, smooth));
         const walkYaw = Math.atan2(doorX - a.startPos.x, doorZ - a.startPos.z);
         player.yaw = k > 0.70 ? lerpAngle(walkYaw, faceDoorYaw, (k - 0.70) / 0.30) : walkYaw;
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        if (!playCyberCarClip(player, 'walk', 1.25, dt)) {
+        if (player.isCyberpunkRig && player.cyberBones) {
+          poseCyberpunkCarEntry(player, 'walk', k);
+        } else {
           setFighterAnim(player, 'walk', 0.08, 1.25);
           if (player.mixer) player.mixer.update(dt);
         }
-      } else if (t < 0.52) {
-        // Stage 2: Stand beside door while it swings open cleanly
-        const k = (t - 0.30) / 0.22;
+      } else if (t < 0.50) {
+        // Stage 2: Reach arm to open driver door
+        const k = (t - 0.28) / 0.22;
         const ease = 1 - Math.pow(1 - k, 3);
         if (!a.doorOpened) { a.doorOpened = true; sfx.playDoorOpen(); }
         car.doorPivot.visible = showFakeDoor;
@@ -4863,19 +4878,21 @@
         player.yaw = lerpAngle(player.yaw, faceDoorYaw, Math.min(1, dt * 14));
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        if (!playCyberCarClip(player, 'enterCar', 3.2, dt)) {
+        if (player.isCyberpunkRig && player.cyberBones) {
+          poseCyberpunkCarEntry(player, 'open_door', k);
+        } else {
           setFighterAnim(player, 'idle', 0.08, 1.0);
           if (player.mixer) player.mixer.update(dt);
         }
-      } else if (t < 0.78) {
-        // Stage 3: Gently duck head & step smoothly into cabin (hides right as player enters seat!)
-        const k = (t - 0.52) / 0.26;
+      } else if (t < 0.80) {
+        // Stage 3: Duck head, bend knees & step cleanly into cabin seat
+        const k = (t - 0.50) / 0.30;
         const smooth = k * k * (3 - 2 * k);
         car.doorPivot.visible = showFakeDoor;
         if (showFakeDoor) car.doorPivot.rotation.y = 1.12;
         player.pos.set(
           THREE.MathUtils.lerp(doorX, seatX, smooth),
-          THREE.MathUtils.lerp(0, -0.52, smooth),
+          THREE.MathUtils.lerp(0, -0.26, smooth),
           THREE.MathUtils.lerp(doorZ, seatZ, smooth)
         );
         player.yaw = lerpAngle(faceDoorYaw, car.yaw, smooth);
@@ -4883,9 +4900,11 @@
         player.root.rotation.y = player.yaw;
         car.body.rotation.z = Math.sin(k * Math.PI) * 0.055;
         car.body.position.y = -Math.sin(k * Math.PI) * 0.06;
-        if (k < 0.80) {
+        if (k < 0.86) {
           player.root.visible = true;
-          if (!playCyberCarClip(player, 'enterCar', 3.2, dt)) {
+          if (player.isCyberpunkRig && player.cyberBones) {
+            poseCyberpunkCarEntry(player, 'enter_seat', smooth);
+          } else {
             setFighterAnim(player, 'walk', 0.08, 0.9);
             if (player.mixer) player.mixer.update(dt);
             applyCarPoseBones(player, { duck: Math.sin(k * Math.PI) * 0.85 });
@@ -4895,7 +4914,7 @@
         }
       } else if (t < 0.92) {
         // Stage 4: Door pulls shut cleanly from inside
-        const k = (t - 0.78) / 0.14;
+        const k = (t - 0.80) / 0.12;
         const ease = k * k;
         car.doorPivot.visible = showFakeDoor;
         if (showFakeDoor) car.doorPivot.rotation.y = 1.12 * (1 - ease);
@@ -4907,7 +4926,7 @@
           sfx.playDoorClose();
         }
       } else {
-        // Stage 5: Ignition crank (no ugly daytime headlight cones!)
+        // Stage 5: Ignition crank
         const k = (t - 0.92) / 0.08;
         if (!a.doorClosed) { a.doorClosed = true; sfx.playDoorClose(); }
         if (!a.ignited) {
@@ -4932,6 +4951,9 @@
         state.cameraYaw = car.yaw + Math.PI;
         player.root.visible = false;
         player.root.scale.setScalar(1);
+        if (player.cyberBones && player.cyberBones.hips) {
+          player.cyberBones.hips.bone.position.copy(player.cyberBones.hips.restP);
+        }
         player.labelEl.style.display = 'none';
         const btnCar = document.getElementById('btn-car');
         btnCar.classList.add('driving'); btnCar.classList.remove('dimmed');
@@ -5850,12 +5872,162 @@
         }
       }
 
-      // Punch strike overlay
+      // Realistic 3-Hit Boxing Combo Overlay (Left Jab -> Right Cross -> Heavy Right Hook!)
       if (f.attackAnim > 0) {
-        const p = Math.sin(Math.min(1, f.attackAnim * 3.8) * Math.PI);
-        poseCyberBone(bm.spine2, 0, 1, 0, p * 0.48, false);
-        poseCyberBone(bm.rArm, 1, 0, 0, -p * 1.50, false);
-        poseCyberBone(bm.rForeArm, 1, 0, 0, -p * 0.32, false);
+        const dur = f._punchDur || 0.34;
+        const u = Math.max(0, Math.min(1, 1.0 - f.attackAnim / dur));
+        // Asymmetric boxing curve: quick wind-up -> explosive snap -> impact hold -> controlled retract
+        let env = 0;
+        if (u < 0.18) env = -0.32 * Math.sin((u / 0.18) * Math.PI * 0.5);
+        else if (u < 0.42) {
+          const s1 = (u - 0.18) / 0.24;
+          env = -0.32 + 1.32 * (1 - Math.pow(1 - s1, 3));
+        } else if (u < 0.58) {
+          env = 1.0 - ((u - 0.42) / 0.16) * 0.08;
+        } else {
+          const s2 = (u - 0.58) / 0.42;
+          env = 0.92 * Math.pow(1 - s2, 1.45);
+        }
+        const guard = Math.sin(u * Math.PI);
+        const step = f.comboStep % 3; // 1 = Left Jab, 2 = Right Cross, 0 = Heavy Right Hook
+
+        // Cleanly reset upper-body bones before layering boxing pose (zero leftover idle/walk drift!)
+        ['spine2', 'spine3', 'neck', 'head', 'lShoulder', 'rShoulder', 'lArm', 'rArm', 'lForeArm', 'rForeArm'].forEach((k) => {
+          if (bm[k]) bm[k].bone.quaternion.copy(bm[k].restQ);
+        });
+
+        // Subtle athletic boxing stance on legs when not actively running
+        if (!isMoving) {
+          poseCyberBone(bm.lLeg, 1, 0, 0, -0.24 * guard, true);
+          poseCyberBone(bm.rLeg, 1, 0, 0,  0.22 * guard, true);
+          poseCyberBone(bm.lKnee, 1, 0, 0, 0.26 * guard, true);
+          poseCyberBone(bm.rKnee, 1, 0, 0, 0.22 * guard, true);
+        }
+        if (bm.hips) {
+          bm.hips.bone.position.copy(bm.hips.restP);
+          bm.hips.bone.position.z = bm.hips.restP.z - 2.6 * guard;
+        }
+
+        if (step === 1) {
+          // LEFT JAB: crisp fast straight left + right guard tucked to jaw
+          poseCyberBone(bm.spine2, 1, 0, 0, 0.16 * guard, false);
+          poseCyberBone(bm.spine2, 0, 1, 0, -0.44 * env, false);
+          poseCyberBone(bm.spine3, 0, 1, 0, -0.22 * env, false);
+          poseCyberBone(bm.head,   0, 1, 0,  0.54 * env, false);
+          poseCyberBone(bm.head,   1, 0, 0, -0.10 * guard, false);
+          poseCyberBone(bm.lShoulder, 0, 1, 0, -0.28 * env, false);
+          poseCyberBone(bm.lArm, 1, 0, 0, -0.78 * guard - 0.80 * env, false);
+          poseCyberBone(bm.lArm, 0, 0, 1,  0.22 * (1 - Math.max(0, env)), false);
+          poseCyberBone(bm.lArm, 0, 1, 0,  0.12 * Math.max(0, env), false);
+          poseCyberBone(bm.lForeArm, 1, 0, 0, -1.65 + 1.54 * Math.max(0, env), false);
+          // Right hand high guard
+          poseCyberBone(bm.rArm, 1, 0, 0, -0.82 * guard, false);
+          poseCyberBone(bm.rArm, 0, 0, 1, -0.26 * guard, false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, -1.92 * guard, false);
+        } else if (step === 2) {
+          // RIGHT CROSS: heavy straight power punch + full shoulder rotation + left guard
+          poseCyberBone(bm.spine2, 1, 0, 0, 0.24 * guard, false);
+          poseCyberBone(bm.spine2, 0, 1, 0, 0.62 * env, false);
+          poseCyberBone(bm.spine3, 0, 1, 0, 0.30 * env, false);
+          poseCyberBone(bm.head,   0, 1, 0, -0.74 * env, false);
+          poseCyberBone(bm.head,   1, 0, 0, -0.14 * guard, false);
+          poseCyberBone(bm.rShoulder, 0, 1, 0, 0.36 * env, false);
+          poseCyberBone(bm.rArm, 1, 0, 0, -0.82 * guard - 0.82 * env, false);
+          poseCyberBone(bm.rArm, 0, 0, 1, -0.22 * (1 - Math.max(0, env)), false);
+          poseCyberBone(bm.rArm, 0, 1, 0, -0.14 * Math.max(0, env), false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, -1.72 + 1.64 * Math.max(0, env), false);
+          // Left hand high guard
+          poseCyberBone(bm.lArm, 1, 0, 0, -0.82 * guard, false);
+          poseCyberBone(bm.lArm, 0, 0, 1,  0.26 * guard, false);
+          poseCyberBone(bm.lForeArm, 1, 0, 0, -1.92 * guard, false);
+        } else {
+          // HEAVY RIGHT HOOK: wide horizontal whipping arc across the target
+          const swing = Math.max(0, env);
+          const coil = Math.max(0, -env);
+          poseCyberBone(bm.spine2, 1, 0, 0, 0.26 * guard, false);
+          poseCyberBone(bm.spine2, 0, 1, 0, 0.82 * swing - 0.55 * coil, false);
+          poseCyberBone(bm.spine3, 0, 1, 0, 0.36 * swing - 0.22 * coil, false);
+          poseCyberBone(bm.head,   0, 1, 0, -0.84 * swing + 0.45 * coil, false);
+          poseCyberBone(bm.head,   1, 0, 0, -0.14 * guard, false);
+          poseCyberBone(bm.rShoulder, 0, 1, 0, 0.32 * swing - 0.24 * coil, false);
+          poseCyberBone(bm.rArm, 1, 0, 0, -1.42 * guard, false);
+          poseCyberBone(bm.rArm, 0, 0, 1, -0.92 * coil - 0.42 * (1 - coil) * guard, false);
+          poseCyberBone(bm.rArm, 0, 1, 0,  0.88 * swing - 0.30 * coil, false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, -1.42 * guard, false);
+          // Left guard tucked tight to chin
+          poseCyberBone(bm.lArm, 1, 0, 0, -0.86 * guard, false);
+          poseCyberBone(bm.lArm, 0, 0, 1,  0.28 * guard, false);
+          poseCyberBone(bm.lForeArm, 1, 0, 0, -1.96 * guard, false);
+        }
+      }
+    }
+
+    function poseCyberpunkCarEntry(f, stage, k) {
+      const bm = f.cyberBones;
+      if (!bm) return;
+      for (const key in bm) bm[key].bone.quaternion.copy(bm[key].restQ);
+      if (bm.hips) bm.hips.bone.position.copy(bm.hips.restP);
+
+      if (stage === 'walk') {
+        const ph = k * Math.PI * 3.0;
+        const s = Math.sin(ph), c = Math.cos(ph);
+        poseCyberBone(bm.lLeg, 1, 0, 0, -s * 0.46, false);
+        poseCyberBone(bm.rLeg, 1, 0, 0,  s * 0.46, false);
+        poseCyberBone(bm.lKnee, 1, 0, 0, Math.max(0, c * 0.55) + 0.08, false);
+        poseCyberBone(bm.rKnee, 1, 0, 0, Math.max(0, -c * 0.55) + 0.08, false);
+        poseCyberBone(bm.lArm, 1, 0, 0,  s * 0.38, false);
+        poseCyberBone(bm.rArm, 1, 0, 0, -s * 0.38, false);
+        poseCyberBone(bm.lArm, 0, 0, 1,  0.14, false);
+        poseCyberBone(bm.rArm, 0, 0, 1, -0.14, false);
+        poseCyberBone(bm.lForeArm, 1, 0, 0, -0.45, false);
+        poseCyberBone(bm.rForeArm, 1, 0, 0, -0.45, false);
+        poseCyberBone(bm.spine2, 1, 0, 0, 0.08, false);
+        if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z + Math.abs(c) * 2.5;
+      } else if (stage === 'open_door') {
+        const reach = Math.sin(k * Math.PI);
+        poseCyberBone(bm.spine2, 1, 0, 0, 0.14 * reach, false);
+        poseCyberBone(bm.spine2, 0, 1, 0, 0.18 * reach, false);
+        poseCyberBone(bm.rArm, 1, 0, 0, -1.16 * reach, false);
+        poseCyberBone(bm.rArm, 0, 0, 1, -0.22, false);
+        poseCyberBone(bm.rForeArm, 1, 0, 0, -0.52 * reach, false);
+        poseCyberBone(bm.lArm, 0, 0, 1, 0.18, false);
+        poseCyberBone(bm.lForeArm, 1, 0, 0, -0.30, false);
+      } else if (stage === 'enter_seat') {
+        const duck = Math.sin(k * Math.PI);
+        poseCyberBone(bm.spine2, 1, 0, 0, 0.42 * duck + 0.12 * k, false);
+        poseCyberBone(bm.spine3, 1, 0, 0, 0.28 * duck, false);
+        poseCyberBone(bm.head,   1, 0, 0, 0.22 * duck, false);
+        poseCyberBone(bm.rLeg, 1, 0, 0, -0.82 * k, false);
+        poseCyberBone(bm.rKnee, 1, 0, 0, 1.08 * k, false);
+        poseCyberBone(bm.lLeg, 1, 0, 0, -0.52 * k, false);
+        poseCyberBone(bm.lKnee, 1, 0, 0, 0.88 * k, false);
+        poseCyberBone(bm.lArm, 1, 0, 0, -0.45 * k, false);
+        poseCyberBone(bm.rArm, 1, 0, 0, -0.55 * k, false);
+        poseCyberBone(bm.lForeArm, 1, 0, 0, -0.78 * k, false);
+        poseCyberBone(bm.rForeArm, 1, 0, 0, -0.78 * k, false);
+        if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z - 22.0 * k;
+      } else if (stage === 'exit_seat') {
+        const inv = 1.0 - k;
+        const duck = Math.sin(k * Math.PI);
+        poseCyberBone(bm.spine2, 1, 0, 0, 0.40 * duck + 0.10 * inv, false);
+        poseCyberBone(bm.spine3, 1, 0, 0, 0.25 * duck, false);
+        poseCyberBone(bm.head,   1, 0, 0, 0.20 * duck, false);
+        poseCyberBone(bm.lLeg, 1, 0, 0, -0.78 * inv, false);
+        poseCyberBone(bm.lKnee, 1, 0, 0, 1.02 * inv, false);
+        poseCyberBone(bm.rLeg, 1, 0, 0, -0.48 * inv, false);
+        poseCyberBone(bm.rKnee, 1, 0, 0, 0.82 * inv, false);
+        poseCyberBone(bm.lArm, 0, 0, 1,  0.16, false);
+        poseCyberBone(bm.rArm, 0, 0, 1, -0.16, false);
+        poseCyberBone(bm.lForeArm, 1, 0, 0, -0.40, false);
+        poseCyberBone(bm.rForeArm, 1, 0, 0, -0.40, false);
+        if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z - 20.0 * inv;
+      } else if (stage === 'close_door') {
+        const reach = Math.sin(k * Math.PI);
+        poseCyberBone(bm.spine2, 1, 0, 0, 0.10 * reach, false);
+        poseCyberBone(bm.rArm, 1, 0, 0, -0.96 * reach, false);
+        poseCyberBone(bm.rForeArm, 1, 0, 0, -0.56 * reach, false);
+        poseCyberBone(bm.lArm, 0, 0, 1, 0.16, false);
+        poseCyberBone(bm.lForeArm, 1, 0, 0, -0.28, false);
       }
     }
 
@@ -7763,7 +7935,7 @@
 
     function doPunch(f) {
       if (f.cooldowns.punch > 0 || f.stunTimer > 0 || f.dead) return;
-      f.cooldowns.punch = f.isPlayer ? 0.32 : 0.72; f.attackAnim = 0.28; f.comboStep = (f.comboStep + 1) % 3;
+      f.cooldowns.punch = f.isPlayer ? 0.36 : 0.72; f._punchDur = 0.34; f.attackAnim = 0.34; f.comboStep = (f.comboStep + 1) % 3;
       const isHeavy = f.comboStep === 0;
       const near = getNearestEnemy(f, 5.4);
       if (near) f.yaw = Math.atan2(near.pos.x - f.pos.x, near.pos.z - f.pos.z);
