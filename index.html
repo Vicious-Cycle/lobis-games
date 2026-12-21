@@ -2920,10 +2920,10 @@
       const h = Math.max(1, window.innerHeight || 844);
       const shortEdge = Math.max(1, Math.min(w, h));
       const drs = window._drsScale || 1.0;
-      // Keep internal resolution strictly between 720p and 1080p on the short edge
-      const targetShort = THREE.MathUtils.clamp((state.highQuality ? 960 : 720) * drs, 720, 1080);
+      // Keep internal resolution crisp up to 1080p on the short edge (backed by DC batching)
+      const targetShort = THREE.MathUtils.clamp((state.highQuality ? 1080 : 840) * drs, 720, 1080);
       const idealPr = targetShort / shortEdge;
-      const maxPr = isTouchMobile ? Math.min(2.35, Math.max(dpr, 1.85)) : Math.min(Math.max(dpr, 1.0), 1.5);
+      const maxPr = isTouchMobile ? Math.min(2.5, Math.max(dpr, 2.0)) : Math.min(Math.max(dpr, 1.0), 1.75);
       const prTarget = Math.min(maxPr, Math.max(0.65, idealPr));
       renderer.setPixelRatio(prTarget);
       renderer.setSize(w, h);
@@ -3860,33 +3860,33 @@
 
       const themes = {
         ahvaz: {
-          sky: 0x2b5e96, fog: 0x5d7288, fogNear: 120, fogFar: 380,
+          sky: 0x244c7a, fog: 0x3b4d63, fogNear: 120, fogFar: 380,
           sun: 0xffd29e, sunInt: 1.24, sunPos: [-58, 46, 44],
           hemiSky: 0x7fb4e8, hemiGnd: 0x221c30, hemiInt: 0.68,
           rimCol: 0x38bdf8, rimInt: 0.56, exposure: 1.04,
-          skyTop: '#0b1324', skyMid: '#1a3668', skyLow: '#4876a8', skyHor: '#5d7288',
+          skyTop: '#0b1324', skyMid: '#18325c', skyLow: '#31547d', skyHor: '#3b4d63',
           ground: '#b8946b', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm'
         },
         jiroft: {
-          sky: 0x0e7ea0, fog: 0x52737c, fogNear: 125, fogFar: 400,
+          sky: 0x0e6b8a, fog: 0x324f5a, fogNear: 125, fogFar: 400,
           sun: 0xffe899, sunInt: 1.28, sunPos: [28, 78, 22],
           hemiSky: 0x99d6f0, hemiGnd: 0x1d2b1a, hemiInt: 0.66,
           rimCol: 0x38bdf8, rimInt: 0.52, exposure: 1.05,
-          skyTop: '#08324d', skyMid: '#0369a1', skyLow: '#2b8db8', skyHor: '#52737c',
+          skyTop: '#08283e', skyMid: '#075985', skyLow: '#1f6e8c', skyHor: '#324f5a',
           ground: '#bf9d68', acc: '#1fb87e', bldg: [0xd9a76c, 0xc2874c, 0xb57b45], tree: 'palm'
         },
         shiraz: {
-          sky: 0x1e4c9c, fog: 0x516880, fogNear: 125, fogFar: 400,
+          sky: 0x1b3f7d, fog: 0x344960, fogNear: 125, fogFar: 400,
           sun: 0xfff0c4, sunInt: 1.22, sunPos: [45, 70, 35],
           hemiSky: 0x82b4e8, hemiGnd: 0x192b1d, hemiInt: 0.66,
           rimCol: 0x60a5fa, rimInt: 0.54, exposure: 1.04,
-          skyTop: '#0a2f4d', skyMid: '#1d4ed8', skyLow: '#4882c9', skyHor: '#516880',
+          skyTop: '#09243d', skyMid: '#17408a', skyLow: '#316096', skyHor: '#344960',
           ground: '#bba890', acc: '#b45ce8', bldg: [0xd6c2a8, 0xb88b68, 0xc9a88a], tree: 'cypress'
         }
       };
       const th = themes[mapKey] || themes.ahvaz;
       scene.background = new THREE.Color(th.fog);
-      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0048 : (mapKey === 'jiroft' ? 0.0042 : 0.0044));
+      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0038 : 0.0036);
       sunLight.color.setHex(th.sun);
       sunLight.intensity = th.sunInt;
       sunLight.position.set(th.sunPos[0], th.sunPos[1], th.sunPos[2]);
@@ -4000,21 +4000,43 @@
       worldGroup.add(cloudInst);
 
       // ==================== FULL CYBER CITY GLB (22 DRAW CALLS, 2.4MB, 21 EXACT BUILDING COLLIDERS!) ====================
+      // Procedural distant urban ground texture (eliminates white/blank void beyond guardrails — 1 single DC!)
+      const gCan = document.createElement('canvas'); gCan.width = 256; gCan.height = 256;
+      const gg = gCan.getContext('2d');
+      gg.fillStyle = mapKey === 'jiroft' ? '#1e2b27' : '#1b222c';
+      gg.fillRect(0, 0, 256, 256);
+      // Subtle city blocks & avenues
+      gg.fillStyle = mapKey === 'jiroft' ? '#263832' : '#232c38';
+      for (let by = 14; by < 256; by += 64) {
+        for (let bx = 14; bx < 256; bx += 64) {
+          gg.fillRect(bx, by, 44, 44);
+          gg.fillStyle = 'rgba(15, 23, 34, 0.55)';
+          gg.fillRect(bx + 5, by + 5, 34, 34);
+          gg.fillStyle = mapKey === 'jiroft' ? '#263832' : '#232c38';
+        }
+      }
+      // Subtle road lane dashes & warm distant streetlamp dots
+      gg.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      gg.lineWidth = 1;
+      for (let k = 6; k < 256; k += 64) {
+        gg.beginPath(); gg.moveTo(k, 0); gg.lineTo(k, 256); gg.stroke();
+        gg.beginPath(); gg.moveTo(0, k); gg.lineTo(256, k); gg.stroke();
+        for (let d = 16; d < 256; d += 32) {
+          gg.fillStyle = 'rgba(251, 191, 36, 0.32)';
+          gg.fillRect(k - 1, d - 1, 2, 2);
+          gg.fillRect(d - 1, k - 1, 2, 2);
+        }
+      }
+      const outerGroundTex = new THREE.CanvasTexture(gCan);
+      outerGroundTex.wrapS = outerGroundTex.wrapT = THREE.RepeatWrapping;
+      outerGroundTex.repeat.set(28, 28);
       const outerAsphalt = new THREE.Mesh(
         new THREE.PlaneGeometry(1800, 1800),
-        new THREE.MeshLambertMaterial({ color: 0x262c36 })
+        new THREE.MeshBasicMaterial({ map: outerGroundTex, fog: true })
       );
       outerAsphalt.rotation.x = -Math.PI / 2;
       outerAsphalt.position.y = -0.16;
       worldGroup.add(outerAsphalt);
-
-      // Extended outer terrain skirt matching horizon fog color to completely eliminate any white seam
-      const outerSkirt = new THREE.Mesh(
-        new THREE.PlaneGeometry(1800, 1800).rotateX(-Math.PI / 2),
-        new THREE.MeshLambertMaterial({ color: mapKey === 'jiroft' ? 0x3a4a3a : (mapKey === 'shiraz' ? 0x384858 : 0x3d4b5a) })
-      );
-      outerSkirt.position.y = -0.26;
-      worldGroup.add(outerSkirt);
 
       // Highway Guardrail + Distant Mountain Ridges & Horizon Skyline (1 single merged Draw Call!)
       const borderParts = [];
@@ -4086,20 +4108,22 @@
       }
       worldGroup.add(new THREE.Mesh(mergePartList(borderParts, false), sharedStaticMat));
 
-      // 1-Draw-Call distant glowing city-window horizon band (replaces flat bare skyline silhouettes!)
+      // 1-Draw-Call distant glowing city-window horizon band with solid dark base (no white gaps between towers!)
       const winCan = document.createElement('canvas'); winCan.width = 1024; winCan.height = 128;
       const wg = winCan.getContext('2d');
       wg.clearRect(0, 0, 1024, 128);
+      wg.fillStyle = 'rgba(18, 26, 38, 1.0)';
+      wg.fillRect(0, 96, 1024, 32);
       for (let bx = 0; bx < 1024; ) {
         const w = 14 + Math.floor(Math.random() * 24);
-        const h = 28 + Math.floor(Math.random() * 88);
-        wg.fillStyle = 'rgba(20, 30, 44, 0.72)';
+        const h = 34 + Math.floor(Math.random() * 86);
+        wg.fillStyle = 'rgba(20, 30, 44, 0.90)';
         wg.fillRect(bx, 128 - h, w, h);
         // Subtle warm amber & cool cyan window dots
-        for (let wy = 128 - h + 6; wy < 122; wy += 7) {
+        for (let wy = 128 - h + 6; wy < 120; wy += 7) {
           for (let wx = bx + 3; wx < bx + w - 4; wx += 5) {
             if (Math.random() < 0.36) {
-              wg.fillStyle = Math.random() < 0.72 ? 'rgba(253, 224, 71, 0.55)' : 'rgba(56, 189, 248, 0.52)';
+              wg.fillStyle = Math.random() < 0.72 ? 'rgba(253, 224, 71, 0.58)' : 'rgba(56, 189, 248, 0.54)';
               wg.fillRect(wx, wy, 2.5, 3.5);
             }
           }
@@ -5785,6 +5809,47 @@
       } catch {}
     }
 
+    function getCyberYellowTexture(srcTex) {
+      if (!srcTex || !srcTex.image) return null;
+      window._cyberYellowTexCache = window._cyberYellowTexCache || new WeakMap();
+      if (window._cyberYellowTexCache.has(srcTex)) return window._cyberYellowTexCache.get(srcTex);
+      try {
+        const img = srcTex.image;
+        const w = Math.min(512, img.width || 256);
+        const h = Math.min(512, img.height || 256);
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const id = ctx.getImageData(0, 0, w, h);
+        const d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255;
+          if (lum < 0.10) {
+            // Keep deep seams/straps/zippers crisp dark charcoal
+            d[i] = 28; d[i + 1] = 31; d[i + 2] = 38;
+          } else {
+            // Map fabric & armor panels to vibrant Cyberpunk 2077 Yellow (#facc15 -> #ffe619)
+            const t = Math.min(1, (lum - 0.10) / 0.55);
+            d[i]     = Math.round(165 + t * 90);
+            d[i + 1] = Math.round(128 + t * 102);
+            d[i + 2] = Math.round(10 + t * 18);
+          }
+        }
+        ctx.putImageData(id, 0, 0);
+        const yTex = new THREE.CanvasTexture(cv);
+        yTex.flipY = srcTex.flipY;
+        yTex.colorSpace = srcTex.colorSpace;
+        yTex.wrapS = srcTex.wrapS;
+        yTex.wrapT = srcTex.wrapT;
+        yTex.anisotropy = Math.min(8, _maxAniso);
+        yTex.needsUpdate = true;
+        window._cyberYellowTexCache.set(srcTex, yTex);
+        return yTex;
+      } catch (_) {
+        return null;
+      }
+    }
+
     function attachCyberpunkRigToFighter(f) {
       const slot = _rigAssets.cyberpunk;
       if (!slot || !slot.loaded || f.rigAttached) return;
@@ -5821,11 +5886,20 @@
               gn.includes('body') || gn.includes('hood') || gn.includes('arm') ||
               n.includes('body') || n.includes('hood') || n.includes('arm');
             if (isYellow && isOutfit) {
-              mat.color = new THREE.Color(0xfacc15);
-              if (mat.emissive) {
-                mat.emissive = new THREE.Color(0xca8a04);
-                mat.emissiveIntensity = 0.34;
+              const yMap = getCyberYellowTexture(mat.map);
+              if (yMap) {
+                mat.map = yMap;
+                mat.color = new THREE.Color(0xffffff);
+              } else {
+                mat.map = null;
+                mat.color = new THREE.Color(0xfacc15);
               }
+              if (mat.emissive) {
+                mat.emissive = new THREE.Color(0xeab308);
+                mat.emissiveIntensity = 0.24;
+              }
+              if ('roughness' in mat) mat.roughness = 0.42;
+              if ('metalness' in mat) mat.metalness = 0.14;
             } else if (!isYellow && isOutfit && mat.emissive) {
               // Crisp cool steel rim separation on dark cyberpunk outfit
               mat.emissive = new THREE.Color(0x334155);
@@ -6995,6 +7069,54 @@
       ali.root.rotation.set(Math.PI * 0.48, -Math.PI * 0.44, 0);
       ambientGroup.add(ali.root);
 
+      // Batch all static sharedStaticMat prop groups into 1 single Draw Call!
+      try {
+        ambientGroup.updateMatrixWorld(true);
+        const propGrps = [sharbatGrp, boardGrp, elevProp, moneyGrp, picnicGrp, giantMicGrp, farhadSignGrp, stealthGrp];
+        const bPos = [], bNor = [], bCol = [], bIdx = [];
+        let vOff = 0;
+        const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _nm = new THREE.Matrix3();
+        const toRem = [];
+        for (let gi = 0; gi < propGrps.length; gi++) {
+          const g = propGrps[gi];
+          if (!g) continue;
+          g.traverse((ch) => {
+            if (!ch.isMesh || ch.material !== sharedStaticMat || !ch.geometry || !ch.geometry.attributes.position) return;
+            const geo = ch.geometry;
+            const pA = geo.attributes.position, nA = geo.attributes.normal, cA = geo.attributes.color;
+            const m4 = ch.matrixWorld;
+            _nm.getNormalMatrix(m4);
+            for (let i = 0; i < pA.count; i++) {
+              _v.fromBufferAttribute(pA, i).applyMatrix4(m4);
+              bPos.push(_v.x, _v.y, _v.z);
+              if (nA) { _n.fromBufferAttribute(nA, i).applyMatrix3(_nm).normalize(); bNor.push(_n.x, _n.y, _n.z); }
+              else bNor.push(0, 1, 0);
+              if (cA) bCol.push(cA.getX(i), cA.getY(i), cA.getZ(i));
+              else bCol.push(1, 1, 1);
+            }
+            if (geo.index) {
+              const ix = geo.index;
+              for (let i = 0; i < ix.count; i++) bIdx.push(ix.getX(i) + vOff);
+            } else {
+              for (let i = 0; i < pA.count; i++) bIdx.push(i + vOff);
+            }
+            vOff += pA.count;
+            toRem.push(ch);
+          });
+        }
+        if (bPos.length > 0 && toRem.length >= 2) {
+          const mg = new THREE.BufferGeometry();
+          mg.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
+          mg.setAttribute('normal', new THREE.Float32BufferAttribute(bNor, 3));
+          mg.setAttribute('color', new THREE.Float32BufferAttribute(bCol, 3));
+          mg.setIndex(bIdx);
+          const batchMesh = new THREE.Mesh(mg, sharedStaticMat);
+          batchMesh.frustumCulled = false;
+          ambientGroup.add(batchMesh);
+          for (let i = 0; i < toRem.length; i++) if (toRem[i].parent) toRem[i].parent.remove(toRem[i]);
+        }
+      } catch (_) {}
+
       ambientNpcs = {
         bubbles,
         viana, vianaBubble: reg('ویانا', '#ec4899'), vianaAngle: 0.4,
@@ -7032,7 +7154,7 @@
           { obj: farhad, name: 'فرهاد قدکوتاه', key: 'farhad' },
           { obj: shima, name: 'شیما میمون', key: 'shima' },
           { obj: mobina, name: 'مبینا کفتار', key: 'mobina' },
-          { obj: seyed, name: 'سید', key: 'seyed' },
+          { obj: seyed, name: 'سید', key: 'seyed', noReturn: true, customAi: true },
           { obj: hamza, name: 'حمزه نیگر', key: 'hamza' },
           { obj: viana, name: 'ویانا', key: 'viana', noReturn: true },
           { obj: ramin, name: 'رامین', key: 'ramin', noReturn: true },
@@ -7490,6 +7612,7 @@
       // 3B3. FLEE & SMOOTH WALK-BACK RETURN HOME AI (ZERO teleporting back to start!)
       if (a.whippables) {
         a.whippables.forEach((w) => {
+          if (w.customAi) return;
           const r = w.obj.root;
           if (w._fleeTimer > 0) {
             w._fleeTimer -= dt;
@@ -7688,15 +7811,23 @@
           player.pos.distanceTo(a.mobina.root.position) < 15);
       }
 
-      // 3I. SEYED (wanders looking for dad Hamza; screams & runs away from player!)
+      // 3I. SEYED (single owner AI: wanders looking for dad Hamza; screams & glides smoothly away when player approaches or whips!)
       if (a.seyed) {
         const sx = a.seyed.root.position.x;
         const sz = a.seyed.root.position.z;
         const dxS = sx - player.pos.x;
         const dzS = sz - player.pos.z;
         const dSeyed = Math.hypot(dxS, dzS);
+        const wSeyed = a.whippables ? a.whippables.find((w) => w.key === 'seyed') : null;
+        if (wSeyed && wSeyed._fleeTimer > 0) {
+          wSeyed._fleeTimer = 0;
+          a.seyedPanic = true;
+          a.seyedPanicTimer = 3.2;
+        }
+        a.seyedPanicTimer = Math.max(0, (a.seyedPanicTimer || 0) - dt);
         a.seyedScreamCd = Math.max(0, (a.seyedScreamCd || 0) - dt);
-        if (dSeyed < 16) {
+        const sRoot = a.seyed.root;
+        if (dSeyed < 16 || a.seyedPanicTimer > 0) {
           if (!a.seyedPanic && a.seyedScreamCd <= 0) {
             triggerDialogue('seyed', 'scream', true);
             showPopText(_tmpVecA.set(sx, 2.9, sz), 'جیغغغ!', '#ef4444');
@@ -7704,13 +7835,28 @@
           }
           a.seyedPanic = true;
           const inv = 1 / Math.max(0.01, dSeyed);
-          const rx = dxS * inv, rz = dzS * inv;
-          a.seyed.root.position.x = THREE.MathUtils.clamp(sx + rx * 8.6 * dt, CITY_BOUNDS.minX + 4, CITY_BOUNDS.maxX - 4);
-          a.seyed.root.position.z = THREE.MathUtils.clamp(sz + rz * 8.6 * dt, CITY_BOUNDS.minZ + 4, CITY_BOUNDS.maxZ - 4);
-          resolveNpcObstacles(a.seyed.root.position, 0.85);
-          a.seyed.root.position.y = 0;
-          smoothYaw(a.seyed.root, Math.atan2(rx, rz), dt, 9.0);
-          setNpcAnim(a.seyed, 'run', 1.2);
+          let rx = dxS * inv, rz = dzS * inv;
+          if ((a.seyedSlideT || 0) > 0) {
+            a.seyedSlideT -= dt;
+            rx = a.seyedSlideX; rz = a.seyedSlideZ;
+          }
+          sRoot.position.x = THREE.MathUtils.clamp(sx + rx * 8.4 * dt, CITY_BOUNDS.minX + 4, CITY_BOUNDS.maxX - 4);
+          sRoot.position.z = THREE.MathUtils.clamp(sz + rz * 8.4 * dt, CITY_BOUNDS.minZ + 4, CITY_BOUNDS.maxZ - 4);
+          const colS = resolveNpcObstacles(sRoot.position, 0.85);
+          if (colS.hit) {
+            const tx = -colS.nz, tz = colS.nx;
+            const sign = (rx * tx + rz * tz) >= 0 ? 1 : -1;
+            const len = Math.max(0.01, Math.hypot(tx, tz));
+            a.seyedSlideX = (tx / len) * sign;
+            a.seyedSlideZ = (tz / len) * sign;
+            a.seyedSlideT = 0.55;
+            rx = a.seyedSlideX; rz = a.seyedSlideZ;
+          }
+          sRoot.position.y = 0;
+          sRoot.rotation.x = 0;
+          sRoot.rotation.z = 0;
+          smoothYaw(sRoot, Math.atan2(rx, rz), dt, 8.5);
+          setNpcAnim(a.seyed, 'run', 1.15);
         } else {
           if (dSeyed > 25) a.seyedPanic = false;
           a.seyedTimer -= dt;
@@ -7719,17 +7865,23 @@
             const ang = Math.random() * Math.PI * 2;
             a.seyedDirX = Math.cos(ang); a.seyedDirZ = Math.sin(ang);
           }
-          a.seyed.root.position.x = THREE.MathUtils.clamp(sx + a.seyedDirX * 2.2 * dt, -12, 12);
-          a.seyed.root.position.z = THREE.MathUtils.clamp(sz + a.seyedDirZ * 2.2 * dt, -85, 85);
-          resolveNpcObstacles(a.seyed.root.position, 0.85);
-          a.seyed.root.position.y = 0;
-          smoothYaw(a.seyed.root, Math.atan2(a.seyedDirX, a.seyedDirZ), dt, 7.0);
+          sRoot.position.x = THREE.MathUtils.clamp(sx + a.seyedDirX * 2.2 * dt, -12, 12);
+          sRoot.position.z = THREE.MathUtils.clamp(sz + a.seyedDirZ * 2.2 * dt, -85, 85);
+          const colW = resolveNpcObstacles(sRoot.position, 0.85);
+          if (colW.hit) {
+            a.seyedDirX = -a.seyedDirX;
+            a.seyedDirZ = -a.seyedDirZ;
+          }
+          sRoot.position.y = 0;
+          sRoot.rotation.x = 0;
+          sRoot.rotation.z = 0;
+          smoothYaw(sRoot, Math.atan2(a.seyedDirX, a.seyedDirZ), dt, 7.0);
           setNpcAnim(a.seyed, 'walk', 0.85);
         }
         const sLine = a.seyedPanic
           ? getRotatingDlgLine('seyed', 'scream', 'آااای جیغغغغ! بابا حمزه کمککک!', 3.6, time)
           : getRotatingDlgLine('seyed', 'idle', 'بابا حمزه کجایی؟! باباااا!', 5.0, time);
-        positionNpcBubble(a.seyedBubble, a.seyed.root.position, 3.0, sLine, a.seyedPanic || dSeyed < 16);
+        positionNpcBubble(a.seyedBubble, sRoot.position, 3.0, sLine, a.seyedPanic || dSeyed < 16);
       }
 
       // 3J. HAMZA (hiding normally; during hamza_seyed quest runs WITH player to chase Seyed, then flees after Seyed is whipped!)
