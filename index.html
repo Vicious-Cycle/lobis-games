@@ -1346,6 +1346,154 @@
     @media (max-width: 420px) {
       #btn-sprint { left: 118px; bottom: max(20px, env(safe-area-inset-bottom)); width: 50px; height: 50px; }
     }
+    /* ==================== GTA V AUTHENTIC HUD, MENU & MOBILE CONTROLS ==================== */
+    .screen-overlay {
+      background: linear-gradient(180deg, rgba(6, 9, 13, 0.72) 0%, rgba(4, 6, 9, 0.90) 100%);
+    }
+    .lobby-card {
+      background: rgba(8, 12, 16, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top: 3px solid #5ec269;
+      border-radius: 4px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+    }
+    .game-title {
+      background: none;
+      -webkit-background-clip: initial;
+      background-clip: initial;
+      color: #f8fafc;
+      letter-spacing: -0.3px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+    .hero-card {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 3px;
+    }
+    .hero-card.selected[data-hero="shahrokh"] {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .hero-card.selected[data-hero="yasin"] {
+      border-color: #5ec269;
+      background: rgba(94, 194, 105, 0.12);
+    }
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 3px;
+    }
+    .pill-btn.selected {
+      border-color: #5ec269;
+      background: rgba(94, 194, 105, 0.16);
+    }
+    .start-btn {
+      background: #43b558;
+      color: #051308;
+      border-radius: 3px;
+      font-weight: 900;
+      box-shadow: 0 4px 18px rgba(67, 181, 88, 0.35);
+      letter-spacing: 0.2px;
+    }
+    .hud-bars {
+      background: rgba(8, 12, 16, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 3px;
+      padding: 5px 7px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+    .bar-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 1px;
+    }
+    .bar-fill { border-radius: 1px; }
+    .fill-player { background: #43b558; }
+    .fill-energy { background: #3b82c4; }
+    .fill-ally   { background: #d9a520; }
+    .mission-pill {
+      background: rgba(8, 12, 16, 0.80);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-right: 3px solid #d9a520;
+      border-radius: 2px;
+      color: #f8fafc;
+      padding: 3px 9px;
+      font-size: 0.63rem;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+    .score-sub {
+      background: rgba(8, 12, 16, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      padding: 3px 8px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+    #hud-coins {
+      color: #5ec269 !important;
+      font-weight: 900;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    }
+    .icon-btn {
+      background: rgba(8, 12, 16, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 3px;
+    }
+    #minimap-wrap {
+      width: 72px;
+      height: 72px;
+      border-radius: 3px;
+      border: 2px solid rgba(8, 12, 16, 0.92);
+      outline: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(12, 16, 20, 0.92);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+    }
+    #dialogue-box {
+      background: rgba(8, 12, 16, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-right: 3px solid #d9a520;
+      border-radius: 3px;
+    }
+    .npc-bubble {
+      background: rgba(8, 12, 16, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 3px;
+    }
+    .float-tag {
+      background: rgba(8, 12, 16, 0.80);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 2px;
+    }
+    .joy-base {
+      background: rgba(8, 12, 16, 0.44);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+    }
+    .joy-knob {
+      background: rgba(240, 244, 248, 0.78);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+    }
+    .act-btn {
+      background: rgba(10, 14, 18, 0.68) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.28) !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.52) !important;
+    }
+    #btn-punch    { border-color: rgba(217, 165, 32, 0.85) !important; background: rgba(24, 18, 8, 0.78) !important; }
+    #btn-whip     { border-color: rgba(245, 158, 11, 0.62) !important; }
+    #btn-cage     { border-color: rgba(59, 130, 196, 0.62) !important; }
+    #btn-prison   { border-color: rgba(168, 130, 210, 0.62) !important; }
+    #btn-dash     { border-color: rgba(67, 181, 88, 0.72) !important; }
+    #btn-combo    { border-color: rgba(67, 181, 88, 0.72) !important; }
+    #btn-car      { border-color: rgba(80, 180, 216, 0.72) !important; }
+    #btn-car.driving { border-color: rgba(220, 60, 60, 0.85) !important; background: rgba(34, 10, 10, 0.78) !important; }
+    #btn-talk     { border-color: rgba(94, 194, 105, 0.72) !important; }
+    #btn-finisher { border-color: rgba(220, 60, 60, 0.82) !important; }
+    #btn-sprint   { background: rgba(10, 14, 18, 0.70) !important; border: 1.5px solid rgba(94, 194, 105, 0.75) !important; }
+    #speedometer  {
+      background: rgba(8, 12, 16, 0.82) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      border-right: 3px solid #5ec269 !important;
+      border-radius: 2px !important;
+    }
+
   </style>
 </head>
 <body>
@@ -6618,10 +6766,10 @@
       eSign.position.set(0, 4.55, 0.74);
       elevProp.add(eFrame, eDoorL, eDoorR, ePanel, eBtn, eSign);
       const mahdiElev = createHumanSkinnedMesh('npc', { topColor: 0xf59e0b, pantsColor: 0x1e293b, hairColor: 0x181412, mustache: true });
-      mahdiElev.root.position.set(15.2, 0, -24); mahdiElev.root.rotation.y = Math.PI * 0.5;
-      // Big piles of cash & dollar stacks right next to Mahdi!
+      mahdiElev.root.position.set(13.6, 0, -21.4); mahdiElev.root.rotation.y = Math.PI * 0.5;
+      // Big piles of cash & dollar stacks stacked cleanly beside the elevator (zero overlap with Mahdi!)
       const moneyGrp = new THREE.Group();
-      moneyGrp.position.set(15.2, 0, -24);
+      moneyGrp.position.set(16.0, 0, -24.4);
       const billGeo = new THREE.BoxGeometry(0.58, 0.22, 0.28);
       const billMat1 = new THREE.MeshLambertMaterial({ color: 0x16a34a });
       const billMat2 = new THREE.MeshLambertMaterial({ color: 0x22c55e });
@@ -7425,7 +7573,9 @@
         let diffYaw = targetYaw - a.mahdiElev.root.rotation.y;
         while (diffYaw > Math.PI) diffYaw -= Math.PI * 2;
         while (diffYaw < -Math.PI) diffYaw += Math.PI * 2;
-        a.mahdiElev.root.rotation.y += diffYaw * Math.min(1, dt * 6.5);
+        a.mahdiElev.root.rotation.y += diffYaw * (1 - Math.exp(-6.5 * dt));
+        a.mahdiElev.root.rotation.x = 0;
+        a.mahdiElev.root.rotation.z = 0;
         a.mahdiElev.root.position.y = 0;
         const mahdiLine = isNearMahdi
           ? getRotatingDlgLine('mahdi_elev', 'broke', 'داری دو تومن دستی بدی بدجوری جیبم خالیه', 4.8, time)
