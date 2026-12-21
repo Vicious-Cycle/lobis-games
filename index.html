@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>شهر رفقای دوست‌داشتنی v4.40 | بازی سه‌بعدی جهان‌باز</title>
+  <title>شهر رفقای دوست‌داشتنی v4.42 | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-  <script src="dialogs-data.js?v=4.40"></script>
+  <script src="dialogs-data.js?v=4.42"></script>
   <style>
     :root {
       --bg-dark: #0b0f19;
@@ -1397,7 +1397,7 @@
             <span class="profile-best" id="profile-best-display">رکورد: 0</span>
           </div>
         </button>
-        <div class="ver-badge">v4.40 · GTA</div>
+        <div class="ver-badge">v4.42 · GTA</div>
       </div>
 
       <div class="gta-hero-logo">
@@ -2729,7 +2729,7 @@
     const isTouchMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     const initFov = window.innerHeight > window.innerWidth ? 62 : 55;
     const camera = new THREE.PerspectiveCamera(initFov, window.innerWidth / window.innerHeight, 0.4, 850);
-    const renderer = new THREE.WebGLRenderer({ antialias: !isTouchMobile, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: !isTouchMobile, powerPreference: 'high-performance', precision: isTouchMobile ? 'mediump' : 'highp', stencil: false });
     // Merges all untextured solid-color MeshLambertMaterial children of a static Group into 1 single Draw Call!
     function mergeStaticGroupMeshes(grp) {
       if (!grp || !grp.updateMatrixWorld) return 0;
@@ -2764,16 +2764,17 @@
     function applyTargetResolution() {
       const dpr = window.devicePixelRatio || 1;
       const w = Math.max(1, window.innerWidth || 390);
+      const h = Math.max(1, window.innerHeight || 800);
+      const shortSide = Math.min(w, h);
       if (isTouchMobile) {
-        const drs = window._drsScale || 1.0;
-        const targetW = (state.highQuality ? 720 : 580) * drs;
-        const maxPr = (state.highQuality ? 1.65 : 1.25) * drs;
-        const prTarget = Math.min(maxPr, Math.max(0.80, targetW / w));
-        renderer.setPixelRatio(Math.min(dpr, prTarget));
+        // Locked exact 720p on mobile (highQuality=720p locked, ultra-smooth=540p) for max stable FPS!
+        const targetShort = state.highQuality ? 720 : 540;
+        const prTarget = Math.min(dpr, Math.max(0.75, targetShort / shortSide));
+        renderer.setPixelRatio(prTarget);
       } else {
         renderer.setPixelRatio(Math.min(dpr, state.highQuality ? 1.5 : 1.0));
       }
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setSize(w, h);
     }
     applyTargetResolution();
     renderer.shadowMap.enabled = false; // Baked vertex AO + single InstancedMesh shadow discs = 60 FPS!
@@ -3926,6 +3927,32 @@
             ch.frustumCulled = true;
           }
         });
+        // Detach the Yellow Lotus Elise (city_elise + city_Tire) from static city & mount onto our drivable Elise!
+        const eliseParts = [];
+        cityClone.traverse((ch) => {
+          const nm = (ch.name || '').toLowerCase();
+          if (nm === 'city_elise' || nm === 'city_tire') eliseParts.push(ch);
+        });
+        if (eliseParts.length) {
+          const elisePivot = new THREE.Group();
+          const eliseInner = new THREE.Group();
+          eliseParts.forEach((p) => {
+            if (p.parent) p.parent.remove(p);
+            eliseInner.add(p);
+          });
+          // Center Lotus Elise at origin & align front hood (-X) toward +Z driving direction
+          eliseInner.position.set(-34.03, -0.21, 13.11);
+          elisePivot.add(eliseInner);
+          elisePivot.rotation.y = Math.PI * 0.5;
+          elisePivot.scale.setScalar(0.64);
+          window._eliseMeshGroup = elisePivot;
+          const eliseCar = drivableCars.find((c) => c.model === 'elise');
+          if (eliseCar && eliseCar.body) {
+            while (eliseCar.body.children.length) eliseCar.body.remove(eliseCar.body.children[0]);
+            eliseCar.body.add(elisePivot);
+            eliseCar.glbAttached = true;
+          }
+        }
         cityHolder.add(cityClone);
       };
 
@@ -3938,16 +3965,9 @@
         });
       }
 
-      // 5. REAL GLB CARS (car-sedan.glb + car-hotrod.glb) in multiple painted variants!
+      // 5. ONLY THE ICONIC YELLOW LOTUS ELISE (detached from cyber-city.glb & made 100% drivable!)
       const carDefs = [
-        // Parked right on the new main boulevard beside spawn!
-        { x:   9.5, z:  14, yaw: -Math.PI * 0.5, model: 'sedan',  tint: 0xf8fafc, name: 'سدان سفید',   taxi: false, cruise: false },
-        { x: -11.5, z:  16, yaw:  Math.PI * 0.5, model: 'hotrod', tint: 0xfacc15, name: 'هات‌راد زرد',  taxi: false, cruise: false },
-        { x: -34.0, z:   8, yaw:  Math.PI * 0.5, model: 'hotrod', tint: 0xef4444, name: 'هات‌راد قرمز', taxi: false, cruise: false },
-        { x:  42.0, z:  12, yaw: -Math.PI * 0.5, model: 'sedan',  tint: 0x3b82f6, name: 'سدان آبی',    taxi: false, cruise: false },
-        { x: -72.0, z:  14, yaw:  Math.PI * 0.5, model: 'sedan',  tint: 0x10b981, name: 'سدان سبز',    taxi: false, cruise: false },
-        { x:  78.0, z:  18, yaw: -Math.PI * 0.5, model: 'hotrod', tint: 0xf97316, name: 'هات‌راد نارنجی', taxi: false, cruise: false },
-        { x:  14.0, z:  34, yaw:  Math.PI * 0.5, model: 'sedan',  tint: 0xfacc15, name: 'تاکسی سدان',  taxi: true,  cruise: false },
+        { x: 10.5, z: 14.0, yaw: -Math.PI * 0.5, model: 'elise', tint: 0xfacc15, name: 'لوتوس زرد', taxi: false, cruise: false },
       ];
       carDefs.forEach((def) => {
         const grp = new THREE.Group();
@@ -4001,13 +4021,21 @@
           pos: new THREE.Vector3(def.x, 0, def.z),
           speedCur: 0,
           steer: 0,
-          maxSpeed: def.model === 'hotrod' ? 48 : 38,
+          maxSpeed: def.model === 'elise' ? 50 : 42,
           radius: 2.6,
           driven: false,
           progress: def.side === 0 || def.side === 2 ? def.x : def.z
         };
         drivableCars.push(carObj);
-        attachCarGlb(carObj);
+        if (def.model === 'elise') {
+          if (window._eliseMeshGroup) {
+            while (carObj.body.children.length) carObj.body.remove(carObj.body.children[0]);
+            carObj.body.add(window._eliseMeshGroup);
+            carObj.glbAttached = true;
+          }
+        } else {
+          attachCarGlb(carObj);
+        }
       });
 
       // New cyber city already has built-in neon landmarks & billboards (skip old procedural billboards!)
@@ -4554,7 +4582,7 @@
           mode: 'exit',
           car,
           age: 0,
-          duration: 0.95,
+          duration: 1.95,
           doorOpened: false,
           doorClosed: false
         };
@@ -4576,12 +4604,37 @@
         car: nearCar,
         startPos: player.pos.clone(),
         age: 0,
-        duration: 1.65,
+        duration: 2.15,
         doorOpened: false,
         doorClosed: false,
         ignited: false
       };
       showPopText(nearCar.pos, 'باز کردن در ماشین...', '#38bdf8');
+    }
+
+    function playCyberCarClip(f, clipKey, ts, dt) {
+      if (!f || !f.isCyberpunkRig) return false;
+      if (!f.cyberMixer && window._cyberAnims) attachCyberAnimsToFighter(f);
+      if (!f.cyberMixer || !f.cyberActions || !f.cyberActions[clipKey]) return false;
+      const acts = f.cyberActions;
+      const act = acts[clipKey];
+      if (f.cyberActiveAnim !== clipKey) {
+        Object.keys(acts).forEach((k) => { if (k !== clipKey && acts[k]) acts[k].stop(); });
+        act.enabled = true;
+        act.paused = false;
+        act.reset();
+        act.setEffectiveTimeScale(ts);
+        act.setEffectiveWeight(1.0);
+        act.play();
+        f.cyberActiveAnim = clipKey;
+      } else {
+        act.enabled = true;
+        act.paused = false;
+        act.setEffectiveWeight(1.0);
+        act.setEffectiveTimeScale(ts);
+      }
+      f.cyberMixer.update(Math.min(dt, 0.05));
+      return true;
     }
 
     function updateCarEntryAnim(dt) {
@@ -4622,9 +4675,11 @@
           player.root.position.copy(player.pos);
           player.root.rotation.y = player.yaw;
           car.body.rotation.z = -Math.sin(k * Math.PI) * 0.04;
-          setFighterAnim(player, 'walk', 0.08, 1.0);
-          if (player.mixer) player.mixer.update(dt);
-          applyCarPoseBones(player, { duck: (1 - smooth) * 0.65 });
+          if (!playCyberCarClip(player, 'exitCar', 3.4, dt)) {
+            setFighterAnim(player, 'walk', 0.08, 1.0);
+            if (player.mixer) player.mixer.update(dt);
+            applyCarPoseBones(player, { duck: (1 - smooth) * 0.65 });
+          }
         } else {
           // Stage 3: Door swings shut cleanly
           const k = (t - 0.72) / 0.28;
@@ -4649,6 +4704,7 @@
           resolveNpcObstacles(player.pos, 0.7);
           player.root.position.copy(player.pos);
           player.root.visible = true;
+          if (player.cyberMixer) { player.cyberMixer.stopAllAction(); player.cyberActiveAnim = null; }
           showPopText(player.pos, 'پیاده شدی', '#bae6fd');
           carEntryAnim = null;
         }
@@ -4665,8 +4721,10 @@
         player.yaw = k > 0.70 ? lerpAngle(walkYaw, faceDoorYaw, (k - 0.70) / 0.30) : walkYaw;
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        setFighterAnim(player, 'walk', 0.08, 1.25);
-        if (player.mixer) player.mixer.update(dt);
+        if (!playCyberCarClip(player, 'walk', 1.25, dt)) {
+          setFighterAnim(player, 'walk', 0.08, 1.25);
+          if (player.mixer) player.mixer.update(dt);
+        }
       } else if (t < 0.52) {
         // Stage 2: Stand beside door while it swings open cleanly
         const k = (t - 0.30) / 0.22;
@@ -4678,8 +4736,10 @@
         player.yaw = lerpAngle(player.yaw, faceDoorYaw, Math.min(1, dt * 14));
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        setFighterAnim(player, 'idle', 0.08, 1.0);
-        if (player.mixer) player.mixer.update(dt);
+        if (!playCyberCarClip(player, 'enterCar', 3.2, dt)) {
+          setFighterAnim(player, 'idle', 0.08, 1.0);
+          if (player.mixer) player.mixer.update(dt);
+        }
       } else if (t < 0.78) {
         // Stage 3: Gently duck head & step smoothly into cabin (hides right as player enters seat!)
         const k = (t - 0.52) / 0.26;
@@ -4698,9 +4758,11 @@
         car.body.position.y = -Math.sin(k * Math.PI) * 0.06;
         if (k < 0.80) {
           player.root.visible = true;
-          setFighterAnim(player, 'walk', 0.08, 0.9);
-          if (player.mixer) player.mixer.update(dt);
-          applyCarPoseBones(player, { duck: Math.sin(k * Math.PI) * 0.85 });
+          if (!playCyberCarClip(player, 'enterCar', 3.2, dt)) {
+            setFighterAnim(player, 'walk', 0.08, 0.9);
+            if (player.mixer) player.mixer.update(dt);
+            applyCarPoseBones(player, { duck: Math.sin(k * Math.PI) * 0.85 });
+          }
         } else {
           player.root.visible = false;
         }
@@ -4726,7 +4788,7 @@
           car.doorPivot.rotation.y = 0;
           car.doorPivot.visible = false;
           player.root.visible = false;
-          sfx.playIgnition(!!(car && ((car.kind === 'hotrod') || (car.name && car.name.includes('هات')))));
+          sfx.playIgnition(true);
           addScreenShake(0.20, 0.16);
           car.beamMat.opacity = 0.0;
         }
@@ -5133,12 +5195,12 @@
       loadSingleRig('cyberpunk', 'assets/cyberpunk-hero.glb?v=4.30');
       if (!window._cyberAnimsLoading && !window._cyberAnims) {
         window._cyberAnimsLoading = true;
-        fetch('assets/anims/cyber-anims.json?v=4.38')
+        fetch('assets/anims/cyber-anims.json?v=4.41')
           .then((r) => r.ok ? r.json() : null)
           .then((data) => {
             if (!data || !THREE.AnimationClip || typeof THREE.AnimationClip.parse !== 'function') return;
             const parsed = {};
-            ['walk', 'run', 'punch', 'finisher'].forEach((k) => {
+            ['walk', 'run', 'punch', 'finisher', 'enterCar', 'exitCar'].forEach((k) => {
               if (data[k]) {
                 try { parsed[k] = THREE.AnimationClip.parse(data[k]); } catch {}
               }
@@ -5177,6 +5239,16 @@
           actions.finisher = mixer.clipAction(anims.finisher);
           actions.finisher.setLoop(THREE.LoopOnce, 1);
           actions.finisher.clampWhenFinished = false;
+        }
+        if (anims.enterCar) {
+          actions.enterCar = mixer.clipAction(anims.enterCar);
+          actions.enterCar.setLoop(THREE.LoopOnce, 1);
+          actions.enterCar.clampWhenFinished = true;
+        }
+        if (anims.exitCar) {
+          actions.exitCar = mixer.clipAction(anims.exitCar);
+          actions.exitCar.setLoop(THREE.LoopOnce, 1);
+          actions.exitCar.clampWhenFinished = true;
         }
         f.cyberMixer = mixer;
         f.cyberActions = actions;
@@ -5409,6 +5481,7 @@
         const rigBonesNorm = {};
         clone.traverse((child) => {
           if (child.isBone) {
+            if (child.name) child.name = child.name.replace(/\s+/g, '_');
             rigBones[child.name] = child;
             rigBonesNorm[child.name.toLowerCase().replace(/[^a-z0-9]/g, '')] = child;
           }
@@ -9421,7 +9494,7 @@
       }
 
       f.root.position.copy(f.pos);
-      f.root.rotation.y = f.yaw;
+      f.root.rotation.y = f.isPlayer ? f.yaw : lerpAngle(f.root.rotation.y, f.yaw, 1 - Math.exp(-8.5 * dt));
 
       // Real Mixamo AnimationMixer mo-cap blending (with knees, elbows, hips & spine twisting!)
       const hSpd = Math.hypot(f.vel.x, f.vel.z);
@@ -9520,7 +9593,7 @@
         const target = getNearestEnemy(f, 80, false) || getNearestEnemy(f, 80, true);
         if (target) {
           const dx = target.pos.x - f.pos.x, dz = target.pos.z - f.pos.z, dist = Math.hypot(dx, dz);
-          f.yaw = Math.atan2(dx, dz);
+          if (dist > 0.6) f.yaw = lerpAngle(f.yaw, Math.atan2(dx, dz), 1 - Math.exp(-7.5 * dt));
           if (dist > 3.6) { f.vel.x += (dx / dist) * f.speed * 4.5 * dt; f.vel.z += (dz / dist) * f.speed * 4.5 * dt; }
           else if (target.hp > target.maxHp * 0.16) doPunch(f);
           f.aiCooldown -= dt;
@@ -9531,7 +9604,7 @@
           }
         } else if (player) {
           const dx = player.pos.x - f.pos.x, dz = player.pos.z - f.pos.z, dist = Math.hypot(dx, dz);
-          if (dist > 5.5) { f.yaw = Math.atan2(dx, dz); f.vel.x += (dx / dist) * f.speed * 4.5 * dt; f.vel.z += (dz / dist) * f.speed * 4.5 * dt; }
+          if (dist > 5.5) { f.yaw = lerpAngle(f.yaw, Math.atan2(dx, dz), 1 - Math.exp(-7.0 * dt)); f.vel.x += (dx / dist) * f.speed * 4.5 * dt; f.vel.z += (dz / dist) * f.speed * 4.5 * dt; }
         }
       } else {
         let closestHero = null, minD = 999;
@@ -9544,7 +9617,7 @@
           if (Math.abs(f.pos.x) > 55) ax -= Math.sign(f.pos.x) * 0.9;
           if (Math.abs(f.pos.z) > 55) az -= Math.sign(f.pos.z) * 0.9;
           const l2 = Math.max(0.01, Math.hypot(ax, az)); ax /= l2; az /= l2;
-          f.yaw = Math.atan2(ax, az); f.vel.x += ax * f.speed * 4.5 * dt; f.vel.z += az * f.speed * 4.5 * dt;
+          f.yaw = lerpAngle(f.yaw, Math.atan2(ax, az), 1 - Math.exp(-6.5 * dt)); f.vel.x += ax * f.speed * 4.5 * dt; f.vel.z += az * f.speed * 4.5 * dt;
           // Panic/Evasive Sidestep Dodge when hero rushes close!
           if (minD < 6.2 && f.dodgeCd <= 0 && Math.random() < (f.panicMode ? 0.045 : 0.018)) {
             f.dodgeCd = f.panicMode ? 3.2 : 5.5;
@@ -9556,11 +9629,11 @@
           if (f.aiCooldown <= 0) {
             f.aiCooldown = f.panicMode ? (1.8 + Math.random() * 1.4) : (3.0 + Math.random() * 2.2);
             if (Math.random() < 0.55) triggerDialogue(f.type, 'scared');
-            if (minD < 4.0) { f.yaw = Math.atan2(-ax, -az); doPunch(f); }
+            if (minD < 4.0) { f.yaw = lerpAngle(f.yaw, Math.atan2(-ax, -az), 0.35); doPunch(f); }
           }
         } else {
           const cx = -f.pos.x, cz = -f.pos.z, cl = Math.max(0.01, Math.hypot(cx, cz));
-          f.yaw = Math.atan2(cx, cz); f.vel.x += (cx / cl) * f.speed * 1.6 * dt; f.vel.z += (cz / cl) * f.speed * 1.6 * dt;
+          if (cl > 2.0) f.yaw = lerpAngle(f.yaw, Math.atan2(cx, cz), 1 - Math.exp(-5.0 * dt)); f.vel.x += (cx / cl) * f.speed * 1.6 * dt; f.vel.z += (cz / cl) * f.speed * 1.6 * dt;
         }
       }
     }
@@ -9696,19 +9769,7 @@
           updateMortalFinisher(rawDt);
           dt = rawDt * 0.34;
         }
-        if (isTouchMobile && rawDt > 0.004 && rawDt < 0.12) {
-          window._drsAcc = (window._drsAcc || 0) + rawDt;
-          window._drsCnt = (window._drsCnt || 0) + 1;
-          if (window._drsAcc >= 1.4) {
-            const fps = window._drsCnt / window._drsAcc;
-            const cur = window._drsScale || 1.0;
-            let next = cur;
-            if (fps < 42 && cur > 0.78) next = Math.max(0.78, cur - 0.08);
-            else if (fps > 55 && cur < 1.0) next = Math.min(1.0, cur + 0.05);
-            if (Math.abs(next - cur) > 0.01) { window._drsScale = next; applyTargetResolution(); }
-            window._drsAcc = 0; window._drsCnt = 0;
-          }
-        }
+
         if (state.nitroTimer > 0) state.nitroTimer = Math.max(0, state.nitroTimer - rawDt);
         if (state.nitroCd > 0) state.nitroCd = Math.max(0, state.nitroCd - rawDt);
         if (state.finisherCd > 0) state.finisherCd = Math.max(0, state.finisherCd - rawDt);
@@ -9893,10 +9954,10 @@
             [ambientNpcs.viana, ambientNpcs.sanaz, ambientNpcs.delara, ambientNpcs.zara, ambientNpcs.dina, ambientNpcs.strangerGirl, ambientNpcs.sogand].filter(Boolean).forEach((n) => {
               const refPos = (n === ambientNpcs.delara && ambientNpcs.delaraBike) ? ambientNpcs.delaraBike.position : n.root.position;
               const dSq = camera.position.distanceToSquared(refPos);
-              const far = dSq > 54 * 54;
+              const far = dSq > 46 * 46;
               n.root.visible = !far;
               if (!far && n._mixer) {
-                if (dSq < 26 * 26) n._mixer.update(dt);
+                if (dSq < 22 * 22) n._mixer.update(dt);
                 else if (dSq < 42 * 42 && (_animTick & 1) === 0) n._mixer.update(dt * 2);
               }
             });
@@ -9974,10 +10035,10 @@
               const m = maleList[mi];
               if (!m || !m.root) continue;
               const dSq = camera.position.distanceToSquared(m.root.position);
-              const far = dSq > 54 * 54;
+              const far = dSq > 46 * 46;
               m.root.visible = !far;
               if (!far && m._mixer) {
-                if (dSq < 26 * 26) m._mixer.update(dt);
+                if (dSq < 22 * 22) m._mixer.update(dt);
                 else if (dSq < 42 * 42 && ((_animTick + mi) & 1) === 0) m._mixer.update(dt * 2);
               }
             }
@@ -10134,7 +10195,7 @@
         }
 
         state.hudAccum += dt;
-        if (state.hudAccum >= 0.05) { state.hudAccum = 0; updateHUD(); }
+        if (state.hudAccum >= 0.085) { state.hudAccum = 0; updateHUD(); }
       }
       renderer.render(scene, camera);
     }
