@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>شهر رفقای دوست‌داشتنی v4.39 | بازی سه‌بعدی جهان‌باز</title>
+  <title>شهر رفقای دوست‌داشتنی v4.40 | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-  <script src="dialogs-data.js?v=4.39"></script>
+  <script src="dialogs-data.js?v=4.40"></script>
   <style>
     :root {
       --bg-dark: #0b0f19;
@@ -1320,6 +1320,28 @@
       color: #090b10 !important;
       border-bottom: 3px solid #22c55e !important;
     }
+
+    /* GTA Mobile Dedicated Sprint Toggle Button (beside Joystick) */
+    #btn-sprint {
+      position: absolute;
+      left: 132px;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      width: 54px;
+      height: 54px;
+      z-index: 12;
+      pointer-events: auto;
+      border-color: rgba(255, 255, 255, 0.36);
+      color: #e2e8f0;
+    }
+    #btn-sprint.active {
+      background: radial-gradient(circle at 50% 35%, rgba(34, 197, 94, 0.55), rgba(10, 12, 16, 0.90)) !important;
+      border: 2.5px solid #4ade80 !important;
+      color: #dcfce7 !important;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.60), 0 6px 16px rgba(0, 0, 0, 0.55) !important;
+    }
+    @media (max-width: 420px) {
+      #btn-sprint { left: 118px; bottom: max(20px, env(safe-area-inset-bottom)); width: 50px; height: 50px; }
+    }
   </style>
 </head>
 <body>
@@ -1375,7 +1397,7 @@
             <span class="profile-best" id="profile-best-display">رکورد: 0</span>
           </div>
         </button>
-        <div class="ver-badge">v4.39 · GTA</div>
+        <div class="ver-badge">v4.40 · GTA</div>
       </div>
 
       <div class="gta-hero-logo">
@@ -1701,6 +1723,10 @@
     <div id="joystick-zone">
       <div class="joy-base" id="joy-base"><div class="joy-knob" id="joy-knob"></div></div>
     </div>
+    <button type="button" class="act-btn" id="btn-sprint" title="دویدن">
+      <svg class="svg-ico"><use href="#ico-bolt"/></svg>
+      <span class="lbl">دویدن</span>
+    </button>
 
     <div id="action-pad">
       <button type="button" class="act-btn" id="btn-punch"><svg class="svg-ico svg-ico-lg"><use href="#ico-fist"/></svg><span class="lbl">مشت</span><div class="cd-mask"></div></button>
@@ -3833,7 +3859,7 @@
       const borderParts = [];
       const _bm = new THREE.Matrix4();
       const railMatCol = 0xcbd5e1, postCol = 0x334155, stripeCol = 0xfacc15;
-      const minX = -164, maxX = 172, minZ = -138, maxZ = 38;
+      const minX = -245, maxX = 275, minZ = -172, maxZ = 88;
       // South, North, West, East continuous steel highway guardrails + hazard posts
       const railSpans = [
         [ (minX + maxX) * 0.5, maxZ, (maxX - minX), 0.32, false ],
@@ -3856,15 +3882,15 @@
       });
       // Distant Mountain Ridges & Silhouette Towers all around the 360° horizon (eliminates empty white edge!)
       const mtnCols = mapKey === 'ahvaz' ? [0x8c735b, 0x735e4a, 0x5c4c3d] : (mapKey === 'jiroft' ? [0x6e7b56, 0x566443, 0x455236] : [0x5d6e7e, 0x475569, 0x334155]);
-      for (let i = 0; i < 42; i++) {
-        const ang = (i / 42) * Math.PI * 2;
-        const rad = 295 + (i % 4) * 32;
+      for (let i = 0; i < 40; i++) {
+        const ang = (i / 40) * Math.PI * 2;
+        const rad = 430 + (i % 4) * 38;
         const mx = Math.cos(ang) * rad;
-        const mz = -45 + Math.sin(ang) * rad;
-        const mh = 34 + (i % 5) * 14;
-        const mr = 38 + (i % 3) * 16;
-        const cone = new THREE.ConeGeometry(mr, mh, 6);
-        borderParts.push({ geo: cone, matrix: new THREE.Matrix4().makeTranslation(mx, mh * 0.45, mz), color: mtnCols[i % mtnCols.length] });
+        const mz = -42 + Math.sin(ang) * rad;
+        const mh = 28 + (i % 4) * 11;
+        const mr = 78 + (i % 3) * 24;
+        const cone = new THREE.ConeGeometry(mr, mh, 7);
+        borderParts.push({ geo: cone, matrix: new THREE.Matrix4().makeTranslation(mx, mh * 0.42, mz), color: mtnCols[i % mtnCols.length] });
       }
       // Removed close untextured blue boxes for clean distant mountain horizon!
       worldGroup.add(new THREE.Mesh(mergePartList(borderParts, false), sharedStaticMat));
@@ -5118,8 +5144,8 @@
               }
             });
             window._cyberAnims = parsed;
-            if (typeof state !== 'undefined' && state.fighters) {
-              state.fighters.forEach((f) => {
+            if (typeof fighters !== 'undefined' && Array.isArray(fighters)) {
+              fighters.forEach((f) => {
                 if (f && f.isCyberpunkRig) attachCyberAnimsToFighter(f);
               });
             }
@@ -5483,10 +5509,12 @@
       if (f.tumble > 0) f.tumble = Math.max(0, f.tumble - dt * 1.9);
 
       const isDisabled = f.cagedTimer > 0 || f.imprisoned || f.prisonMesh || f.stunTimer > 0;
-      const isMoving = hSpd > 0.55 && !isDisabled;
-      const isRun = hSpd > 5.8;
+      const isMoving = hSpd > 0.45 && !isDisabled;
+      const isRun = f.isPlayer
+        ? !!(state.isSprinting || input.keys['ShiftLeft'] || input.keys['ShiftRight'])
+        : (hSpd > 7.5);
 
-      // Real Mixamo motion-capture playback (Finisher -> Punch -> Run/Walk)
+      // Real Mixamo motion-capture playback (Finisher -> Punch -> Sprint/Walk) — ZERO crossFade freeze!
       if (f.cyberMixer && f.cyberActions && !isDisabled) {
         const acts = f.cyberActions;
         const isFin = f.isPlayer && typeof finisherState !== 'undefined' && finisherState.active && acts.finisher;
@@ -5505,20 +5533,27 @@
         } else if (isMoving && (acts.run || acts.walk)) {
           want = (isRun && acts.run) ? 'run' : (acts.walk ? 'walk' : 'run');
           ts = want === 'run'
-            ? THREE.MathUtils.clamp(hSpd / 12.2, 0.78, 1.48)
-            : THREE.MathUtils.clamp(hSpd / 4.2, 0.75, 1.38);
+            ? THREE.MathUtils.clamp(hSpd / 11.5, 0.85, 1.45)
+            : THREE.MathUtils.clamp(hSpd / 4.8, 0.82, 1.35);
         }
 
         if (want && acts[want]) {
           const next = acts[want];
           if (f.cyberActiveAnim !== want || freshPunch) {
-            const prev = f.cyberActiveAnim ? acts[f.cyberActiveAnim] : null;
-            next.reset().setEffectiveTimeScale(ts).setEffectiveWeight(1).play();
-            if (prev && prev !== next) {
-              prev.crossFadeTo(next, want === 'punch' || want === 'finisher' ? 0.08 : 0.16, true);
-            }
+            Object.keys(acts).forEach((k) => {
+              if (k !== want && acts[k]) acts[k].stop();
+            });
+            next.enabled = true;
+            next.paused = false;
+            next.reset();
+            next.setEffectiveTimeScale(ts);
+            next.setEffectiveWeight(1.0);
+            next.play();
             f.cyberActiveAnim = want;
           } else {
+            next.enabled = true;
+            next.paused = false;
+            next.setEffectiveWeight(1.0);
             next.setEffectiveTimeScale(ts);
           }
           f.cyberMixer.update(Math.min(dt, 0.05));
@@ -7327,7 +7362,7 @@
 
       const labelEl = document.createElement('div');
       labelEl.className = 'float-tag';
-      const baseName = customLabel || DIALOGUES[type].name;
+      const baseName = (customLabel || DIALOGUES[type].name).replace(/\s*\([^)]*\)/g, '').trim();
       labelEl.innerHTML = `<span class="ft-txt">${baseName}</span><div class="float-hp-bar"><div class="float-hp-fill"></div></div>`;
       labelEl.style.color = DIALOGUES[type].color;
       floatingLayer.appendChild(labelEl);
@@ -8881,6 +8916,15 @@
       }
     }
 
+    const sprintBtnEl = document.getElementById('btn-sprint');
+    if (sprintBtnEl) {
+      const toggleSprint = (e) => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        state.isSprinting = !state.isSprinting;
+        sprintBtnEl.classList.toggle('active', !!state.isSprinting);
+      };
+      sprintBtnEl.addEventListener('pointerdown', toggleSprint);
+    }
     bindBtn('btn-punch', doPunch); bindBtn('btn-whip', doWhip); bindBtn('btn-cage', doCage); bindBtn('btn-prison', doPrison); bindBtn('btn-dash', (p) => { if (state.activeCar) triggerCarNitro(); else doDash(p); }); bindBtn('btn-combo', doAllyCombo); bindBtn('btn-finisher', triggerMortalFinisher);
     const qsBtnEl = document.getElementById('quick-service-btn');
     if (qsBtnEl) {
@@ -8980,7 +9024,7 @@
       if (hudEl) hudEl.classList.remove('hidden');
 
       carEntryAnim = null; closeTalkPanel(); clearEntities(); buildOpenWorldCity(state.selectedMap);
-      state.score = 0; state.capturedCount = 0; state.specialsUsed = 0; state.wave = 1; state.elapsed = 0; state.cameraYaw = 0; state.activeCar = null; state.screen = 'playing';
+      state.score = 0; state.capturedCount = 0; state.specialsUsed = 0; state.wave = 1; state.elapsed = 0; state.cameraYaw = 0; state.activeCar = null; state.isSprinting = false; state.screen = 'playing'; const spB = document.getElementById('btn-sprint'); if (spB) spB.classList.remove('active');
       state.comboCount = 0; state.comboTimer = 0; state.activeQuest = null; state.completedQuests = {};
       updateQuestHud();
       const cHud0 = document.getElementById('combo-hud'); if (cHud0) cHud0.classList.remove('show');
@@ -9353,8 +9397,8 @@
       if (!f.imprisoned && f.cagedTimer <= 0 && !f.prisonMesh) { f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt; }
       const fr = Math.exp(-7.2 * dt); f.vel.x *= fr; f.vel.z *= fr;
 
-      if (f.pos.x < -160) { f.pos.x = -160; f.vel.x = 0; } if (f.pos.x > 168) { f.pos.x = 168; f.vel.x = 0; }
-      if (f.pos.z < -134) { f.pos.z = -134; f.vel.z = 0; } if (f.pos.z > 35)  { f.pos.z = 35;  f.vel.z = 0; }
+      if (f.pos.x < -240) { f.pos.x = -240; f.vel.x = 0; } if (f.pos.x > 270) { f.pos.x = 270; f.vel.x = 0; }
+      if (f.pos.z < -168) { f.pos.z = -168; f.vel.z = 0; } if (f.pos.z > 84)  { f.pos.z = 84;  f.vel.z = 0; }
 
       // Building AABB + Tree Circle collisions
       for (let i = 0; i < obstacles.length; i++) {
@@ -9755,7 +9799,9 @@
           if (!carEntryAnim && mag > 0.08 && !player.dead && player.stunTimer <= 0) {
             const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag), sY = Math.sin(state.cameraYaw), cY = Math.cos(state.cameraYaw);
             const wx = nx * cY + ny * sY, wz = -nx * sY + ny * cY;
-            player.vel.x += wx * player.speed * 5.6 * dt; player.vel.z += wz * player.speed * 5.6 * dt;
+            const sprinting = !!(state.isSprinting || input.keys['ShiftLeft'] || input.keys['ShiftRight']);
+            const moveSpd = sprinting ? player.speed : (player.speed * 0.42);
+            player.vel.x += wx * moveSpd * 5.6 * dt; player.vel.z += wz * moveSpd * 5.6 * dt;
             const targetYaw = Math.atan2(wx, wz);
             player.yaw = lerpAngle(player.yaw, targetYaw, 1 - Math.exp(-12.5 * dt));
           }
@@ -9829,8 +9875,8 @@
                 const w = ambientNpcs.whippables[wi];
                 if (!w || !w.root || !w.root.position) continue;
                 const p = w.root.position;
-                p.x = THREE.MathUtils.clamp(p.x, -148, 158);
-                p.z = THREE.MathUtils.clamp(p.z, -24, 31);
+                p.x = THREE.MathUtils.clamp(p.x, -230, 260);
+                p.z = THREE.MathUtils.clamp(p.z, -160, 80);
                 for (let oi = 0; oi < obstacles.length; oi++) {
                   const ob = obstacles[oi];
                   if (!ob.halfW) continue;
