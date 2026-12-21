@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>شهر رفقای دوست‌داشتنی v4.42 | بازی سه‌بعدی جهان‌باز</title>
+  <title>شهر رفقای دوست‌داشتنی v4.47 | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;900&display=swap" rel="stylesheet" />
@@ -1397,7 +1397,7 @@
             <span class="profile-best" id="profile-best-display">رکورد: 0</span>
           </div>
         </button>
-        <div class="ver-badge">v4.42 · GTA</div>
+        <div class="ver-badge">v4.47 · GTA</div>
       </div>
 
       <div class="gta-hero-logo">
@@ -3853,7 +3853,7 @@
         new THREE.MeshLambertMaterial({ color: 0x262c36 })
       );
       outerAsphalt.rotation.x = -Math.PI / 2;
-      outerAsphalt.position.y = -0.16;
+      outerAsphalt.position.y = -0.06;
       worldGroup.add(outerAsphalt);
 
       // Highway Guardrail + Distant Mountain Ridges & Horizon Skyline (1 single merged Draw Call!)
@@ -3927,32 +3927,110 @@
             ch.frustumCulled = true;
           }
         });
-        // Detach the Yellow Lotus Elise (city_elise + city_Tire) from static city & mount onto our drivable Elise!
-        const eliseParts = [];
+        // Detach the Yellow Lotus Elise (city_elise + city_Tire) from static city & split tires into 4 real spinning/steering wheels!
+        let eliseBodyMesh = null, eliseTireMesh = null;
         cityClone.traverse((ch) => {
           const nm = (ch.name || '').toLowerCase();
-          if (nm === 'city_elise' || nm === 'city_tire') eliseParts.push(ch);
+          if (nm === 'city_elise') eliseBodyMesh = ch;
+          else if (nm === 'city_tire') eliseTireMesh = ch;
         });
-        if (eliseParts.length) {
-          const elisePivot = new THREE.Group();
-          const eliseInner = new THREE.Group();
-          eliseParts.forEach((p) => {
-            if (p.parent) p.parent.remove(p);
-            eliseInner.add(p);
-          });
-          // Center Lotus Elise at origin & align front hood (-X) toward +Z driving direction
-          eliseInner.position.set(-34.03, -0.21, 13.11);
-          elisePivot.add(eliseInner);
-          elisePivot.rotation.y = Math.PI * 0.5;
-          elisePivot.scale.setScalar(0.64);
-          window._eliseMeshGroup = elisePivot;
+        if (eliseBodyMesh || eliseTireMesh) {
+          const eliseRoot = new THREE.Group();
+          const eliseRotY = Math.PI * 0.5 + 0.142265;
+          const eliseSc = 0.88;
+          const ox = -34.0308, oy = -0.2078, oz = 13.1404;
+
+          if (eliseBodyMesh) {
+            if (eliseBodyMesh.parent) eliseBodyMesh.parent.remove(eliseBodyMesh);
+            const elisePivot = new THREE.Group();
+            const eliseInner = new THREE.Group();
+            eliseInner.add(eliseBodyMesh);
+            eliseInner.position.set(ox, oy, oz);
+            elisePivot.add(eliseInner);
+            elisePivot.rotation.y = eliseRotY;
+            elisePivot.scale.setScalar(eliseSc);
+            eliseRoot.add(elisePivot);
+          }
+
+          const eliseWheels = [];
+          if (eliseTireMesh && eliseTireMesh.geometry) {
+            if (eliseTireMesh.parent) eliseTireMesh.parent.remove(eliseTireMesh);
+            const g = eliseTireMesh.geometry;
+            const posAttr = g.attributes.position;
+            const normAttr = g.attributes.normal;
+            const uvAttr = g.attributes.uv;
+            const idxAttr = g.index;
+            const cosR = Math.cos(eliseRotY), sinR = Math.sin(eliseRotY);
+            const xformPt = (i) => {
+              const dx = posAttr.getX(i) + ox;
+              const dy = posAttr.getY(i) + oy;
+              const dz = posAttr.getZ(i) + oz;
+              return [(dx * cosR + dz * sinR) * eliseSc, dy * eliseSc, (-dx * sinR + dz * cosR) * eliseSc];
+            };
+            const xformNrm = (i) => {
+              const nx = normAttr.getX(i), ny = normAttr.getY(i), nz = normAttr.getZ(i);
+              return [nx * cosR + nz * sinR, ny, -nx * sinR + nz * cosR];
+            };
+            // Buckets: 0=FL (+X,+Z), 1=FR (-X,+Z), 2=RL (+X,-Z), 3=RR (-X,-Z)
+            const buckets = [0, 1, 2, 3].map(() => ({ pos: [], norm: [], uv: [] }));
+            const triCount = idxAttr ? (idxAttr.count / 3) : (posAttr.count / 3);
+            for (let t = 0; t < triCount; t++) {
+              const i0 = idxAttr ? idxAttr.getX(t * 3) : t * 3;
+              const i1 = idxAttr ? idxAttr.getX(t * 3 + 1) : t * 3 + 1;
+              const i2 = idxAttr ? idxAttr.getX(t * 3 + 2) : t * 3 + 2;
+              const p0 = xformPt(i0), p1 = xformPt(i1), p2 = xformPt(i2);
+              const cx = (p0[0] + p1[0] + p2[0]) / 3;
+              const cz = (p0[2] + p1[2] + p2[2]) / 3;
+              const bi = (cz >= 0 ? 0 : 2) + (cx >= 0 ? 0 : 1);
+              const b = buckets[bi];
+              b.pos.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]);
+              if (normAttr) {
+                const n0 = xformNrm(i0), n1 = xformNrm(i1), n2 = xformNrm(i2);
+                b.norm.push(n0[0], n0[1], n0[2], n1[0], n1[1], n1[2], n2[0], n2[1], n2[2]);
+              }
+              if (uvAttr) {
+                b.uv.push(uvAttr.getX(i0), uvAttr.getY(i0), uvAttr.getX(i1), uvAttr.getY(i1), uvAttr.getX(i2), uvAttr.getY(i2));
+              }
+            }
+            for (let bi = 0; bi < 4; bi++) {
+              const b = buckets[bi];
+              if (!b.pos.length) { eliseWheels.push(null); continue; }
+              let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+              for (let k = 0; k < b.pos.length; k += 3) {
+                if (b.pos[k] < minX) minX = b.pos[k]; if (b.pos[k] > maxX) maxX = b.pos[k];
+                if (b.pos[k + 1] < minY) minY = b.pos[k + 1]; if (b.pos[k + 1] > maxY) maxY = b.pos[k + 1];
+                if (b.pos[k + 2] < minZ) minZ = b.pos[k + 2]; if (b.pos[k + 2] > maxZ) maxZ = b.pos[k + 2];
+              }
+              const wx = (minX + maxX) * 0.5, wy = (minY + maxY) * 0.5, wz = (minZ + maxZ) * 0.5;
+              for (let k = 0; k < b.pos.length; k += 3) {
+                b.pos[k] -= wx; b.pos[k + 1] -= wy; b.pos[k + 2] -= wz;
+              }
+              const wGeo = new THREE.BufferGeometry();
+              wGeo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+              if (b.norm.length) wGeo.setAttribute('normal', new THREE.Float32BufferAttribute(b.norm, 3));
+              else wGeo.computeVertexNormals();
+              if (b.uv.length) wGeo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+              const pivot = new THREE.Group();
+              pivot.position.set(wx, wy, wz);
+              const spin = new THREE.Mesh(wGeo, eliseTireMesh.material);
+              pivot.add(spin);
+              eliseRoot.add(pivot);
+              eliseWheels.push({ pivot, spin });
+            }
+          }
+
+          window._eliseMeshGroup = eliseRoot;
+          window._eliseWheels = eliseWheels;
           const eliseCar = drivableCars.find((c) => c.model === 'elise');
           if (eliseCar && eliseCar.body) {
             while (eliseCar.body.children.length) eliseCar.body.remove(eliseCar.body.children[0]);
-            eliseCar.body.add(elisePivot);
+            eliseCar.body.add(eliseRoot);
+            eliseCar.wheels = eliseWheels;
             eliseCar.glbAttached = true;
           }
         }
+        // Align city_RoadsGround top surface (baked at Y=0.24) cleanly with world ground Y=0.00
+        cityClone.position.y = -0.24;
         cityHolder.add(cityClone);
       };
 
@@ -3973,34 +4051,42 @@
         const grp = new THREE.Group();
         grp.position.set(def.x, 0, def.z);
         grp.rotation.y = def.yaw;
-        // Hinged driver-side visual door panel (fitted accurately per model in attachCarGlb!)
+        // Hinged LEFT (driver-side) visual door panel fitted cleanly to the Lotus Elise outer contour
         const doorPivot = new THREE.Group();
+        const isElise = def.model === 'elise';
         const isHot = def.model === 'hotrod';
-        doorPivot.position.set(isHot ? -1.16 : -1.04, isHot ? 0.88 : 0.84, isHot ? 0.56 : 0.62);
-        const dLen = isHot ? 1.18 : 1.28;
+        doorPivot.position.set(isElise ? 1.66 : (isHot ? 1.16 : 1.04), isElise ? 0.90 : 0.86, isElise ? 0.82 : 0.62);
+        const dLen = isElise ? 1.62 : (isHot ? 1.18 : 1.28);
         const dMat = new THREE.MeshStandardMaterial({ color: def.tint, metalness: 0.45, roughness: 0.26 });
-        const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.58, dLen), dMat);
+        const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.11, isElise ? 0.72 : 0.58, dLen), dMat);
         doorPanel.position.set(0, 0, -dLen * 0.5);
-        // Dark tinted window glass + chrome handle so the opening door looks unmistakably real!
+        // Dark tinted window glass + chrome handle on outer left surface
         const doorGlass = new THREE.Mesh(
-          new THREE.BoxGeometry(0.06, 0.36, dLen * 0.82),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.12, transparent: true, opacity: 0.78 })
+          new THREE.BoxGeometry(0.06, isElise ? 0.42 : 0.36, dLen * 0.80),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.12, transparent: true, opacity: 0.82 })
         );
-        doorGlass.position.set(0.01, 0.44, -dLen * 0.52);
+        doorGlass.position.set(-0.02, isElise ? 0.52 : 0.44, -dLen * 0.52);
         const doorHandle = new THREE.Mesh(
-          new THREE.BoxGeometry(0.15, 0.06, 0.22),
+          new THREE.BoxGeometry(0.14, 0.06, 0.24),
           new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 })
         );
-        doorHandle.position.set(-0.02, 0.14, -dLen * 0.82);
+        doorHandle.position.set(0.03, 0.16, -dLen * 0.78);
         doorPivot.add(doorPanel, doorGlass, doorHandle);
         doorPivot.visible = false;
         grp.add(doorPivot);
         // Subtle glowing headlight beams on ignition flash
-        const beamMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.0 });
+        const beamMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.0, depthWrite: false });
         const beamL = new THREE.Mesh(new THREE.ConeGeometry(1.1, 7.5, 10).rotateX(Math.PI / 2), beamMat);
-        beamL.position.set(-0.72, 0.72, 6.1);
-        const beamR = beamL.clone(); beamR.position.x = 0.72;
+        beamL.position.set(-0.92, 0.78, 7.2);
+        const beamR = beamL.clone(); beamR.position.x = 0.92;
         grp.add(beamL, beamR);
+        // Dynamic rear brake/reverse tail light glow pads
+        const brakeLightMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.0, depthWrite: false });
+        const tailL = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.22), brakeLightMat);
+        tailL.position.set(1.06, 1.12, -3.59);
+        tailL.rotation.y = Math.PI;
+        const tailR = tailL.clone(); tailR.position.x = -1.06;
+        grp.add(tailL, tailR);
 
         // Placeholder body holder upgraded automatically to real GLB!
         const bodyHolder = new THREE.Group();
@@ -4018,11 +4104,12 @@
           wheels: [],
           doorPivot,
           beamMat,
+          brakeLightMat,
           pos: new THREE.Vector3(def.x, 0, def.z),
           speedCur: 0,
           steer: 0,
           maxSpeed: def.model === 'elise' ? 50 : 42,
-          radius: 2.6,
+          radius: 2.5,
           driven: false,
           progress: def.side === 0 || def.side === 2 ? def.x : def.z
         };
@@ -4031,6 +4118,7 @@
           if (window._eliseMeshGroup) {
             while (carObj.body.children.length) carObj.body.remove(carObj.body.children[0]);
             carObj.body.add(window._eliseMeshGroup);
+            if (window._eliseWheels) carObj.wheels = window._eliseWheels;
             carObj.glbAttached = true;
           }
         } else {
@@ -4038,7 +4126,9 @@
         }
       });
 
-      // New cyber city already has built-in neon landmarks & billboards (skip old procedural billboards!)
+      // Add custom Persian Missing-Person & Video Billboards aligned cleanly with cyber-city's East-West boulevard!
+      addMissingBillboards();
+      addVideoBillboard();
 
       // 6. Legacy decimated building GLBs removed in v3.6 — replaced with cohesive procedural Iranian buildings above!
     }
@@ -4144,13 +4234,13 @@
       const frameMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
       const trimMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
       const placements = [
-        // Towering street billboards strictly on sidewalks — 100% clear of 0 and ±90 roads!
-        { x: -20, z:  114, photo: 'assets/missing-1.jpg', scale: 1.0 },
-        { x:  20, z:   68, photo: 'assets/missing-2.jpg', scale: 1.0 },
-        { x: -20, z:   30, photo: 'assets/missing-2.jpg', scale: 1.0 },
-        { x:  20, z:  -24, photo: 'assets/missing-1.jpg', scale: 1.0 },
-        { x: -20, z:  -58, photo: 'assets/missing-1.jpg', scale: 0.95 },
-        { x:  20, z: -116, photo: 'assets/missing-2.jpg', scale: 0.95 },
+        // Towering double-sided Persian street billboards cleanly along cyber-city's East-West boulevard!
+        { x: -70, z:  22.5, photo: 'assets/missing-1.jpg', scale: 0.92, yaw: Math.PI - 0.14 },
+        { x: -34, z:  22.0, photo: 'assets/missing-2.jpg', scale: 0.95, yaw: Math.PI - 0.10 },
+        { x:  32, z:  22.0, photo: 'assets/missing-1.jpg', scale: 0.95, yaw: Math.PI + 0.10 },
+        { x:  86, z:  22.5, photo: 'assets/missing-2.jpg', scale: 0.92, yaw: Math.PI + 0.14 },
+        { x:   5, z:  -7.4, photo: 'assets/missing-2.jpg', scale: 0.88, yaw: 0.0 },
+        { x:  66, z:  -7.4, photo: 'assets/missing-1.jpg', scale: 0.88, yaw: 0.0 },
       ];
 
       const boardW = 7.4, boardH = 9.25;
@@ -4168,8 +4258,8 @@
       const face1Parts = [];
       const face2Parts = [];
 
-      placements.forEach(({ x, z, photo, scale }) => {
-        const yaw = Math.atan2(-x, -z);
+      placements.forEach(({ x, z, photo, scale, yaw: customYaw }) => {
+        const yaw = customYaw !== undefined ? customYaw : Math.atan2(-x, -z);
         bEuler.set(0, yaw, 0); bq.setFromEuler(bEuler);
         bScale.setScalar(scale); bPos.set(x, 0, z);
         const parentM = new THREE.Matrix4().compose(bPos, bq, bScale);
@@ -4281,11 +4371,11 @@
       vTex.magFilter = THREE.LinearFilter;
       vTex.encoding = THREE.sRGBEncoding;
 
-      const bx = 20, bz = 114;
+      const bx = 0, bz = 20.5;
       const grp = new THREE.Group();
-      // Placed cleanly on the right sidewalk near spawn (z=114), 100% clear of the z=90 ring road!
+      // Placed prominently on the South boulevard plaza facing the main East-West road & spawn!
       grp.position.set(bx, 0, bz);
-      grp.rotation.y = Math.atan2(-bx, 22);
+      grp.rotation.y = Math.PI;
 
       const poleMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
       [-2.8, 2.8].forEach((px) => {
@@ -4634,7 +4724,32 @@
         act.setEffectiveTimeScale(ts);
       }
       f.cyberMixer.update(Math.min(dt, 0.05));
+      // Prevent enterCar/exitCar root-motion Z spikes from sinking player underground or floating in air!
+      if (f.cyberBones && f.cyberBones.hips) {
+        const hb = f.cyberBones.hips.bone;
+        const rz = f.cyberBones.hips.restP.z;
+        hb.position.z = THREE.MathUtils.clamp(hb.position.z, rz - 11.0, rz + 3.0);
+      }
       return true;
+    }
+
+    function resetCyberPoseToRest(f) {
+      if (!f) return;
+      if (f.cyberMixer) { f.cyberMixer.stopAllAction(); f.cyberActiveAnim = null; }
+      if (f.cyberAllBones) {
+        for (let i = 0; i < f.cyberAllBones.length; i++) {
+          const b = f.cyberAllBones[i];
+          b.bone.quaternion.copy(b.restQ);
+          b.bone.position.copy(b.restP);
+        }
+      } else if (f.cyberBones) {
+        for (const k in f.cyberBones) {
+          f.cyberBones[k].bone.quaternion.copy(f.cyberBones[k].restQ);
+          f.cyberBones[k].bone.position.copy(f.cyberBones[k].restP);
+        }
+      }
+      f._idleBlend = 1.0;
+      f._blendStartQ = null;
     }
 
     function updateCarEntryAnim(dt) {
@@ -4642,136 +4757,149 @@
       const a = carEntryAnim, car = a.car;
       a.age += dt;
       const t = Math.min(1, a.age / a.duration);
+      // Local +X in Three.js (facing +Z) is the LEFT (driver) side!
       const sideX = Math.cos(car.yaw), sideZ = -Math.sin(car.yaw);
-      const doorX = car.pos.x - sideX * 2.05, doorZ = car.pos.z - sideZ * 2.05;
-      const seatX = car.pos.x - sideX * 0.65, seatZ = car.pos.z - sideZ * 0.65;
-      const faceDoorYaw = Math.atan2(car.pos.x - doorX, car.pos.z - doorZ);
+      const fwdX = Math.sin(car.yaw), fwdZ = Math.cos(car.yaw);
+      const doorOff = car.model === 'elise' ? 2.48 : 2.05;
+      const seatOff = car.model === 'elise' ? 0.65 : 0.58;
+      const doorX = car.pos.x + sideX * doorOff - fwdX * 0.15;
+      const doorZ = car.pos.z + sideZ * doorOff - fwdZ * 0.15;
+      const seatX = car.pos.x + sideX * seatOff - fwdX * 0.25;
+      const seatZ = car.pos.z + sideZ * seatOff - fwdZ * 0.25;
+      const faceDoorYaw = Math.atan2(seatX - doorX, seatZ - doorZ);
+      const openAngle = -1.08; // Swings left-side driver door outward toward +X
 
       player.root.scale.setScalar(1);
       player.labelEl.style.display = 'none';
 
       if (a.mode === 'exit') {
-        if (t < 0.25) {
-          // Stage 1: Door swings open cleanly
-          const k = t / 0.25;
+        if (t < 0.24) {
+          // Stage 1: Driver door swings open outward cleanly
+          const k = t / 0.24;
           const ease = 1 - Math.pow(1 - k, 3);
           if (!a.doorOpened) { a.doorOpened = true; sfx.playDoorOpen(); }
           car.doorPivot.visible = true;
-          car.doorPivot.rotation.y = 1.12 * ease;
+          car.doorPivot.rotation.y = openAngle * ease;
           player.root.visible = false;
         } else if (t < 0.72) {
-          // Stage 2: Step cleanly out of open door onto street (normal walk animation, mild duck)
-          const k = (t - 0.25) / 0.47;
+          // Stage 2: Step cleanly out of driver seat onto street (zero underground sinking or floating!)
+          const k = (t - 0.24) / 0.48;
           const smooth = k * k * (3 - 2 * k);
           car.doorPivot.visible = true;
-          car.doorPivot.rotation.y = 1.12;
+          car.doorPivot.rotation.y = openAngle;
           player.root.visible = true;
           player.pos.set(
             THREE.MathUtils.lerp(seatX, doorX, smooth),
-            THREE.MathUtils.lerp(-0.42, 0, smooth),
+            THREE.MathUtils.lerp(-0.12, 0, smooth),
             THREE.MathUtils.lerp(seatZ, doorZ, smooth)
           );
           player.yaw = lerpAngle(car.yaw, faceDoorYaw + Math.PI, smooth);
           player.root.position.copy(player.pos);
           player.root.rotation.y = player.yaw;
-          car.body.rotation.z = -Math.sin(k * Math.PI) * 0.04;
-          if (!playCyberCarClip(player, 'exitCar', 3.4, dt)) {
+          car.body.rotation.z = Math.sin(k * Math.PI) * 0.038;
+          if (!playCyberCarClip(player, 'exitCar', 2.8, dt)) {
             setFighterAnim(player, 'walk', 0.08, 1.0);
             if (player.mixer) player.mixer.update(dt);
-            applyCarPoseBones(player, { duck: (1 - smooth) * 0.65 });
+            applyCarPoseBones(player, { duck: (1 - smooth) * 0.55 });
           }
         } else {
-          // Stage 3: Door swings shut cleanly
+          // Stage 3: Driver door swings shut cleanly
           const k = (t - 0.72) / 0.28;
           const ease = k * k;
           car.doorPivot.visible = true;
-          car.doorPivot.rotation.y = 1.12 * (1 - ease);
+          car.doorPivot.rotation.y = openAngle * (1 - ease);
           car.body.rotation.z = 0;
           player.root.visible = true;
           player.pos.set(doorX, 0, doorZ);
           player.yaw = lerpAngle(player.yaw, faceDoorYaw, Math.min(1, dt * 8));
           player.root.position.copy(player.pos);
           player.root.rotation.y = player.yaw;
-          setFighterAnim(player, 'idle', 0.08, 1.0);
-          if (player.mixer) player.mixer.update(dt);
+          if (player.isCyberpunkRig) {
+            resetCyberPoseToRest(player);
+          } else {
+            setFighterAnim(player, 'idle', 0.08, 1.0);
+            if (player.mixer) player.mixer.update(dt);
+          }
           if (k > 0.85 && !a.doorClosed) { a.doorClosed = true; sfx.playDoorClose(); }
         }
         if (t >= 1) {
           car.doorPivot.rotation.y = 0;
           car.doorPivot.visible = false;
           car.body.rotation.z = 0;
-          player.pos.set(doorX - sideX * 0.3, 0, doorZ - sideZ * 0.3);
+          player.pos.set(doorX + sideX * 0.35, 0, doorZ + sideZ * 0.35);
           resolveNpcObstacles(player.pos, 0.7);
           player.root.position.copy(player.pos);
           player.root.visible = true;
-          if (player.cyberMixer) { player.cyberMixer.stopAllAction(); player.cyberActiveAnim = null; }
+          resetCyberPoseToRest(player);
           showPopText(player.pos, 'پیاده شدی', '#bae6fd');
           carEntryAnim = null;
         }
         return;
       }
 
-      // ===== ENTER CAR: CLEAN 4 STAGES (ZERO LIMB TWISTING!) =====
-      if (t < 0.30) {
-        // Stage 1: Walk smoothly to driver door
-        const k = t / 0.30;
+      // ===== ENTER CAR: CLEAN DRIVER-SIDE 4 STAGES =====
+      const startDist = a.startPos ? Math.hypot(doorX - a.startPos.x, doorZ - a.startPos.z) : 0;
+      if (t < 0.28 && startDist > 0.65) {
+        // Stage 1: Walk smoothly to left driver door
+        const k = t / 0.28;
         const smooth = k * (2 - k);
         player.pos.set(THREE.MathUtils.lerp(a.startPos.x, doorX, smooth), 0, THREE.MathUtils.lerp(a.startPos.z, doorZ, smooth));
         const walkYaw = Math.atan2(doorX - a.startPos.x, doorZ - a.startPos.z);
-        player.yaw = k > 0.70 ? lerpAngle(walkYaw, faceDoorYaw, (k - 0.70) / 0.30) : walkYaw;
+        player.yaw = k > 0.68 ? lerpAngle(walkYaw, faceDoorYaw, (k - 0.68) / 0.32) : walkYaw;
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        if (!playCyberCarClip(player, 'walk', 1.25, dt)) {
-          setFighterAnim(player, 'walk', 0.08, 1.25);
+        const walkTs = THREE.MathUtils.clamp(startDist / 2.8, 0.85, 1.45);
+        if (!playCyberCarClip(player, 'walk', walkTs, dt)) {
+          setFighterAnim(player, 'walk', 0.08, walkTs);
           if (player.mixer) player.mixer.update(dt);
         }
-      } else if (t < 0.52) {
-        // Stage 2: Stand beside door while it swings open cleanly
-        const k = (t - 0.30) / 0.22;
+      } else if (t < 0.50) {
+        // Stage 2: Stand beside driver door while it swings open outward
+        const k = Math.max(0, (t - 0.28) / 0.22);
         const ease = 1 - Math.pow(1 - k, 3);
         if (!a.doorOpened) { a.doorOpened = true; sfx.playDoorOpen(); }
         car.doorPivot.visible = true;
-        car.doorPivot.rotation.y = 1.12 * ease;
+        car.doorPivot.rotation.y = openAngle * ease;
         player.pos.set(doorX, 0, doorZ);
         player.yaw = lerpAngle(player.yaw, faceDoorYaw, Math.min(1, dt * 14));
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        if (!playCyberCarClip(player, 'enterCar', 3.2, dt)) {
+        if (!playCyberCarClip(player, 'enterCar', 2.6, dt)) {
           setFighterAnim(player, 'idle', 0.08, 1.0);
           if (player.mixer) player.mixer.update(dt);
         }
       } else if (t < 0.78) {
-        // Stage 3: Gently duck head & step smoothly into cabin (hides right as player enters seat!)
-        const k = (t - 0.52) / 0.26;
+        // Stage 3: Smoothly duck & sit into driver seat (no underground clipping!)
+        const k = (t - 0.50) / 0.28;
         const smooth = k * k * (3 - 2 * k);
         car.doorPivot.visible = true;
-        car.doorPivot.rotation.y = 1.12;
+        car.doorPivot.rotation.y = openAngle;
         player.pos.set(
           THREE.MathUtils.lerp(doorX, seatX, smooth),
-          THREE.MathUtils.lerp(0, -0.52, smooth),
+          THREE.MathUtils.lerp(0, -0.14, smooth),
           THREE.MathUtils.lerp(doorZ, seatZ, smooth)
         );
         player.yaw = lerpAngle(faceDoorYaw, car.yaw, smooth);
         player.root.position.copy(player.pos);
         player.root.rotation.y = player.yaw;
-        car.body.rotation.z = Math.sin(k * Math.PI) * 0.055;
-        car.body.position.y = -Math.sin(k * Math.PI) * 0.06;
-        if (k < 0.80) {
+        car.body.rotation.z = -Math.sin(k * Math.PI) * 0.045;
+        car.body.position.y = -Math.sin(k * Math.PI) * 0.045;
+        if (k < 0.82) {
           player.root.visible = true;
-          if (!playCyberCarClip(player, 'enterCar', 3.2, dt)) {
+          if (!playCyberCarClip(player, 'enterCar', 2.6, dt)) {
             setFighterAnim(player, 'walk', 0.08, 0.9);
             if (player.mixer) player.mixer.update(dt);
-            applyCarPoseBones(player, { duck: Math.sin(k * Math.PI) * 0.85 });
+            applyCarPoseBones(player, { duck: Math.sin(k * Math.PI) * 0.65 });
           }
         } else {
           player.root.visible = false;
         }
       } else if (t < 0.92) {
-        // Stage 4: Door pulls shut cleanly from inside
+        // Stage 4: Driver door pulls shut cleanly from inside
         const k = (t - 0.78) / 0.14;
         const ease = k * k;
         car.doorPivot.visible = true;
-        car.doorPivot.rotation.y = 1.12 * (1 - ease);
+        car.doorPivot.rotation.y = openAngle * (1 - ease);
         car.body.rotation.z = 0;
         car.body.position.y = 0;
         player.root.visible = false;
@@ -4780,7 +4908,7 @@
           sfx.playDoorClose();
         }
       } else {
-        // Stage 5: Ignition crank (no ugly daytime headlight cones!)
+        // Stage 5: Ignition crank & subtle rumble
         const k = (t - 0.92) / 0.08;
         if (!a.doorClosed) { a.doorClosed = true; sfx.playDoorClose(); }
         if (!a.ignited) {
@@ -4789,10 +4917,10 @@
           car.doorPivot.visible = false;
           player.root.visible = false;
           sfx.playIgnition(true);
-          addScreenShake(0.20, 0.16);
+          addScreenShake(0.18, 0.14);
           car.beamMat.opacity = 0.0;
         }
-        car.body.position.y = Math.sin(k * Math.PI * 6) * 0.032 * (1 - k);
+        car.body.position.y = Math.sin(k * Math.PI * 6) * 0.028 * (1 - k);
       }
 
       if (t >= 1) {
@@ -4803,6 +4931,7 @@
         car.driven = true;
         state.activeCar = car;
         state.cameraYaw = car.yaw + Math.PI;
+        resetCyberPoseToRest(player);
         player.root.visible = false;
         player.root.scale.setScalar(1);
         player.labelEl.style.display = 'none';
@@ -4816,9 +4945,10 @@
     }
 
     function updateCityTraffic(dt, mx = 0, my = 0, brakePressed = false) {
-      const lim = WORLD_HALF - 8;
+      const carMinX = -240, carMaxX = 270, carMinZ = -167, carMaxZ = 83;
       for (let i = 0; i < drivableCars.length; i++) {
         const c = drivableCars[i];
+        if (!c.driven && c.brakeLightMat && c.brakeLightMat.opacity > 0) c.brakeLightMat.opacity = 0;
         if (c.driven) {
           // Real GTA-style arcade physics: separate velocity vector with lateral grip & smooth drift!
           if (c.vx === undefined) { c.vx = 0; c.vz = 0; }
@@ -4863,8 +4993,8 @@
 
           c.pos.x += c.vx * dt;
           c.pos.z += c.vz * dt;
-          c.pos.x = THREE.MathUtils.clamp(c.pos.x, -lim, lim);
-          c.pos.z = THREE.MathUtils.clamp(c.pos.z, -lim, lim);
+          c.pos.x = THREE.MathUtils.clamp(c.pos.x, carMinX, carMaxX);
+          c.pos.z = THREE.MathUtils.clamp(c.pos.z, carMinZ, carMaxZ);
 
           // Bounce off buildings softly
           for (let j = 0; j < obstacles.length; j++) {
@@ -4895,15 +5025,23 @@
             }
           }
 
-          // Suspension body roll/pitch + drift tire smoke + crisp wheels + dynamic speed FOV kick!
+          // Suspension body roll/pitch + brake lights + real spinning/steering wheels + dynamic speed FOV kick!
           const driftAmt = Math.abs(latVel);
-          c.body.rotation.z = THREE.MathUtils.lerp(c.body.rotation.z, -steerInput * speedFactor * 0.09, 1 - Math.exp(-9 * dt));
-          c.body.rotation.x = THREE.MathUtils.lerp(c.body.rotation.x, -throttle * 0.048, 1 - Math.exp(-8 * dt));
+          c.body.rotation.z = THREE.MathUtils.lerp(c.body.rotation.z, -steerInput * speedFactor * 0.075, 1 - Math.exp(-9 * dt));
+          const pitchTarget = brakePressed ? 0.055 : (-throttle * (state.nitroTimer > 0 ? 0.068 : 0.042));
+          c.body.rotation.x = THREE.MathUtils.lerp(c.body.rotation.x, pitchTarget, 1 - Math.exp(-8 * dt));
           c.body.position.y = Math.sin(state.elapsed * 18) * 0.012 * Math.min(1, speedAbs / 20);
+          if (c.brakeLightMat) {
+            const braking = brakePressed || (throttle < -0.1 && fwdVel > 1.5);
+            const reversing = fwdVel < -0.4;
+            c.brakeLightMat.color.setHex(reversing ? 0xf8fafc : 0xff2222);
+            c.brakeLightMat.opacity = (braking || reversing) ? 0.92 : 0.25;
+          }
+          const wheelR = c.model === 'elise' ? 0.57 : 0.38;
           c.wheels.forEach((w, wi) => {
             if (!w || !w.spin) return;
-            w.spin.rotation.x += (c.speedCur * dt) / 0.38;
-            if (wi < 2) w.pivot.rotation.y = c.steer * 0.56;
+            w.spin.rotation.x += (c.speedCur * dt) / wheelR;
+            if (wi < 2) w.pivot.rotation.y = c.steer * 0.52;
           });
           const targetFov = 58 + Math.min(14, (speedAbs / c.maxSpeed) * 14) + (state.nitroTimer > 0 ? 11 : 0);
           if (state.nitroTimer > 0) {
@@ -4959,10 +5097,10 @@
     }
 
     // ==================== SINGLE INSTANCED CONTACT SHADOWS (1 DRAW CALL FOR ALL!) ====================
-    const MAX_SHADOWS = 32;
+    const MAX_SHADOWS = 48;
     const shadowInst = new THREE.InstancedMesh(
       new THREE.CircleGeometry(1.0, 16).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }),
       MAX_SHADOWS
     );
     shadowInst.frustumCulled = false;
@@ -4971,34 +5109,71 @@
 
     function updateInstancedShadows() {
       let idx = 0;
+      _sDummy.rotation.set(0, 0, 0);
       for (let i = 0; i < fighters.length && idx < MAX_SHADOWS; i++) {
         const f = fighters[i];
-        _sDummy.position.set(f.pos.x, 0.04, f.pos.z);
+        if (!f.root || !f.root.visible) continue;
+        _sDummy.position.set(f.pos.x, 0.03, f.pos.z);
         const s = f.radius * (f.dead ? 1.4 : 1.15);
         _sDummy.scale.set(s, 1, s); _sDummy.updateMatrix();
         shadowInst.setMatrixAt(idx++, _sDummy.matrix);
       }
+      for (let i = 0; i < drivableCars.length && idx < MAX_SHADOWS; i++) {
+        const c = drivableCars[i];
+        _sDummy.position.set(c.pos.x, 0.03, c.pos.z);
+        _sDummy.rotation.set(0, c.yaw, 0);
+        const sx = c.model === 'elise' ? 1.95 : 1.5;
+        const sz = c.model === 'elise' ? 3.85 : 2.9;
+        _sDummy.scale.set(sx, 1, sz); _sDummy.updateMatrix();
+        shadowInst.setMatrixAt(idx++, _sDummy.matrix);
+      }
+      _sDummy.rotation.set(0, 0, 0);
       if (ambientNpcs) {
-        const list = [ambientNpcs.viana.root, ambientNpcs.ramin.root, ambientNpcs.sanaz.root, ambientNpcs.delaraBike, ambientNpcs.zara.root];
+        const list = [
+          ambientNpcs.viana && ambientNpcs.viana.root,
+          ambientNpcs.ramin && ambientNpcs.ramin.root,
+          ambientNpcs.sanaz && ambientNpcs.sanaz.root,
+          ambientNpcs.delaraBike,
+          ambientNpcs.zara && ambientNpcs.zara.root,
+          ambientNpcs.sogand && ambientNpcs.sogand.root,
+          ambientNpcs.ghava && ambientNpcs.ghava.root,
+          ambientNpcs.rezaShirazi && ambientNpcs.rezaShirazi.root,
+          ambientNpcs.dina && ambientNpcs.dina.root,
+          ambientNpcs.strangerGirl && ambientNpcs.strangerGirl.root,
+          ambientNpcs.mahdiElev && ambientNpcs.mahdiElev.root,
+          ambientNpcs.mohammadehsan && ambientNpcs.mohammadehsan.root,
+          ambientNpcs.alirezaHidden && ambientNpcs.alirezaHidden.root,
+          ambientNpcs.mamal && ambientNpcs.mamal.root,
+          ambientNpcs.khodakhast && ambientNpcs.khodakhast.root,
+          ambientNpcs.yashar && ambientNpcs.yashar.root,
+          ambientNpcs.ali && ambientNpcs.ali.root
+        ];
         for (let i = 0; i < list.length && idx < MAX_SHADOWS; i++) {
-          _sDummy.position.set(list[i].position.x, 0.04, list[i].position.z);
+          const obj = list[i];
+          if (!obj || !obj.visible) continue;
+          _sDummy.position.set(obj.position.x, 0.03, obj.position.z);
           _sDummy.scale.set(1.0, 1, 1.0); _sDummy.updateMatrix();
           shadowInst.setMatrixAt(idx++, _sDummy.matrix);
         }
-        if (ambientNpcs.farhad && idx < MAX_SHADOWS) {
-          _sDummy.position.set(ambientNpcs.farhad.root.position.x, 0.04, ambientNpcs.farhad.root.position.z);
+        if (ambientNpcs.waliRig && ambientNpcs.waliRig.group && idx < MAX_SHADOWS) {
+          _sDummy.position.set(ambientNpcs.waliRig.group.position.x, 0.03, ambientNpcs.waliRig.group.position.z);
+          _sDummy.scale.set(0.75, 1, 0.75); _sDummy.updateMatrix();
+          shadowInst.setMatrixAt(idx++, _sDummy.matrix);
+        }
+        if (ambientNpcs.farhad && ambientNpcs.farhad.root.visible && idx < MAX_SHADOWS) {
+          _sDummy.position.set(ambientNpcs.farhad.root.position.x, 0.03, ambientNpcs.farhad.root.position.z);
           _sDummy.scale.set(0.55, 1, 0.55); _sDummy.updateMatrix();
           shadowInst.setMatrixAt(idx++, _sDummy.matrix);
         }
         [ambientNpcs.shima, ambientNpcs.mobina, ambientNpcs.seyed, ambientNpcs.hamza].forEach((npc) => {
-          if (npc && idx < MAX_SHADOWS) {
-            _sDummy.position.set(npc.root.position.x, 0.04, npc.root.position.z);
+          if (npc && npc.root && npc.root.visible && idx < MAX_SHADOWS) {
+            _sDummy.position.set(npc.root.position.x, 0.03, npc.root.position.z);
             _sDummy.scale.set(0.95, 1, 0.95); _sDummy.updateMatrix();
             shadowInst.setMatrixAt(idx++, _sDummy.matrix);
           }
         });
-        if (ambientNpcs.pride.visible && idx < MAX_SHADOWS) {
-          _sDummy.position.set(ambientNpcs.pride.position.x, 0.04, ambientNpcs.pride.position.z);
+        if (ambientNpcs.pride && ambientNpcs.pride.visible && idx < MAX_SHADOWS) {
+          _sDummy.position.set(ambientNpcs.pride.position.x, 0.03, ambientNpcs.pride.position.z);
           _sDummy.scale.set(2.3, 1, 2.3); _sDummy.updateMatrix();
           shadowInst.setMatrixAt(idx++, _sDummy.matrix);
         }
@@ -5479,11 +5654,13 @@
         const isYellow = (f.type === 'yasin');
         const rigBones = {};
         const rigBonesNorm = {};
+        const allCyberBones = [];
         clone.traverse((child) => {
           if (child.isBone) {
             if (child.name) child.name = child.name.replace(/\s+/g, '_');
             rigBones[child.name] = child;
             rigBonesNorm[child.name.toLowerCase().replace(/[^a-z0-9]/g, '')] = child;
+            allCyberBones.push({ bone: child, restQ: child.quaternion.clone(), restP: child.position.clone() });
           }
           if (child.isMesh && child.material) {
             const mat = child.material.clone();
@@ -5547,6 +5724,9 @@
         f.isCyberpunkRig = true;
         f.rigClone = clone;
         f.cyberBones = boneMeta;
+        f.cyberAllBones = allCyberBones;
+        f._idleBlend = 1.0;
+        f._blendStartQ = null;
         f.cyberPhase = 0;
         f.cyberIdleTime = Math.random() * 6.0;
         f.rigBones = rigBones;
@@ -5582,12 +5762,13 @@
       if (f.tumble > 0) f.tumble = Math.max(0, f.tumble - dt * 1.9);
 
       const isDisabled = f.cagedTimer > 0 || f.imprisoned || f.prisonMesh || f.stunTimer > 0;
-      const isMoving = hSpd > 0.45 && !isDisabled;
-      const isRun = f.isPlayer
+      const isMoving = hSpd > 0.55 && !isDisabled;
+      const wantSprint = f.isPlayer
         ? !!(state.isSprinting || input.keys['ShiftLeft'] || input.keys['ShiftRight'])
         : (hSpd > 7.5);
+      const isRun = wantSprint && hSpd > 5.2;
 
-      // Real Mixamo motion-capture playback (Finisher -> Punch -> Sprint/Walk) — ZERO crossFade freeze!
+      // Real Mixamo motion-capture playback with smooth fadeIn/fadeOut blending & grounded hips height!
       if (f.cyberMixer && f.cyberActions && !isDisabled) {
         const acts = f.cyberActions;
         const isFin = f.isPlayer && typeof finisherState !== 'undefined' && finisherState.active && acts.finisher;
@@ -5602,40 +5783,59 @@
           ts = 1.0;
         } else if (isPunch) {
           want = 'punch';
-          ts = 1.65;
+          ts = 1.55;
         } else if (isMoving && (acts.run || acts.walk)) {
           want = (isRun && acts.run) ? 'run' : (acts.walk ? 'walk' : 'run');
           ts = want === 'run'
-            ? THREE.MathUtils.clamp(hSpd / 11.5, 0.85, 1.45)
-            : THREE.MathUtils.clamp(hSpd / 4.8, 0.82, 1.35);
+            ? THREE.MathUtils.clamp(hSpd / 11.2, 0.80, 1.42)
+            : THREE.MathUtils.clamp(hSpd / 5.1, 0.72, 1.32);
         }
 
         if (want && acts[want]) {
           const next = acts[want];
+          const fadeSec = (want === 'punch' || want === 'finisher') ? 0.07 : 0.16;
           if (f.cyberActiveAnim !== want || freshPunch) {
             Object.keys(acts).forEach((k) => {
-              if (k !== want && acts[k]) acts[k].stop();
+              if (k !== want && acts[k] && acts[k].isRunning()) {
+                acts[k].fadeOut(fadeSec);
+              }
             });
             next.enabled = true;
             next.paused = false;
-            next.reset();
+            if (freshPunch || !next.isRunning()) next.reset();
             next.setEffectiveTimeScale(ts);
             next.setEffectiveWeight(1.0);
-            next.play();
+            next.fadeIn(fadeSec).play();
             f.cyberActiveAnim = want;
           } else {
             next.enabled = true;
             next.paused = false;
-            next.setEffectiveWeight(1.0);
             next.setEffectiveTimeScale(ts);
           }
           f.cyberMixer.update(Math.min(dt, 0.05));
+          // Keep hips_00 Z grounded so walk/run/punch/finisher clips never sink feet into the road!
+          if (bm.hips) {
+            const rz = bm.hips.restP.z;
+            const maxDrop = (want === 'punch' || want === 'finisher') ? 9.5 : 4.5;
+            bm.hips.bone.position.z = THREE.MathUtils.clamp(bm.hips.bone.position.z, rz - maxDrop, rz + 3.5);
+          }
+          f._idleBlend = 0.0;
+          f._blendStartQ = null;
           return;
         } else if (f.cyberActiveAnim) {
+          // Snapshot current bone quaternions before stopping mixer so idle transition blends smoothly!
+          if (f.cyberAllBones) {
+            f._blendStartQ = f.cyberAllBones.map((b) => b.bone.quaternion.clone());
+            f._idleBlend = 0.0;
+          }
           f.cyberMixer.stopAllAction();
           f.cyberActiveAnim = null;
         }
       } else if (f.cyberMixer && f.cyberActiveAnim) {
+        if (f.cyberAllBones) {
+          f._blendStartQ = f.cyberAllBones.map((b) => b.bone.quaternion.clone());
+          f._idleBlend = 0.0;
+        }
         f.cyberMixer.stopAllAction();
         f.cyberActiveAnim = null;
       }
@@ -5646,8 +5846,14 @@
       const s = Math.sin(ph);
       const c = Math.cos(ph);
 
-      // Reset all tracked bones to clean rest pose each frame
-      for (const k in bm) bm[k].bone.quaternion.copy(bm[k].restQ);
+      // Reset ALL 56 rig bones (including fingers/toes/twist) to clean rest pose each frame
+      if (f.cyberAllBones) {
+        for (let i = 0; i < f.cyberAllBones.length; i++) {
+          f.cyberAllBones[i].bone.quaternion.copy(f.cyberAllBones[i].restQ);
+        }
+      } else {
+        for (const k in bm) bm[k].bone.quaternion.copy(bm[k].restQ);
+      }
 
       if (f.cagedTimer > 0 || f.imprisoned || f.prisonMesh || f.stunTimer > 0) {
         poseCyberBone(bm.spine2, 1, 0, 0, 0.34, false);
@@ -5715,6 +5921,17 @@
         poseCyberBone(bm.spine2, 0, 1, 0, p * 0.48, false);
         poseCyberBone(bm.rArm, 1, 0, 0, -p * 1.50, false);
         poseCyberBone(bm.rForeArm, 1, 0, 0, -p * 0.32, false);
+      }
+
+      // Smooth 0.18s slerp from last Mixamo pose into procedural idle (zero harsh snap!)
+      if (f._blendStartQ && f.cyberAllBones && f._idleBlend < 1.0) {
+        f._idleBlend = Math.min(1.0, f._idleBlend + dt / 0.18);
+        const smooth = f._idleBlend * f._idleBlend * (3 - 2 * f._idleBlend);
+        for (let i = 0; i < f.cyberAllBones.length; i++) {
+          const targetQ = f.cyberAllBones[i].bone.quaternion.clone();
+          f.cyberAllBones[i].bone.quaternion.copy(f._blendStartQ[i]).slerp(targetQ, smooth);
+        }
+        if (f._idleBlend >= 1.0) f._blendStartQ = null;
       }
     }
 
@@ -6085,25 +6302,25 @@
 
       // Update billboard placement comments & spawn rivals cleanly around the boulevard!
       const wallPeekers = [
-        { key: 'babak', mesh: createHumanSkinnedMesh('npc', { topColor: 0xca8a04, mustache: true }), basePos: new THREE.Vector3(-28, 0.8, -45.2), yaw: 0, line: 'رامین پسرم نقطه اتصال می‌زنی؟', bubble: reg('بابک', '#eab308') },
-        { key: 'javad', mesh: createHumanSkinnedMesh('npc', { topColor: 0x0284c7, mustache: true }), basePos: new THREE.Vector3(28, 0.8, -45.2), yaw: 0, line: 'محمدحسین پسر گلم نگران نباش الان پول می‌زنم حسابش دیگه کتکت نزنه!', bubble: reg('جواد', '#22d3ee') }
+        { key: 'babak', mesh: createHumanSkinnedMesh('npc', { topColor: 0xca8a04, mustache: true }), basePos: new THREE.Vector3(-28, 0.8, -6.6), yaw: 0, line: 'رامین پسرم نقطه اتصال می‌زنی؟', bubble: reg('بابک', '#eab308') },
+        { key: 'javad', mesh: createHumanSkinnedMesh('npc', { topColor: 0x0284c7, mustache: true }), basePos: new THREE.Vector3(28, 0.8, -6.6), yaw: 0, line: 'محمدحسین پسر گلم نگران نباش الان پول می‌زنم حسابش دیگه کتکت نزنه!', bubble: reg('جواد', '#22d3ee') }
       ];
       // KHODAKHAST: now walks along the boulevard sidewalk looking for Mahdi Femboy!
       const khodakhast = createHumanSkinnedMesh('npc', { topColor: 0x4d7c0f, pantsColor: 0x1e293b, mustache: true });
-      khodakhast.root.position.set(-16.5, 0, -42);
-      khodakhast.root.rotation.y = Math.PI;
+      khodakhast.root.position.set(-42, 0, -5.5);
+      khodakhast.root.rotation.y = Math.PI * 0.5;
       ambientGroup.add(khodakhast.root);
 
       // STRANGER GIRL: standing on clean left boulevard sidewalk (away from Mahdi Asansor's elevator/money!)
       const strangerGirl = createHumanSkinnedMesh('girl', { topColor: 0xa855f7, pantsColor: 0x1e1b4b, hairColor: 0x27150e });
-      strangerGirl.root.position.set(-16.5, 0, 36);
-      strangerGirl.root.rotation.y = Math.PI * 0.5;
+      strangerGirl.root.position.set(-24, 0, 14.5);
+      strangerGirl.root.rotation.y = Math.PI;
       ambientGroup.add(strangerGirl.root);
 
       // GHAVA (Therapist NPC): calm teal sweater, tries to stop fights saying 'مگه نگفتم دعوا نکنید بچه‌ها!'
       const ghava = createHumanSkinnedMesh('man', { topColor: 0x0d9488, pantsColor: 0x334155, hairColor: 0x292524 });
-      ghava.root.position.set(-16.0, 0, 2);
-      ghava.root.rotation.y = Math.PI * 0.5;
+      ghava.root.position.set(-10.0, 0, -5.5);
+      ghava.root.rotation.y = 0;
       // Small therapist clipboard prop
       const clipBoard = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 0.04), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
       clipBoard.position.set(0.38, 1.18, 0.28);
@@ -6114,8 +6331,8 @@
       // REZA SHIRAZI + 3D دکه شربت‌فروشی (Sharbat Kiosk) on right boulevard sidewalk!
       // SOGAND & her cute 3D pet dog WALI walking on a leash on the right boulevard sidewalk!
       const sogand = createHumanSkinnedMesh('girl', { topColor: 0xec4899, pantsColor: 0x1e293b, hairColor: 0x3b1f14 });
-      sogand.root.position.set(13.8, 0, 6);
-      sogand.root.rotation.y = 0;
+      sogand.root.position.set(12.0, 0, 13.5);
+      sogand.root.rotation.y = Math.PI * 0.5;
       ambientGroup.add(sogand.root);
 
       const waliDog = new THREE.Group();
@@ -6162,7 +6379,7 @@
       const dLegBL = makeDogLeg(0.14, -0.28), dLegBR = makeDogLeg(-0.14, -0.28);
       waliDog.add(dBody, dChest, dHead, dSnout, dNoseM, dEyeL, dEyeR, dEarL, dEarR, dColM, dTailPivot, dLegFL, dLegFR, dLegBL, dLegBR);
       waliDog.scale.setScalar(1.28);
-      waliDog.position.set(13.8, 0, 8.2);
+      waliDog.position.set(14.0, 0, 13.5);
       ambientGroup.add(waliDog);
       const waliLeash = new THREE.Mesh(
         new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6),
@@ -6172,13 +6389,13 @@
       const waliRig = { group: waliDog, tail: dTailPivot, legs: [dLegFL, dLegFR, dLegBL, dLegBR], leash: waliLeash };
 
       const rezaShirazi = createHumanSkinnedMesh('man', { topColor: 0xbe123c, pantsColor: 0x1e293b, hairColor: 0x181310 });
-      rezaShirazi.root.position.set(20.65, 0, 8);
-      rezaShirazi.root.rotation.y = -Math.PI * 0.5;
+      rezaShirazi.root.position.set(42.0, 0, 16.65);
+      rezaShirazi.root.rotation.y = Math.PI;
       ambientGroup.add(rezaShirazi.root);
 
       const sharbatGrp = new THREE.Group();
-      sharbatGrp.position.set(19.2, 0, 8);
-      sharbatGrp.rotation.y = -Math.PI * 0.5;
+      sharbatGrp.position.set(42.0, 0, 15.2);
+      sharbatGrp.rotation.y = Math.PI;
       const kWood = new THREE.MeshLambertMaterial({ color: 0x78350f });
       const kCream = new THREE.MeshLambertMaterial({ color: 0xfef3c7 });
       const kMint = new THREE.MeshLambertMaterial({ color: 0x059669 });
@@ -6228,8 +6445,8 @@
       wallPeekers.forEach(wp => { wp.mesh.root.position.copy(wp.basePos); wp.mesh.root.rotation.y = wp.yaw; ambientGroup.add(wp.mesh.root); });
 
       const sanaz = createHumanSkinnedMesh('girl', { topColor: 0xbe185d, pantsColor: 0x0f172a, hairColor: 0x1c1917 });
-      sanaz.root.position.set(-16, 0, 64);
-      sanaz.root.rotation.y = Math.PI * 0.5;
+      sanaz.root.position.set(-46, 0, 14.5);
+      sanaz.root.rotation.y = Math.PI;
       // 3D cigarette prop (white paper + orange filter + glowing ember tip!)
       const cigGrp = new THREE.Group();
       const cigFilter = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.12, 8), new THREE.MeshLambertMaterial({ color: 0xd97706 }));
@@ -6254,8 +6471,8 @@
 
       // ZARA + properly elevated easel portrait board at x=-15, z=16!
       const boardGrp = new THREE.Group();
-      boardGrp.position.set(-16.2, 0, 16);
-      boardGrp.rotation.y = Math.PI * 0.5;
+      boardGrp.position.set(-34.0, 0, -6.4);
+      boardGrp.rotation.y = 0;
       const board = createPortraitBoardMesh();
       board.position.set(0, 2.35, 0);
       board.rotation.set(0, 0, 0);
@@ -6267,13 +6484,13 @@
       legBack.position.set(0, 0.95, -0.58); legBack.rotation.x = -0.35;
       boardGrp.add(board, legL, legR, legBack);
       const zara = createHumanSkinnedMesh('girl', { topColor: 0x6d28d9, pantsColor: 0x1e1b4b, hairColor: 0x18181b });
-      zara.root.position.set(-14.0, 0, 16); zara.root.rotation.y = -Math.PI * 0.5;
+      zara.root.position.set(-34.0, 0, -4.4); zara.root.rotation.y = Math.PI;
       mergeStaticGroupMeshes(boardGrp);
       ambientGroup.add(boardGrp, zara.root);
 
       // NEW 1: DINA (right sidewalk at x=15, z=54, eating green یونجه hay bundle!)
       const dina = createHumanSkinnedMesh('girl', { topColor: 0xf43f5e, pantsColor: 0x334155, hairColor: 0x1c1917 });
-      dina.root.position.set(15, 0, 54); dina.root.rotation.y = -Math.PI * 0.5;
+      dina.root.position.set(56, 0, 15.0); dina.root.rotation.y = Math.PI;
       const hayGrp = new THREE.Group();
       const hayMat = new THREE.MeshLambertMaterial({ color: 0x65a30d });
       const hayMat2 = new THREE.MeshLambertMaterial({ color: 0x84cc16 });
@@ -6290,8 +6507,8 @@
 
       // NEW 2: MAHDI (elevator inspector at x=15, z=-24!)
       const elevProp = new THREE.Group();
-      elevProp.position.set(18.2, 0, -24);
-      elevProp.rotation.y = -Math.PI * 0.5;
+      elevProp.position.set(16.0, 0, -6.5);
+      elevProp.rotation.y = 0;
       const eFrame = new THREE.Mesh(new THREE.BoxGeometry(3.6, 5.4, 1.4), new THREE.MeshLambertMaterial({ color: 0x334155 }));
       eFrame.position.y = 2.7;
       const eDoorL = new THREE.Mesh(new THREE.BoxGeometry(1.25, 4.0, 0.14), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
@@ -6305,10 +6522,10 @@
       eSign.position.set(0, 4.55, 0.74);
       elevProp.add(eFrame, eDoorL, eDoorR, ePanel, eBtn, eSign);
       const mahdiElev = createHumanSkinnedMesh('npc', { topColor: 0xf59e0b, pantsColor: 0x1e293b, hairColor: 0x181412, mustache: true });
-      mahdiElev.root.position.set(15.2, 0, -24); mahdiElev.root.rotation.y = Math.PI * 0.5;
+      mahdiElev.root.position.set(16.0, 0, -4.2); mahdiElev.root.rotation.y = 0;
       // Big piles of cash & dollar stacks right next to Mahdi!
       const moneyGrp = new THREE.Group();
-      moneyGrp.position.set(15.2, 0, -24);
+      moneyGrp.position.set(16.0, 0, -4.2);
       const billGeo = new THREE.BoxGeometry(0.58, 0.22, 0.28);
       const billMat1 = new THREE.MeshLambertMaterial({ color: 0x16a34a });
       const billMat2 = new THREE.MeshLambertMaterial({ color: 0x22c55e });
@@ -6350,7 +6567,7 @@
 
       // Pickupable glowing یونجه (hay bundle) sitting right next to Dina on the sidewalk!
       const hayPickup = new THREE.Group();
-      hayPickup.position.set(11.8, 0.55, 54);
+      hayPickup.position.set(52.5, 0.55, 15.0);
       const hpMat1 = new THREE.MeshLambertMaterial({ color: 0x65a30d });
       const hpMat2 = new THREE.MeshLambertMaterial({ color: 0xa3e635 });
       for (let hi = 0; hi < 6; hi++) {
@@ -6372,7 +6589,7 @@
 
       // NEW 3: MOHAMMADEHSAN using the SAME rigged 3D male-base.glb (bulky gorilla scale + wrench!)
       const mohammadehsan = createHumanSkinnedMesh('npc', { topColor: 0x3b3532, pantsColor: 0x262322, hairColor: 0x181412 });
-      mohammadehsan.root.position.set(-15.2, 0, -66);
+      mohammadehsan.root.position.set(-62.4, 0, -5.8);
       mohammadehsan.root.rotation.y = -Math.PI * 0.5;
       const wrench = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.12), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
       wrench.position.set(0.72, 1.55, 0.65); wrench.rotation.x = Math.PI * 0.4;
@@ -6380,19 +6597,19 @@
       mohammadehsan.root.add(wrench);
       // Broken car with raised open hood right in front of MohammadEhsan!
       const fixCar = createMergedPrideCar();
-      fixCar.position.set(-18.8, 0, -66); fixCar.rotation.y = Math.PI * 0.5;
+      fixCar.position.set(-66.0, 0, -5.8); fixCar.rotation.y = Math.PI * 0.5;
       const openHood = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.12, 1.35), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
-      openHood.position.set(-17.5, 1.62, -66); openHood.rotation.z = -0.82;
+      openHood.position.set(-64.7, 1.62, -5.8); openHood.rotation.z = -0.82;
       ambientGroup.add(mohammadehsan.root, fixCar, openHood);
 
       // NEW 4: YASHAR & ALI (chilling on a shared picnic rug around the blue gas picnic stove / پیک‌نیک!)
       const yasharRug = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.08, 5.4), new THREE.MeshLambertMaterial({ color: 0x7f1d1d }));
-      yasharRug.position.set(15.4, 0.04, -106.8);
+      yasharRug.position.set(74.0, 0.04, 18.0);
       const yashar = createHumanSkinnedMesh('npc', { topColor: 0x0f766e, pantsColor: 0x1e293b, hairColor: 0x181412 });
-      yashar.root.position.set(16.1, 0.42, -108.3);
+      yashar.root.position.set(74.7, 0.42, 16.5);
       yashar.root.rotation.set(Math.PI * 0.48, -Math.PI * 0.56, 0);
       const picnicGrp = new THREE.Group();
-      picnicGrp.position.set(13.8, 0.08, -106.8);
+      picnicGrp.position.set(72.4, 0.08, 18.0);
       const picnicEmber = new THREE.Mesh(
         new THREE.SphereGeometry(0.18, 8, 6),
         new THREE.MeshBasicMaterial({ color: 0xf97316 })
@@ -6412,11 +6629,11 @@
       // 8. FARHAD (half-height singer/blogger along left sidewalk across from Dina!)
       const farhad = createHumanSkinnedMesh('npc', { topColor: 0x06b6d4, pantsColor: 0x0f172a, hairColor: 0x181412 });
       farhad.root.scale.multiplyScalar(0.5);
-      farhad.root.position.set(-14.5, 0, 54);
-      farhad.root.rotation.y = Math.PI * 0.5;
+      farhad.root.position.set(-58.0, 0, 15.5);
+      farhad.root.rotation.y = Math.PI;
       // Giant microphone 3x Farhad's height (~3.85m tall!) right in front of him
       const giantMicGrp = new THREE.Group();
-      giantMicGrp.position.set(-13.1, 0, 54);
+      giantMicGrp.position.set(-58.0, 0, 14.1);
       const micDarkMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
       const micSilverMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
       const micBase = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, 0.24, 14), micDarkMat);
@@ -6434,8 +6651,8 @@
       giantMicGrp.add(micBase, micPole, micNeck, micBody, micHead, micRing);
       // Sign next to Farhad: "خواننده و بلاگر مردمی"
       const farhadSignGrp = new THREE.Group();
-      farhadSignGrp.position.set(-14.5, 0, 50.6);
-      farhadSignGrp.rotation.y = Math.PI * 0.5;
+      farhadSignGrp.position.set(-54.6, 0, 15.5);
+      farhadSignGrp.rotation.y = Math.PI;
       const fPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 8), micDarkMat);
       fPostL.position.set(-1.15, 1.1, 0);
       const fPostR = fPostL.clone(); fPostR.position.x = 1.15;
@@ -6458,36 +6675,36 @@
 
       // 9. SHIMA MONKEY (شیما میمون — bone-attached monkey ears, muzzle, tail & brown fur in attachMaleGlbToNpc!)
       const shima = createHumanSkinnedMesh('npc', { topColor: 0x7c4a1d, pantsColor: 0x5c3615, hairColor: 0x3f230e });
-      shima.root.position.set(14.5, 0, 26);
-      shima.root.rotation.y = -Math.PI * 0.5;
+      shima.root.position.set(28.0, 0, 15.5);
+      shima.root.rotation.y = Math.PI;
       ambientGroup.add(shima.root);
 
       // 10. MOBINA HYENA (مبینا کفتار — sandy gray fur, dark mane ridge, pointy hyena ears, snout, bushy tail!)
       const mobina = createHumanSkinnedMesh('npc', { topColor: 0x8d7b68, pantsColor: 0x574b40, hairColor: 0x2f2620 });
-      mobina.root.position.set(-14.5, 0, -10);
-      mobina.root.rotation.y = Math.PI * 0.5;
+      mobina.root.position.set(-22.0, 0, -5.5);
+      mobina.root.rotation.y = 0;
       // Hyena ears, snout, mane & tail now attach cleanly to GLB Head/Hips bones in attachMaleGlbToNpc!
       ambientGroup.add(mobina.root);
 
       // 11. SEYED (roaming the street looking for his dad Hamza; screams & runs away when he sees the player!)
       const seyed = createHumanSkinnedMesh('npc', { topColor: 0xef4444, pantsColor: 0x1e293b, hairColor: 0x181412 });
-      seyed.root.position.set(3.5, 0, -4);
+      seyed.root.position.set(4.5, 0, 2.0);
       ambientGroup.add(seyed.root);
 
       // 12. HAMZA (حمزه نیگر — hiding behind a crate & bush corner far down the street!)
       const hamza = createHumanSkinnedMesh('npc', { topColor: 0x1e293b, pantsColor: 0x0f172a, hairColor: 0x0b0b0b });
-      hamza.root.position.set(-20.0, 0, 126);
+      hamza.root.position.set(-80.0, 0, 18.0);
       hamza.root.rotation.y = Math.PI * 0.45;
       const hideCrate = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.65, 1.9), new THREE.MeshLambertMaterial({ color: 0x78350f }));
-      hideCrate.position.set(-18.1, 0.82, 126.2);
+      hideCrate.position.set(-78.1, 0.82, 18.2);
       obstacles.push({ x: -18.1, z: 126.2, halfW: 1.2, halfD: 1.1 });
       const hideBush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 1), new THREE.MeshLambertMaterial({ color: 0x3f5e31 }));
-      hideBush.position.set(-18.6, 0.78, 124.2); hideBush.scale.set(1.1, 0.85, 1.1);
+      hideBush.position.set(-78.6, 0.78, 16.2); hideBush.scale.set(1.1, 0.85, 1.1);
       ambientGroup.add(hamza.root, hideCrate, hideBush);
 
       // 13. ALIREZA HIDDEN (علیرضا هیدن — anonymous hoodie & censored face hiding behind stealth cover!)
       const alirezaHidden = createHumanSkinnedMesh('npc', { topColor: 0x0f172a, pantsColor: 0x020617, hairColor: 0x020617 });
-      alirezaHidden.root.position.set(18.8, 0, 42);
+      alirezaHidden.root.position.set(64.8, 0, 18.0);
       alirezaHidden.root.rotation.y = -Math.PI * 0.55;
       // Fallback censored bar on procedural head (replaced automatically once GLB rig attaches)
       const fallbackCensor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.14), new THREE.MeshBasicMaterial({ color: 0x020617 }));
@@ -6496,7 +6713,7 @@
       // Stealth cover wall + fake CCTV camera pole he hides from
       const stealthGrp = new THREE.Group();
       const sWall = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.75, 0.38), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
-      sWall.position.set(16.8, 0.88, 42);
+      sWall.position.set(62.8, 0.88, 18.0);
       sWall.rotation.y = Math.PI * 0.5;
       const sCv = document.createElement('canvas');
       sCv.width = 256; sCv.height = 128;
@@ -6510,27 +6727,27 @@
       sCtx.fillText('[ ENCRYPTED ]', 128, 92);
       const sTex = new THREE.CanvasTexture(sCv);
       const sSign = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.92), new THREE.MeshBasicMaterial({ map: sTex, side: THREE.DoubleSide }));
-      sSign.position.set(16.58, 1.12, 42);
+      sSign.position.set(62.58, 1.12, 18.0);
       sSign.rotation.y = -Math.PI * 0.5;
       const cctvPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 4.2, 8), new THREE.MeshLambertMaterial({ color: 0x475569 }));
-      cctvPole.position.set(17.5, 2.1, 39.4);
+      cctvPole.position.set(63.5, 2.1, 15.4);
       const cctvCam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.55), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
-      cctvCam.position.set(17.5, 4.1, 39.65);
+      cctvCam.position.set(63.5, 4.1, 15.65);
       const cctvLed = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-      cctvLed.position.set(17.5, 4.14, 39.94);
+      cctvLed.position.set(63.5, 4.14, 15.94);
       stealthGrp.add(sWall, sSign, cctvPole, cctvCam, cctvLed);
       mergeStaticGroupMeshes(stealthGrp);
       ambientGroup.add(alirezaHidden.root, stealthGrp);
 
       // 14. MAMAL (ممل — full dark-skinned Flutter developer holding a briefcase wanting to go to Karaj!)
       const mamal = createHumanSkinnedMesh('npc', { topColor: 0x1e293b, pantsColor: 0x0f172a, hairColor: 0x09090b });
-      mamal.root.position.set(16.5, 0, -48);
-      mamal.root.rotation.y = -Math.PI * 0.5;
+      mamal.root.position.set(38.0, 0, -5.5);
+      mamal.root.rotation.y = 0;
       ambientGroup.add(mamal.root);
 
       // 15. ALI (علی — sharing the picnic rug & stove right next to Yashar!)
       const ali = createHumanSkinnedMesh('npc', { topColor: 0x374151, pantsColor: 0x111827, hairColor: 0x181412 });
-      ali.root.position.set(16.1, 0.42, -105.3);
+      ali.root.position.set(74.7, 0.42, 19.5);
       ali.root.rotation.set(Math.PI * 0.48, -Math.PI * 0.44, 0);
       ambientGroup.add(ali.root);
 
@@ -6544,7 +6761,7 @@
         zara, zaraBubble: reg('زارا کرجی', '#a78bfa'), tearCd: 0,
         dina, hayGrp, dinaBubble: reg('دینا', '#fb7185'),
         hayPickup, hayState: 'ground', dinaThanked: false,
-        mahdiElev, mahdiElevBubble: reg('مهدی آسانسور', '#f59e0b'), mahdiBaseYaw: Math.PI * 0.5, mahdiNear: false, mahdiBrokeCd: 0,
+        mahdiElev, mahdiElevBubble: reg('مهدی آسانسور', '#f59e0b'), mahdiBaseYaw: 0, mahdiNear: false, mahdiBrokeCd: 0,
         gorillaGrp: mohammadehsan.root, mohammadehsan, gorillaBubble: reg('محمداحسان', '#a8a29e'), fixSteamCd: 0,
         yashar, picnicGrp, picnicEmber, yasharBubble: reg('یاشار', '#14b8a6'), yasharSmokeCd: 0,
         farhad, giantMicGrp, farhadBubble: reg('فرهاد قدکوتاه', '#06b6d4'), farhadNoteCd: 0,
@@ -6671,9 +6888,9 @@
 
       // 1. Viana roaming wide city roads & Ramin (Chase across map -> Pride 160 -> Kneel & beg Stranger Girl!)
       const vWaypoints = [
-        [0, 86], [86, 86], [86, 0], [86, -86], [0, -86], [-86, -86], [-86, 0], [-86, 86]
+        [-82, 12], [0, 12], [82, 12], [82, -4.5], [0, -4.5], [-82, -4.5]
       ];
-      if (a.vianaWp === undefined) { a.vianaWp = 0; a.viana.root.position.set(0, 0, 86); }
+      if (a.vianaWp === undefined) { a.vianaWp = 0; a.viana.root.position.set(-82, 0, 12); }
       const vTgt = vWaypoints[a.vianaWp];
       const vDx = vTgt[0] - a.viana.root.position.x, vDz = vTgt[1] - a.viana.root.position.z;
       const vDist = Math.hypot(vDx, vDz);
@@ -6727,7 +6944,7 @@
           // Dramatic kneeling & begging at Stranger Girl's feet!
           a.raminKneeling = true;
           const faceSgYaw = Math.atan2(sgPos.x - a.ramin.root.position.x, sgPos.z - a.ramin.root.position.z);
-          a.ramin.root.position.y = THREE.MathUtils.lerp(a.ramin.root.position.y, -0.42, dt * 8);
+          a.ramin.root.position.y = THREE.MathUtils.lerp(a.ramin.root.position.y, -0.16, dt * 8);
           a.ramin.root.rotation.set(0.32 + Math.sin(time * 6.5) * 0.14, faceSgYaw, 0);
           setNpcAnim(a.ramin, 'idle', 1.0);
         }
@@ -6740,10 +6957,10 @@
           sfx.playCarRev(a.pride.position);
         }
       } else {
-        a.raminAngle += dt * 1.45;
-        const pr = 30;
-        const px = Math.cos(a.raminAngle) * pr, pz = Math.sin(a.raminAngle) * pr;
-        const pYaw = Math.atan2(-Math.sin(a.raminAngle), Math.cos(a.raminAngle));
+        a.raminAngle += dt * 0.65;
+        const prX = 72, prZ = 5.2, prCenterZ = 3.2;
+        const px = Math.cos(a.raminAngle) * prX, pz = prCenterZ + Math.sin(a.raminAngle) * prZ;
+        const pYaw = Math.atan2(-Math.sin(a.raminAngle) * prX, Math.cos(a.raminAngle) * prZ);
         a.pride.position.set(px, Math.sin(time * 32) * 0.025, pz);
         a.pride.rotation.set(0, pYaw, -0.075);
         a.ramin.root.position.set(px, 0.34, pz);
@@ -6806,13 +7023,13 @@
             a.ghava.root.rotation.set(0, Math.atan2(gx, gz), 0);
             setNpcAnim(a.ghava, 'walk', 0.85);
           } else {
-            const gz = a.ghava.root.position.z + a.ghavaDir * 1.4 * dt;
-            if (gz > 14) a.ghavaDir = -1; else if (gz < -8) a.ghavaDir = 1;
-            a.ghava.root.position.z = gz;
+            const gx = a.ghava.root.position.x + a.ghavaDir * 1.4 * dt;
+            if (gx > 4) a.ghavaDir = -1; else if (gx < -18) a.ghavaDir = 1;
+            a.ghava.root.position.set(gx, 0, -5.5);
             if (dP <= 7.5) {
               a.ghava.root.rotation.set(0, Math.atan2(player.pos.x - a.ghava.root.position.x, player.pos.z - a.ghava.root.position.z), 0);
             } else {
-              a.ghava.root.rotation.set(0, a.ghavaDir > 0 ? 0 : Math.PI, 0);
+              a.ghava.root.rotation.set(0, a.ghavaDir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0);
             }
             setNpcAnim(a.ghava, dP <= 7.5 ? 'idle' : 'walk', 0.72);
           }
@@ -6844,11 +7061,11 @@
       if (a.sogand && a.waliRig) {
         const sW = a.whippables && a.whippables.find(w => w.key === 'sogand');
         if (!sW || (sW._fleeTimer <= 0 && !sW._returning)) {
-          const sz = a.sogand.root.position.z + a.sogandDir * 1.85 * dt;
-          if (sz > 16) a.sogandDir = -1;
-          else if (sz < 2) a.sogandDir = 1;
-          a.sogand.root.position.set(13.8, Math.abs(Math.sin(time * 5.8)) * 0.03, sz);
-          a.sogand.root.rotation.set(0, a.sogandDir > 0 ? 0 : Math.PI, 0);
+          const sx = a.sogand.root.position.x + a.sogandDir * 1.85 * dt;
+          if (sx > 34) a.sogandDir = -1;
+          else if (sx < 6) a.sogandDir = 1;
+          a.sogand.root.position.set(sx, Math.abs(Math.sin(time * 5.8)) * 0.03, 13.5);
+          a.sogand.root.rotation.set(0, a.sogandDir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0);
           setNpcAnim(a.sogand, 'walk', 0.85);
         }
         // Position dog Wali smoothly ~2.0m ahead of Sogand
@@ -6866,7 +7083,7 @@
         a.waliRig.legs[3].rotation.x = sw;
         // Connect red leash cleanly between Sogand's hand and Wali's collar
         const hPos = _tmpVecA.set(a.sogand.root.position.x + Math.cos(sYaw) * 0.25, 1.25, a.sogand.root.position.z - Math.sin(sYaw) * 0.25);
-        const cPos = tmpVec.set(wx, 0.72, wz + Math.cos(sYaw) * 0.36);
+        const cPos = tmpVec.set(wx + Math.sin(sYaw) * 0.36, 0.72, wz + Math.cos(sYaw) * 0.36);
         const lLen = hPos.distanceTo(cPos);
         a.waliRig.leash.position.copy(hPos).add(cPos).multiplyScalar(0.5);
         a.waliRig.leash.scale.set(1, lLen, 1);
@@ -6891,11 +7108,11 @@
       if (a.khodakhast) {
         const kW = a.whippables && a.whippables.find(w => w.key === 'khodakhast');
         if (!kW || (kW._fleeTimer <= 0 && !kW._returning)) {
-          const kz = a.khodakhast.root.position.z + a.khodaDir * 2.6 * dt;
-          if (kz > -22) a.khodaDir = -1;
-          else if (kz < -72) a.khodaDir = 1;
-          a.khodakhast.root.position.set(-16.5, Math.abs(Math.sin(time * 7)) * 0.04, kz);
-          a.khodakhast.root.rotation.set(0, a.khodaDir > 0 ? 0 : Math.PI, 0);
+          const kx = a.khodakhast.root.position.x + a.khodaDir * 2.6 * dt;
+          if (kx > -18) a.khodaDir = -1;
+          else if (kx < -68) a.khodaDir = 1;
+          a.khodakhast.root.position.set(kx, Math.abs(Math.sin(time * 7)) * 0.04, -5.5);
+          a.khodakhast.root.rotation.set(0, a.khodaDir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0);
           setNpcAnim(a.khodakhast, 'walk', 0.85);
         }
         positionNpcBubble(
@@ -7402,24 +7619,24 @@
         }
       }
 
-      // 4. Delara cycling
-      a.delaraAngle -= dt * 0.35;
-      const dr = 38;
-      a.delaraBike.position.set(Math.cos(a.delaraAngle) * dr, 0, Math.sin(a.delaraAngle) * dr);
-      a.delaraBike.rotation.y = Math.atan2(Math.sin(a.delaraAngle), -Math.cos(a.delaraAngle));
+      // 4. Delara cycling along East-West boulevard oval
+      a.delaraAngle -= dt * 0.24;
+      const drX = 58, drZ = 7.2, drCenterZ = 3.8;
+      a.delaraBike.position.set(Math.cos(a.delaraAngle) * drX, 0, drCenterZ + Math.sin(a.delaraAngle) * drZ);
+      a.delaraBike.rotation.y = Math.atan2(Math.sin(a.delaraAngle) * drX, -Math.cos(a.delaraAngle) * drZ);
       const ped = Math.sin(time * 11) * 0.7;
       a.delara.bones.leftLeg.rotation.x = -0.6 + ped; a.delara.bones.rightLeg.rotation.x = -0.6 - ped;
       positionNpcBubble(a.delaraBubble, a.delaraBike.position, 3.0, getRotatingDlgLine('delara', 'idle', 'دلارا بوشهری روی دوچرخه', 5.2, time), player.pos.distanceTo(a.delaraBike.position) < 15);
 
-      // 5. Zara Karaji facing the portrait board (-X) & sobbing/crying animation
-      a.zara.root.rotation.y = -Math.PI * 0.5;
+      // 5. Zara Karaji facing the portrait board (-Z) & sobbing/crying animation
+      a.zara.root.rotation.y = Math.PI;
       const sob = Math.sin(time * 6.5);
       a.zara.root.position.y = Math.max(0, sob) * 0.035;
       a.tearCd -= dt;
       if (a.tearCd <= 0 && player.pos.distanceTo(a.zara.root.position) < 28) {
         a.tearCd = 0.26;
         const side = Math.random() < 0.5 ? -0.10 : 0.10;
-        spawnParticles(_tmpVecA.set(a.zara.root.position.x - 0.22, 2.24, a.zara.root.position.z + side), 0x38bdf8, 1, 1.3);
+        spawnParticles(_tmpVecA.set(a.zara.root.position.x + side, 2.24, a.zara.root.position.z - 0.22), 0x38bdf8, 1, 1.3);
       }
       positionNpcBubble(a.zaraBubble, a.zara.root.position, 2.8, getRotatingDlgLine('zara', 'idle', 'آخ آخ کاش بودی...', 5.4, time), player.pos.distanceTo(a.zara.root.position) < 16);
     }
@@ -9138,11 +9355,7 @@
           ft.root.position.copy(ft.pos);
         }
       });
-      if (ambientNpcs && ambientNpcs.whippables) {
-        ambientNpcs.whippables.forEach((w) => {
-          if (w && w.root && w.root.position) pushClearOfBuildings(w.root.position, 2.8);
-        });
-      }
+      // Ambient NPCs and their props are explicitly placed on the clear East-West sidewalks/plazas.
 
       const cleanName = (n) => (n || '').replace(/\s*\([^)]*\)/g, '').trim();
       document.getElementById('hud-player-name').textContent = cleanName(DIALOGUES[hType].name) || (hType === 'shahrokh' ? 'شاهرخ' : 'یاسین');
@@ -9317,30 +9530,46 @@
     const mmCtx = document.getElementById('minimap').getContext('2d');
     function drawMinimap() {
       mmCtx.clearRect(0, 0, 84, 84);
-      // GTA V Tactical Dark Radar background
+      // Player-centered GTA V Tactical Dark Radar aligned with cyber-city.glb
       mmCtx.fillStyle = '#0f131a'; mmCtx.fillRect(0, 0, 84, 84);
-      // Radar grid lines
+      const cx = (player && !player.dead) ? (state.activeCar ? state.activeCar.pos.x : player.pos.x) : 0;
+      const cz = (player && !player.dead) ? (state.activeCar ? state.activeCar.pos.z : player.pos.z) : 0;
+      const scale = state.activeCar ? 0.36 : 0.52;
+      const toMX = (wx) => 42 + (wx - cx) * scale;
+      const toMZ = (wz) => 42 + (wz - cz) * scale;
+
+      // Subtle radar grid lines
       mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.08)'; mmCtx.lineWidth = 1;
       for (let g = 21; g < 84; g += 21) {
         mmCtx.beginPath(); mmCtx.moveTo(g, 0); mmCtx.lineTo(g, 84); mmCtx.stroke();
         mmCtx.beginPath(); mmCtx.moveTo(0, g); mmCtx.lineTo(84, g); mmCtx.stroke();
       }
-      const scale = 78 / (WORLD_HALF * 2);
-      // Main GTA Boulevard + cross roads
+      // Cyber-City East-West main boulevard & sidewalks
+      const roadTop = toMZ(-6.5);
+      const roadBot = toMZ(12.5);
       mmCtx.fillStyle = '#2b3445';
-      mmCtx.fillRect(0, 42 + 2 * scale, 84, 16 * scale + 6);
-      mmCtx.fillRect(42 - 4, 0, 8, 84);
+      mmCtx.fillRect(0, roadTop, 84, Math.max(4, roadBot - roadTop));
+      // Dashed yellow center road divider
+      mmCtx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+      mmCtx.setLineDash([4, 4]);
+      mmCtx.beginPath();
+      mmCtx.moveTo(0, toMZ(3.0));
+      mmCtx.lineTo(84, toMZ(3.0));
+      mmCtx.stroke();
+      mmCtx.setLineDash([]);
+
       // Exact city building footprints on radar
       mmCtx.fillStyle = '#1b2230';
-      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-      mmCtx.lineWidth = 0.7;
+      mmCtx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+      mmCtx.lineWidth = 0.8;
       for (let i = 0; i < obstacles.length; i++) {
         const ob = obstacles[i];
         if (!ob.halfW) continue;
-        const bx = 42 + (ob.x - ob.halfW) * scale;
-        const bz = 42 + (ob.z - ob.halfD) * scale;
+        const bx = toMX(ob.x - ob.halfW);
+        const bz = toMZ(ob.z - ob.halfD);
         const bw = Math.max(2, ob.halfW * 2 * scale);
         const bd = Math.max(2, ob.halfD * 2 * scale);
+        if (bx + bw < 0 || bx > 84 || bz + bd < 0 || bz > 84) continue;
         mmCtx.fillRect(bx, bz, bw, bd);
         mmCtx.strokeRect(bx, bz, bw, bd);
       }
@@ -9349,16 +9578,19 @@
       mmCtx.font = 'bold 8px sans-serif';
       mmCtx.textAlign = 'center';
       mmCtx.fillText('N', 42, 9);
+
       for (const c of drivableCars) {
+        const mx = toMX(c.pos.x), mz = toMZ(c.pos.z);
+        if (mx < -4 || mx > 88 || mz < -4 || mz > 88) continue;
         mmCtx.fillStyle = c.driven ? '#facc15' : '#38bdf8';
-        mmCtx.fillRect(40.5 + c.pos.x * scale, 40.5 + c.pos.z * scale, 3, 3);
+        mmCtx.fillRect(mx - 2, mz - 2, 4, 4);
       }
       // Interactive NPC markers on minimap
       if (ambientNpcs) {
         const a = ambientNpcs;
         const npcDots = [
-          { obj: a.dina && a.dina.root, col: a.dinaThanked ? '#38bdf8' : '#facc15', r: a.dinaThanked ? 1.8 : 2.5 },
-          { obj: a.alirezaHidden && a.alirezaHidden.root, col: '#22c55e', r: 2.5 },
+          { obj: a.dina && a.dina.root, col: a.dinaThanked ? '#38bdf8' : '#facc15', r: a.dinaThanked ? 1.8 : 2.4 },
+          { obj: a.alirezaHidden && a.alirezaHidden.root, col: '#22c55e', r: 2.4 },
           { obj: a.mahdiElev && a.mahdiElev.root, col: '#38bdf8', r: 1.8 },
           { obj: a.farhad && a.farhad.root, col: '#38bdf8', r: 1.8 },
           { obj: a.hamza && a.hamza.root, col: '#94a3b8', r: 1.8 },
@@ -9367,23 +9599,28 @@
           { obj: a.yashar && a.yashar.root, col: '#38bdf8', r: 1.8 },
           { obj: a.mamal && a.mamal.root, col: '#38bdf8', r: 2.0 },
           { obj: a.ali && a.ali.root, col: '#60a5fa', r: 1.8 },
-          { obj: a.sogand && a.sogand.root, col: '#f472b6', r: 2.6 },
-          { obj: a.ghava && a.ghava.root, col: '#2dd4bf', r: 2.4 },
-          { obj: a.rezaShirazi && a.rezaShirazi.root, col: '#fb7185', r: 2.4 }
+          { obj: a.sogand && a.sogand.root, col: '#f472b6', r: 2.4 },
+          { obj: a.ghava && a.ghava.root, col: '#2dd4bf', r: 2.2 },
+          { obj: a.rezaShirazi && a.rezaShirazi.root, col: '#fb7185', r: 2.2 }
         ];
         for (let i = 0; i < npcDots.length; i++) {
           const nd = npcDots[i];
           if (!nd.obj) continue;
+          const mx = toMX(nd.obj.position.x), mz = toMZ(nd.obj.position.z);
+          if (mx < -4 || mx > 88 || mz < -4 || mz > 88) continue;
           mmCtx.fillStyle = nd.col;
           mmCtx.beginPath();
-          mmCtx.arc(42 + nd.obj.position.x * scale, 42 + nd.obj.position.z * scale, nd.r, 0, Math.PI * 2);
+          mmCtx.arc(mx, mz, nd.r, 0, Math.PI * 2);
           mmCtx.fill();
         }
       }
       for (const f of fighters) {
         if (f.dead || f.isPlayer) continue;
+        // Clamp rival blips to radar border so player always knows enemy direction
+        const mx = Math.max(4, Math.min(80, toMX(f.pos.x)));
+        const mz = Math.max(4, Math.min(80, toMZ(f.pos.z)));
         mmCtx.fillStyle = f.team === 'heroes' ? '#34d399' : f.imprisoned ? '#c084fc' : '#ef4444';
-        mmCtx.beginPath(); mmCtx.arc(42 + f.pos.x * scale, 42 + f.pos.z * scale, 2.8, 0, Math.PI * 2); mmCtx.fill();
+        mmCtx.beginPath(); mmCtx.arc(mx, mz, 2.8, 0, Math.PI * 2); mmCtx.fill();
       }
       // Pulsing Quest Target Ring on Minimap!
       if (state.activeQuest && ambientNpcs) {
@@ -9404,18 +9641,18 @@
         mmCtx.strokeStyle = '#f43f5e';
         mmCtx.lineWidth = 1.6;
         for (let ti = 0; ti < targets.length; ti++) {
+          const mx = Math.max(6, Math.min(78, toMX(targets[ti].x)));
+          const mz = Math.max(6, Math.min(78, toMZ(targets[ti].z)));
           mmCtx.beginPath();
-          mmCtx.arc(42 + targets[ti].x * scale, 42 + targets[ti].z * scale, pulse, 0, Math.PI * 2);
+          mmCtx.arc(mx, mz, pulse, 0, Math.PI * 2);
           mmCtx.stroke();
         }
       }
-      // Player directional arrow (works both on foot and in car!)
+      // Player directional arrow fixed at radar center
       if (player && !player.dead) {
-        const px = 42 + (state.activeCar ? state.activeCar.pos.x : player.pos.x) * scale;
-        const pz = 42 + (state.activeCar ? state.activeCar.pos.z : player.pos.z) * scale;
         const yaw = state.activeCar ? state.activeCar.yaw : player.yaw;
         mmCtx.save();
-        mmCtx.translate(px, pz);
+        mmCtx.translate(42, 42);
         mmCtx.rotate(-yaw + Math.PI);
         mmCtx.fillStyle = '#facc15';
         mmCtx.beginPath();
@@ -9468,7 +9705,10 @@
       }
 
       if (!f.imprisoned && f.cagedTimer <= 0 && !f.prisonMesh) { f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt; }
-      const fr = Math.exp(-7.2 * dt); f.vel.x *= fr; f.vel.z *= fr;
+      const playerStopping = f.isPlayer && !f._hasMoveInput && f.tumble <= 0 && f.stunTimer <= 0;
+      const fr = Math.exp((playerStopping ? -14.5 : -7.2) * dt);
+      f.vel.x *= fr; f.vel.z *= fr;
+      if (playerStopping && (f.vel.x * f.vel.x + f.vel.z * f.vel.z) < 0.14) { f.vel.x = 0; f.vel.z = 0; }
 
       if (f.pos.x < -240) { f.pos.x = -240; f.vel.x = 0; } if (f.pos.x > 270) { f.pos.x = 270; f.vel.x = 0; }
       if (f.pos.z < -168) { f.pos.z = -168; f.vel.z = 0; } if (f.pos.z > 84)  { f.pos.z = 84;  f.vel.z = 0; }
@@ -9660,13 +9900,13 @@
           for (let ci = 0; ci < drivableCars.length; ci++) {
             const c = drivableCars[ci];
             if (!c || c === state.activeCar) continue;
-            const dx = f.pos.x - c.x, dz = f.pos.z - c.z;
-            if (dx * dx + dz * dz > 16.0) continue;
+            const dx = f.pos.x - c.pos.x, dz = f.pos.z - c.pos.z;
+            if (dx * dx + dz * dz > 36.0) continue;
             const cos = Math.cos(-c.yaw), sin = Math.sin(-c.yaw);
             const lx = dx * cos - dz * sin;
             const lz = dx * sin + dz * cos;
-            const halfW = 1.25 + (f.radius || 0.75);
-            const halfL = 2.60 + (f.radius || 0.75);
+            const halfW = (c.model === 'elise' ? 1.72 : 1.25) + (f.radius || 0.75);
+            const halfL = (c.model === 'elise' ? 3.62 : 2.60) + (f.radius || 0.75);
             const ox = halfW - Math.abs(lx);
             const oz = halfL - Math.abs(lz);
             if (ox > 0 && oz > 0) {
@@ -9674,8 +9914,8 @@
               if (ox < oz) nlx = lx >= 0 ? halfW : -halfW;
               else nlz = lz >= 0 ? halfL : -halfL;
               const cosW = Math.cos(c.yaw), sinW = Math.sin(c.yaw);
-              f.pos.x = c.x + (nlx * cosW - nlz * sinW);
-              f.pos.z = c.z + (nlx * sinW + nlz * cosW);
+              f.pos.x = c.pos.x + (nlx * cosW - nlz * sinW);
+              f.pos.z = c.pos.z + (nlx * sinW + nlz * cosW);
             }
           }
         }
@@ -9715,7 +9955,7 @@
       for (const f of fighters) {
         if (f.dead || f.isPlayer) { f.labelEl.style.display = 'none'; continue; }
         tmpVec.copy(f.pos); tmpVec.y += f.team === 'heroes' ? 3.8 : 3.4; tmpVec.project(camera);
-        if (tmpVec.z > 1) { f.labelEl.style.display = 'none'; continue; }
+        if (tmpVec.z > 1 || Math.abs(tmpVec.x) > 1.02 || Math.abs(tmpVec.y) > 1.05) { f.labelEl.style.display = 'none'; continue; }
         let sx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
         let sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
         const maxRight = window.innerWidth > 520 ? window.innerWidth - 205 : window.innerWidth - 66;
@@ -9857,7 +10097,8 @@
           }
           for (const f of fighters) { if (!f.isPlayer) { updateAI(f, dt); updateFighterPhysics(f, dt, time); } }
         } else {
-          if (!carEntryAnim && mag > 0.08 && !player.dead && player.stunTimer <= 0) {
+          player._hasMoveInput = (!carEntryAnim && mag > 0.08 && !player.dead && player.stunTimer <= 0);
+          if (player._hasMoveInput) {
             const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag), sY = Math.sin(state.cameraYaw), cY = Math.cos(state.cameraYaw);
             const wx = nx * cY + ny * sY, wz = -nx * sY + ny * cY;
             const sprinting = !!(state.isSprinting || input.keys['ShiftLeft'] || input.keys['ShiftRight']);
@@ -9872,6 +10113,11 @@
             updateFighterPhysics(f, dt, time);
           }
           updateCityTraffic(dt);
+          const baseFov = window.innerHeight > window.innerWidth ? 62 : 55;
+          if (Math.abs(camera.fov - baseFov) > 0.1) {
+            camera.fov = THREE.MathUtils.lerp(camera.fov, baseFov, 1 - Math.exp(-6 * dt));
+            camera.updateProjectionMatrix();
+          }
         }
 
         // Highlight car button when close to any drivable car
@@ -9954,11 +10200,11 @@
             [ambientNpcs.viana, ambientNpcs.sanaz, ambientNpcs.delara, ambientNpcs.zara, ambientNpcs.dina, ambientNpcs.strangerGirl, ambientNpcs.sogand].filter(Boolean).forEach((n) => {
               const refPos = (n === ambientNpcs.delara && ambientNpcs.delaraBike) ? ambientNpcs.delaraBike.position : n.root.position;
               const dSq = camera.position.distanceToSquared(refPos);
-              const far = dSq > 46 * 46;
+              const far = dSq > 95 * 95;
               n.root.visible = !far;
               if (!far && n._mixer) {
-                if (dSq < 22 * 22) n._mixer.update(dt);
-                else if (dSq < 42 * 42 && (_animTick & 1) === 0) n._mixer.update(dt * 2);
+                if (dSq < 28 * 28) n._mixer.update(dt);
+                else if (dSq < 68 * 68 && (_animTick & 1) === 0) n._mixer.update(dt * 2);
               }
             });
             // Post-mixer seated cycling pose & smooth pedaling animation for Delara on bicycle!
@@ -10035,17 +10281,17 @@
               const m = maleList[mi];
               if (!m || !m.root) continue;
               const dSq = camera.position.distanceToSquared(m.root.position);
-              const far = dSq > 46 * 46;
+              const far = dSq > 95 * 95;
               m.root.visible = !far;
               if (!far && m._mixer) {
-                if (dSq < 22 * 22) m._mixer.update(dt);
-                else if (dSq < 42 * 42 && ((_animTick + mi) & 1) === 0) m._mixer.update(dt * 2);
+                if (dSq < 28 * 28) m._mixer.update(dt);
+                else if (dSq < 68 * 68 && ((_animTick + mi) & 1) === 0) m._mixer.update(dt * 2);
               }
             }
             ambientNpcs.wallPeekers.forEach((wp, wi) => {
               if (!wp.mesh || !wp.mesh.root) return;
               const dSq = camera.position.distanceToSquared(wp.mesh.root.position);
-              const far = dSq > 48 * 48;
+              const far = dSq > 95 * 95;
               wp.mesh.root.visible = !far;
               if (!far && wp.mesh._mixer && ((_animTick + wi) & 1) === 0) wp.mesh._mixer.update(dt * 2);
             });
@@ -10059,15 +10305,15 @@
               const lean = isMyTurn ? Math.sin((pPhase % 1.0) * Math.PI) : 0;
               const nod = Math.sin(time * 2.1 + phaseOffset);
               if (rb.Spine) {
-                rb.Spine.rotation.x += -0.18 + lean * 0.34 + nod * 0.05;
-                rb.Spine.rotation.z += Math.sin(time * 1.4 + phaseOffset) * 0.06;
+                rb.Spine.rotation.x = -0.18 + lean * 0.34 + nod * 0.05;
+                rb.Spine.rotation.z = Math.sin(time * 1.4 + phaseOffset) * 0.06;
               }
               if (rb.Spine1) {
-                rb.Spine1.rotation.x += lean * 0.26;
+                rb.Spine1.rotation.x = lean * 0.26;
               }
               if (rb.Head) {
-                rb.Head.rotation.x += -0.32 + lean * 0.42 + nod * 0.12;
-                rb.Head.rotation.y += Math.sin(time * 1.1 + phaseOffset) * 0.14;
+                rb.Head.rotation.x = -0.32 + lean * 0.42 + nod * 0.12;
+                rb.Head.rotation.y = Math.sin(time * 1.1 + phaseOffset) * 0.14;
               }
             };
             if (ambientNpcs.yashar && (!yW2 || (yW2._fleeTimer <= 0 && !yW2._returning))) {
@@ -10076,13 +10322,13 @@
             if (ambientNpcs.ali && (!aW2 || (aW2._fleeTimer <= 0 && !aW2._returning))) {
               applyPicnicChillBones(ambientNpcs.ali, pPhase >= 1.0, 1.8);
             }
-            // Ramin kneeling & bowing dramatically at Stranger Girl's feet!
+            // Ramin kneeling & bowing dramatically at Stranger Girl's feet (absolute assignment, zero += drift!)
             if (ambientNpcs.raminKneeling && ambientNpcs.ramin && ambientNpcs.ramin._rigBones) {
               const rb = ambientNpcs.ramin._rigBones;
               const bow = Math.sin(time * 6.5) * 0.16;
-              if (rb.Spine) rb.Spine.rotation.x += 0.42 + bow;
-              if (rb.Spine1) rb.Spine1.rotation.x += 0.34 + bow;
-              if (rb.Head) rb.Head.rotation.x += 0.28 + bow * 0.8;
+              if (rb.Spine) rb.Spine.rotation.x = 0.42 + bow;
+              if (rb.Spine1) rb.Spine1.rotation.x = 0.34 + bow;
+              if (rb.Head) rb.Head.rotation.x = 0.28 + bow * 0.8;
             }
           }
         }
@@ -10176,12 +10422,102 @@
             player.pos.z - Math.cos(state.cameraYaw) * camC.ahead
           );
         }
+
+        // Anti-wall-clipping camera ray-AABB collision against all buildings, walls & ground!
+        const camAnchorX = isDoomCutsceneActive() ? doomState.pos.x : (state.activeCar ? state.activeCar.pos.x : player.pos.x);
+        const camAnchorY = (isDoomCutsceneActive() ? doomState.pos.y : (state.activeCar ? state.activeCar.pos.y : player.pos.y)) + (state.activeCar ? 1.85 : 2.15);
+        const camAnchorZ = isDoomCutsceneActive() ? doomState.pos.z : (state.activeCar ? state.activeCar.pos.z : player.pos.z);
+        let camHitWall = false;
+        {
+          const rayDx = targetCam.x - camAnchorX;
+          const rayDy = targetCam.y - camAnchorY;
+          const rayDz = targetCam.z - camAnchorZ;
+          let tMin = 1.0;
+          const camPad = 0.95;
+
+          // 1) Ray-vs-AABB slab intersection against all building colliders
+          for (let i = 0; i < obstacles.length; i++) {
+            const ob = obstacles[i];
+            if (!ob.halfW || !ob.halfD) continue;
+            const minX = ob.x - ob.halfW - camPad, maxX = ob.x + ob.halfW + camPad;
+            const minZ = ob.z - ob.halfD - camPad, maxZ = ob.z + ob.halfD + camPad;
+            const minY = -2.0, maxY = ob.height || 48.0;
+
+            let t0 = 0.02, t1 = tMin;
+            // X slab
+            if (Math.abs(rayDx) < 1e-6) {
+              if (camAnchorX < minX || camAnchorX > maxX) continue;
+            } else {
+              let tx1 = (minX - camAnchorX) / rayDx;
+              let tx2 = (maxX - camAnchorX) / rayDx;
+              if (tx1 > tx2) { const tmp = tx1; tx1 = tx2; tx2 = tmp; }
+              t0 = Math.max(t0, tx1); t1 = Math.min(t1, tx2);
+              if (t0 > t1) continue;
+            }
+            // Z slab
+            if (Math.abs(rayDz) < 1e-6) {
+              if (camAnchorZ < minZ || camAnchorZ > maxZ) continue;
+            } else {
+              let tz1 = (minZ - camAnchorZ) / rayDz;
+              let tz2 = (maxZ - camAnchorZ) / rayDz;
+              if (tz1 > tz2) { const tmp = tz1; tz1 = tz2; tz2 = tmp; }
+              t0 = Math.max(t0, tz1); t1 = Math.min(t1, tz2);
+              if (t0 > t1) continue;
+            }
+            // Y slab
+            if (Math.abs(rayDy) < 1e-6) {
+              if (camAnchorY < minY || camAnchorY > maxY) continue;
+            } else {
+              let ty1 = (minY - camAnchorY) / rayDy;
+              let ty2 = (maxY - camAnchorY) / rayDy;
+              if (ty1 > ty2) { const tmp = ty1; ty1 = ty2; ty2 = tmp; }
+              t0 = Math.max(t0, ty1); t1 = Math.min(t1, ty2);
+              if (t0 > t1) continue;
+            }
+            if (t0 < tMin) { tMin = t0; camHitWall = true; }
+          }
+
+          // 2) Clip ray against city guardrail perimeter so camera never exits the city walls
+          const bMinX = -242, bMaxX = 272, bMinZ = -169, bMaxZ = 85;
+          if (rayDx < -1e-6 && targetCam.x < bMinX) { tMin = Math.min(tMin, (bMinX - camAnchorX) / rayDx); camHitWall = true; }
+          if (rayDx >  1e-6 && targetCam.x > bMaxX) { tMin = Math.min(tMin, (bMaxX - camAnchorX) / rayDx); camHitWall = true; }
+          if (rayDz < -1e-6 && targetCam.z < bMinZ) { tMin = Math.min(tMin, (bMinZ - camAnchorZ) / rayDz); camHitWall = true; }
+          if (rayDz >  1e-6 && targetCam.z > bMaxZ) { tMin = Math.min(tMin, (bMaxZ - camAnchorZ) / rayDz); camHitWall = true; }
+
+          if (camHitWall) {
+            const safeT = Math.max(0.18, tMin - 0.04);
+            targetCam.x = camAnchorX + rayDx * safeT;
+            targetCam.y = camAnchorY + rayDy * safeT + (safeT < 0.45 ? (0.45 - safeT) * 1.4 : 0);
+            targetCam.z = camAnchorZ + rayDz * safeT;
+            camLerp = Math.max(camLerp, 22.0);
+          }
+          targetCam.y = Math.max(1.25, targetCam.y);
+        }
+
         camera.position.lerp(targetCam, 1 - Math.exp(-camLerp * dt));
         if (state.shakeTimer > 0) {
           state.shakeTimer -= dt;
           camera.position.x += (Math.random() - 0.5) * state.shakeIntensity;
           camera.position.y += (Math.random() - 0.5) * state.shakeIntensity;
         }
+        // Final hard push-out safety guard so camera.position never spends even 1 frame inside a wall or floor
+        for (let i = 0; i < obstacles.length; i++) {
+          const ob = obstacles[i];
+          if (!ob.halfW || !ob.halfD) continue;
+          const pad = 0.82;
+          const dx = camera.position.x - ob.x;
+          const dz = camera.position.z - ob.z;
+          const penX = (ob.halfW + pad) - Math.abs(dx);
+          const penZ = (ob.halfD + pad) - Math.abs(dz);
+          if (penX > 0 && penZ > 0 && camera.position.y < (ob.height || 48.0)) {
+            if (penX < penZ) camera.position.x += dx >= 0 ? penX : -penX;
+            else camera.position.z += dz >= 0 ? penZ : -penZ;
+          }
+        }
+        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -242, 272);
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -169, 85);
+        camera.position.y = Math.max(1.25, camera.position.y);
+
         camLookTarget.lerp(desiredLook, 1 - Math.exp(-lookLerp * dt));
         camera.lookAt(camLookTarget);
 
