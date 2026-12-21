@@ -4366,13 +4366,58 @@
               }
               const isRoadMesh = nm.includes('road') || nm.includes('asphalt') || nm.includes('street') || nm.includes('ground') || nm.includes('pave') || nm.includes('floor');
               const baseCol = m.color ? m.color.clone() : new THREE.Color(0xffffff);
-              baseCol.multiplyScalar(isRoadMesh ? 1.42 : 1.08);
+              baseCol.multiplyScalar(isRoadMesh ? 1.32 : 1.08);
+              if (isRoadMesh) {
+                if (!window._roadDetailBump) {
+                  const dc = document.createElement('canvas'); dc.width = 256; dc.height = 256;
+                  const dg = dc.getContext('2d');
+                  dg.fillStyle = '#808080'; dg.fillRect(0, 0, 256, 256);
+                  const id = dg.getImageData(0, 0, 256, 256);
+                  const px = id.data;
+                  // Fine mineral aggregate + micro-grain asphalt/concrete relief (0 extra DC!)
+                  let seed = 1337;
+                  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+                  for (let i = 0; i < px.length; i += 4) {
+                    const n = Math.floor(88 + rnd() * 80);
+                    px[i] = px[i + 1] = px[i + 2] = n;
+                    px[i + 3] = 255;
+                  }
+                  dg.putImageData(id, 0, 0);
+                  // Subtle concrete hairline seams & mineral speckles
+                  dg.strokeStyle = 'rgba(40,40,40,0.32)';
+                  dg.lineWidth = 1;
+                  for (let k = 0; k < 256; k += 64) {
+                    dg.beginPath(); dg.moveTo(k, 0); dg.lineTo(k, 256); dg.stroke();
+                    dg.beginPath(); dg.moveTo(0, k); dg.lineTo(256, k); dg.stroke();
+                  }
+                  const bt = new THREE.CanvasTexture(dc);
+                  bt.wrapS = bt.wrapT = THREE.RepeatWrapping;
+                  bt.repeat.set(22, 22);
+                  bt.anisotropy = Math.min(8, _maxAniso);
+                  window._roadDetailBump = bt;
+                }
+                if (m.map) { m.map.anisotropy = Math.min(8, _maxAniso); m.map.needsUpdate = true; }
+                const rm = new THREE.MeshStandardMaterial({
+                  color: baseCol,
+                  map: m.map || null,
+                  bumpMap: window._roadDetailBump,
+                  bumpScale: 0.095,
+                  roughness: 0.86,
+                  metalness: 0.05,
+                  envMapIntensity: 0.35,
+                  emissive: new THREE.Color(0x202834),
+                  emissiveIntensity: 0.24,
+                  side: m.side
+                });
+                markSharedResource(rm);
+                return rm;
+              }
               const lm = new THREE.MeshLambertMaterial({
                 color: baseCol,
                 map: m.map || null,
-                emissive: m.emissive ? m.emissive.clone() : new THREE.Color(isRoadMesh ? 0x283240 : 0x0e141c),
+                emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x0e141c),
                 emissiveMap: m.emissiveMap || null,
-                emissiveIntensity: m.emissiveIntensity !== undefined && m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > 0.01) ? m.emissiveIntensity : (isRoadMesh ? 0.36 : 0.14),
+                emissiveIntensity: m.emissiveIntensity !== undefined && m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > 0.01) ? m.emissiveIntensity : 0.14,
                 transparent: !!m.transparent,
                 opacity: m.opacity !== undefined ? m.opacity : 1.0,
                 side: m.side
@@ -6327,6 +6372,48 @@
       }
     }
 
+    function getNaturalFaceTexture(srcTex) {
+      if (!srcTex || !srcTex.image) return null;
+      window._naturalFaceTexCache = window._naturalFaceTexCache || new WeakMap();
+      if (window._naturalFaceTexCache.has(srcTex)) return window._naturalFaceTexCache.get(srcTex);
+      try {
+        const img = srcTex.image;
+        const w = Math.min(512, img.width || 256);
+        const h = Math.min(512, img.height || 256);
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const id = ctx.getImageData(0, 0, w, h);
+        const d = id.data;
+        // Neutralize pink/reddish lipstick pixels into natural warm masculine skin tone!
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const redExcess = r - Math.max(g, b);
+          if (r > 105 && redExcess > 24 && r > g * 1.24) {
+            const blend = Math.min(0.88, (redExcess - 22) / 55);
+            const targetR = r * 0.88 + g * 0.12;
+            const targetG = g * 0.70 + r * 0.30;
+            const targetB = b * 0.65 + r * 0.25;
+            d[i]     = Math.round(r * (1 - blend) + targetR * blend);
+            d[i + 1] = Math.round(g * (1 - blend) + targetG * blend);
+            d[i + 2] = Math.round(b * (1 - blend) + targetB * blend);
+          }
+        }
+        ctx.putImageData(id, 0, 0);
+        const nTex = new THREE.CanvasTexture(cv);
+        nTex.flipY = srcTex.flipY;
+        nTex.colorSpace = srcTex.colorSpace;
+        nTex.wrapS = srcTex.wrapS;
+        nTex.wrapT = srcTex.wrapT;
+        nTex.anisotropy = Math.min(8, _maxAniso);
+        nTex.needsUpdate = true;
+        window._naturalFaceTexCache.set(srcTex, nTex);
+        return nTex;
+      } catch (_) {
+        return null;
+      }
+    }
+
     function attachCyberpunkRigToFighter(f) {
       const slot = _rigAssets.cyberpunk;
       if (!slot || !slot.loaded || f.rigAttached) return;
@@ -6402,12 +6489,14 @@
               child.visible = false;
               return;
             }
-            // Brighten head skin naturally (avoid reddish tint)
+            // Brighten head skin naturally & strip pink/red lipstick tint from face texture!
             if (n === 'object_78' || gn.includes('head') || n.includes('head')) {
-              mat.color = new THREE.Color(0xf7dfc9);
+              const natMap = getNaturalFaceTexture(mat.map);
+              if (natMap) mat.map = natMap;
+              mat.color = new THREE.Color(0xf7e3d0);
               if (mat.emissive) {
-                mat.emissive = new THREE.Color(0x40352c);
-                mat.emissiveIntensity = 0.12;
+                mat.emissive = new THREE.Color(0x382f28);
+                mat.emissiveIntensity = 0.10;
               }
             }
             // Object_68=Arm, Object_70=Body, Object_74=Hood (skinned meshes in cyberpunk-hero.glb)
@@ -11548,9 +11637,9 @@
         const camC = state.activeCar
           ? { d: 11.8, h: 4.2, lookY: 1.58, ahead: 4.4, side: 0 }
           : [
-              { d:  6.4, h: 2.75, lookY: 1.56, ahead: 1.8, side: 0.55 }, // GTA V close over-the-shoulder
+              { d:  5.4, h: 2.42, lookY: 1.54, ahead: 1.6, side: 0.48 }, // GTA V close over-the-shoulder
               { d: 13.5, h: 6.20, lookY: 1.55, ahead: 1.5, side: 0.00 }, // wide city view
-              { d:  4.9, h: 1.85, lookY: 1.62, ahead: 2.6, side: 0.42 }  // cinematic low angle
+              { d:  4.3, h: 1.72, lookY: 1.58, ahead: 2.2, side: 0.36 }  // cinematic low angle
             ][state.cameraMode];
         // Dynamic GTA V FOV pulse on foot (sprint / dash) — car FOV handled in car loop
         if (!state.activeCar && player) {
