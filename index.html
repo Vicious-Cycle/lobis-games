@@ -3994,10 +3994,10 @@
             if (p.parent) p.parent.remove(p);
             eliseInner.add(p);
           });
-          // Center Lotus Elise at origin & align front hood (-X) toward +Z driving direction
-          eliseInner.position.set(-34.03, -0.21, 13.11);
+          // Center Lotus Elise at origin, straighten baked -7.94° yaw in cyber-city.glb, & align front hood (-X) toward +Z driving direction
+          eliseInner.position.set(-34.063, -0.21, 13.116);
           elisePivot.add(eliseInner);
-          elisePivot.rotation.y = Math.PI * 0.5;
+          elisePivot.rotation.y = Math.PI * 0.5 + 0.13858;
           // Bigger, more imposing glossy sports-car scale!
           elisePivot.scale.setScalar(0.84);
           window._eliseMeshGroup = elisePivot;
@@ -4069,9 +4069,9 @@
         // Twin glowing rear brake/tail lights (dim ruby when driving, blazing red when braking/reversing!)
         const tailLightMat = new THREE.MeshBasicMaterial({ color: 0x991b1b, transparent: true, opacity: 0.0 });
         const tailGlowMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
-        const tailZ = def.model === 'elise' ? -3.44 : -2.35;
+        const tailZ = def.model === 'elise' ? -3.40 : -2.35;
         const tailY = def.model === 'elise' ? 1.38 : 0.92;
-        const tailX = def.model === 'elise' ? 1.18 : 0.72;
+        const tailX = def.model === 'elise' ? 1.04 : 0.72;
         [-tailX, tailX].forEach((lx) => {
           const lens = new THREE.Mesh(new THREE.CircleGeometry(def.model === 'elise' ? 0.14 : 0.14, 12).rotateY(Math.PI), tailLightMat);
           lens.position.set(lx, tailY, tailZ);
@@ -4618,9 +4618,9 @@
       const rb = f.rigBones;
       const duck = opts.duck || 0;
       if (rb) {
-        if (rb.Spine) rb.Spine.rotation.x += duck * 0.24;
-        if (rb.Spine1) rb.Spine1.rotation.x += duck * 0.18;
-        if (rb.Head) rb.Head.rotation.x += duck * 0.22;
+        if (rb.Spine) rb.Spine.rotation.x = duck * 0.24;
+        if (rb.Spine1) rb.Spine1.rotation.x = duck * 0.18;
+        if (rb.Head) rb.Head.rotation.x = duck * 0.22;
       } else if (f.bones) {
         f.bones.torso.rotation.x = duck * 0.35;
       }
@@ -4983,9 +4983,9 @@
             c.tailGlowMat.opacity = isBraking ? 0.78 : 0.16;
           }
           // Twin rear exhaust smoke puffs (turns blue/orange flame during Nitro!)
-          const exBack = c.model === 'elise' ? 3.68 : 2.45;
+          const exBack = c.model === 'elise' ? 3.60 : 2.45;
           const exY = c.model === 'elise' ? 0.44 : 0.42;
-          const exSpread = c.model === 'elise' ? 0.46 : 0.36;
+          const exSpread = c.model === 'elise' ? 0.44 : 0.36;
           if (state.nitroTimer > 0) {
             const exX = c.pos.x - nfx * exBack, exZ = c.pos.z - nfz * exBack;
             spawnParticles(_tmpVecA.set(exX + nrx * exSpread, exY, exZ + nrz * exSpread), 0x38bdf8, 2, 7.5);
@@ -5506,12 +5506,16 @@
     }
 
     function setNpcAnim(npcObj, animName, speed = 1.0) {
-      if (!npcObj || !npcObj._mixer || !npcObj._clips || npcObj._curAnim === animName) return;
+      if (!npcObj || !npcObj._mixer || !npcObj._clips) return;
+      if (npcObj._curAnim === animName) {
+        if (npcObj._curAction) npcObj._curAction.setEffectiveTimeScale(speed);
+        return;
+      }
       const clip = npcObj._clips[animName] || npcObj._clips['walk'] || npcObj._clips['idle'];
       if (!clip) return;
       const next = npcObj._mixer.clipAction(clip);
       next.reset().setEffectiveTimeScale(speed).setEffectiveWeight(1).play();
-      if (npcObj._curAction) npcObj._curAction.crossFadeTo(next, 0.14, true);
+      if (npcObj._curAction && npcObj._curAction !== next) npcObj._curAction.crossFadeTo(next, 0.20, false);
       npcObj._curAction = next;
       npcObj._curAnim = animName;
     }
@@ -5678,57 +5682,42 @@
         ? !!(state.isSprinting || input.keys['ShiftLeft'] || input.keys['ShiftRight'])
         : (hSpd > 7.5);
 
-      // Real Mixamo motion-capture playback (Finisher -> Punch -> Sprint/Walk) — ZERO crossFade freeze!
+      // Only use Mixamo clip for dramatic Finisher; walk/run/idle/punch use our clean character-space rig (zero twisted arms/shoulders!)
       if (f.cyberMixer && f.cyberActions && !isDisabled) {
         const acts = f.cyberActions;
         const isFin = f.isPlayer && typeof finisherState !== 'undefined' && finisherState.active && acts.finisher;
-        const isPunch = !isFin && f.attackAnim > 0.01 && acts.punch;
-        const freshPunch = isPunch && (f.attackAnim > (f._lastAttackAnim || 0) + 0.04);
         f._lastAttackAnim = f.attackAnim || 0;
 
-        let want = null;
-        let ts = 1.0;
         if (isFin) {
-          want = 'finisher';
-          ts = 1.0;
-        } else if (isPunch) {
-          want = 'punch';
-          ts = 1.65;
-        } else if (isMoving && (acts.run || acts.walk)) {
-          want = (isRun && acts.run) ? 'run' : (acts.walk ? 'walk' : 'run');
-          ts = want === 'run'
-            ? THREE.MathUtils.clamp(hSpd / 11.5, 0.85, 1.45)
-            : THREE.MathUtils.clamp(hSpd / 4.8, 0.82, 1.35);
-        }
-
-        if (want && acts[want]) {
-          const next = acts[want];
-          if (f.cyberActiveAnim !== want || freshPunch) {
+          const next = acts.finisher;
+          if (f.cyberActiveAnim !== 'finisher') {
             Object.keys(acts).forEach((k) => {
-              if (k !== want && acts[k]) acts[k].stop();
+              if (k !== 'finisher' && acts[k]) acts[k].stop();
             });
             next.enabled = true;
             next.paused = false;
             next.reset();
-            next.setEffectiveTimeScale(ts);
+            next.setEffectiveTimeScale(1.0);
             next.setEffectiveWeight(1.0);
             next.play();
-            f.cyberActiveAnim = want;
+            f.cyberActiveAnim = 'finisher';
           } else {
             next.enabled = true;
             next.paused = false;
             next.setEffectiveWeight(1.0);
-            next.setEffectiveTimeScale(ts);
+            next.setEffectiveTimeScale(1.0);
           }
           f.cyberMixer.update(Math.min(dt, 0.05));
           return;
         } else if (f.cyberActiveAnim) {
           f.cyberMixer.stopAllAction();
           f.cyberActiveAnim = null;
+          if (bm.hips) bm.hips.bone.position.copy(bm.hips.restP);
         }
       } else if (f.cyberMixer && f.cyberActiveAnim) {
         f.cyberMixer.stopAllAction();
         f.cyberActiveAnim = null;
+        if (bm.hips) bm.hips.bone.position.copy(bm.hips.restP);
       }
       const freq = isRun ? Math.min(13.5, 7.8 + hSpd * 0.32) : (isMoving ? 6.4 : 2.3);
       f.cyberPhase = (f.cyberPhase || 0) + dt * freq;
@@ -10099,13 +10088,9 @@
               }
             }
             [ambientNpcs.viana, ambientNpcs.sanaz, ambientNpcs.delara, ambientNpcs.zara, ambientNpcs.dina, ambientNpcs.strangerGirl, ambientNpcs.sogand].filter(Boolean).forEach((n) => {
-              const refPos = (n === ambientNpcs.delara && ambientNpcs.delaraBike) ? ambientNpcs.delaraBike.position : n.root.position;
-              const dSq = camera.position.distanceToSquared(refPos);
-              const far = dSq > 54 * 54;
-              n.root.visible = !far;
-              if (!far && n._mixer) {
-                if (dSq < 26 * 26) n._mixer.update(dt);
-                else if (dSq < 42 * 42 && (_animTick & 1) === 0) n._mixer.update(dt * 2);
+              const isVisible = (n === ambientNpcs.delara && ambientNpcs.delaraBike) ? ambientNpcs.delaraBike.visible : n.root.visible;
+              if (isVisible && n._mixer) {
+                n._mixer.update(Math.min(dt, 0.05));
               }
             });
             // Post-mixer seated cycling pose & smooth pedaling animation for Delara on bicycle!
@@ -10180,23 +10165,14 @@
             ];
             for (let mi = 0; mi < maleList.length; mi++) {
               const m = maleList[mi];
-              if (!m || !m.root) continue;
-              const dSq = camera.position.distanceToSquared(m.root.position);
-              const far = dSq > 54 * 54;
-              m.root.visible = !far;
-              if (!far && m._mixer) {
-                if (dSq < 26 * 26) m._mixer.update(dt);
-                else if (dSq < 42 * 42 && ((_animTick + mi) & 1) === 0) m._mixer.update(dt * 2);
-              }
+              if (!m || !m.root || !m.root.visible) continue;
+              if (m._mixer) m._mixer.update(Math.min(dt, 0.05));
             }
-            ambientNpcs.wallPeekers.forEach((wp, wi) => {
-              if (!wp.mesh || !wp.mesh.root) return;
-              const dSq = camera.position.distanceToSquared(wp.mesh.root.position);
-              const far = dSq > 48 * 48;
-              wp.mesh.root.visible = !far;
-              if (!far && wp.mesh._mixer && ((_animTick + wi) & 1) === 0) wp.mesh._mixer.update(dt * 2);
+            ambientNpcs.wallPeekers.forEach((wp) => {
+              if (!wp.mesh || !wp.mesh.root || !wp.mesh.root.visible) return;
+              if (wp.mesh._mixer) wp.mesh._mixer.update(Math.min(dt, 0.05));
             });
-            // Post-mixer alternating picnic chill animation for Yashar & Ali (safe Spine/Head nodding!)
+            // Post-mixer alternating picnic chill animation for Yashar & Ali (absolute angles — ZERO accumulation/jitter!)
             const yW2 = ambientNpcs.whippables && ambientNpcs.whippables.find(w => w.key === 'yashar');
             const aW2 = ambientNpcs.whippables && ambientNpcs.whippables.find(w => w.key === 'ali');
             const pPhase = (time * 0.42) % 2.0;
@@ -10206,15 +10182,15 @@
               const lean = isMyTurn ? Math.sin((pPhase % 1.0) * Math.PI) : 0;
               const nod = Math.sin(time * 2.1 + phaseOffset);
               if (rb.Spine) {
-                rb.Spine.rotation.x += -0.18 + lean * 0.34 + nod * 0.05;
-                rb.Spine.rotation.z += Math.sin(time * 1.4 + phaseOffset) * 0.06;
+                rb.Spine.rotation.x = -0.14 + lean * 0.28 + nod * 0.04;
+                rb.Spine.rotation.z = Math.sin(time * 1.4 + phaseOffset) * 0.05;
               }
               if (rb.Spine1) {
-                rb.Spine1.rotation.x += lean * 0.26;
+                rb.Spine1.rotation.x = lean * 0.22;
               }
               if (rb.Head) {
-                rb.Head.rotation.x += -0.32 + lean * 0.42 + nod * 0.12;
-                rb.Head.rotation.y += Math.sin(time * 1.1 + phaseOffset) * 0.14;
+                rb.Head.rotation.x = -0.22 + lean * 0.34 + nod * 0.10;
+                rb.Head.rotation.y = Math.sin(time * 1.1 + phaseOffset) * 0.12;
               }
             };
             if (ambientNpcs.yashar && (!yW2 || (yW2._fleeTimer <= 0 && !yW2._returning))) {
@@ -10223,13 +10199,13 @@
             if (ambientNpcs.ali && (!aW2 || (aW2._fleeTimer <= 0 && !aW2._returning))) {
               applyPicnicChillBones(ambientNpcs.ali, pPhase >= 1.0, 1.8);
             }
-            // Ramin kneeling & bowing dramatically at Stranger Girl's feet!
+            // Ramin kneeling & bowing dramatically at Stranger Girl's feet (absolute angles — ZERO accumulation!)
             if (ambientNpcs.raminKneeling && ambientNpcs.ramin && ambientNpcs.ramin._rigBones) {
               const rb = ambientNpcs.ramin._rigBones;
               const bow = Math.sin(time * 6.5) * 0.16;
-              if (rb.Spine) rb.Spine.rotation.x += 0.42 + bow;
-              if (rb.Spine1) rb.Spine1.rotation.x += 0.34 + bow;
-              if (rb.Head) rb.Head.rotation.x += 0.28 + bow * 0.8;
+              if (rb.Spine) rb.Spine.rotation.x = 0.42 + bow;
+              if (rb.Spine1) rb.Spine1.rotation.x = 0.34 + bow;
+              if (rb.Head) rb.Head.rotation.x = 0.28 + bow * 0.8;
             }
           }
         }
