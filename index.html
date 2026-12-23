@@ -12693,9 +12693,9 @@
         });
       };
 
-      addTrioMember(mahdiF,   'mahdi', 0.0,  10.55,  0.00, -1.00, 0.00, false);
-      addTrioMember(seyedNpc, 'seyed', -2.75, 11.15, -0.78, -0.62, 0.06, true);
-      addTrioMember(mhF,      'mh',     2.75, 11.15,  0.78, -0.62, 0.10, false);
+      addTrioMember(mahdiF,   'mahdi',  0.00, 8.20,  0.00, -1.00, 0.00, false);
+      addTrioMember(seyedNpc, 'seyed', -1.65, 8.75, -0.78, -0.62, 0.06, true);
+      addTrioMember(mhF,      'mh',     1.65, 8.75,  0.78, -0.62, 0.10, false);
 
       // 2-point cinematic cutscene lighting so hero & trio faces look crisp and natural (zero washout)
       try {
@@ -12708,10 +12708,14 @@
         introState.introRimLight = rimLight;
       } catch (e) { logSoftError('c18', e); }
 
-      // Set opening camera cleanly on frame 0
-      camera.position.set(0, 1.9, 7.6);
-      camera.lookAt(0, 2.35, 20.5);
-      camLookTarget.set(0, 2.35, 20.5);
+      // Set opening camera cleanly IN FRONT of the trio (z=10.2 > 8.75) so NOTHING blocks the door!
+      const _startIsP = (camera.aspect || 1) < 1.0;
+      const _startFov = _startIsP ? 68 : initFov;
+      camera.fov = _startFov;
+      camera.updateProjectionMatrix();
+      camera.position.set(0, 2.05, 10.2);
+      camera.lookAt(0, 2.05, 20.5);
+      camLookTarget.set(0, 2.05, 20.5);
       whipInst.visible = false;
     }
 
@@ -13003,14 +13007,14 @@
             const nod = Math.sin(t * 6.0) * 0.08;
             let pointAmt = 0.0;
             if (t >= 8.95 && t < 10.75) {
-              // Smoothly turn whole body & point right arm STRAIGHT toward Seyed (-2.75, 11.15)!
-              const sy = Math.atan2(-2.75 - r.startPos.x, 11.15 - r.startPos.z);
+              // Smoothly turn whole body & point right arm STRAIGHT toward Seyed (-1.65, 8.75)!
+              const sy = Math.atan2(-1.65 - r.startPos.x, 8.75 - r.startPos.z);
               const pk = easeInOut(clamp01((t - 8.95) / 0.38)) * (1 - easeInOut(clamp01((t - 10.35) / 0.40)));
               targetYaw = lerpAngle(targetYaw, sy, pk);
               pointAmt = pk;
             } else if (t >= 10.75 && t < 12.75) {
-              // Smoothly turn whole body & point right arm STRAIGHT toward MohammadHossein (+2.75, 11.15)!
-              const my = Math.atan2(2.75 - r.startPos.x, 11.15 - r.startPos.z);
+              // Smoothly turn whole body & point right arm STRAIGHT toward MohammadHossein (+1.65, 8.75)!
+              const my = Math.atan2(1.65 - r.startPos.x, 8.75 - r.startPos.z);
               const pk = easeInOut(clamp01((t - 10.75) / 0.38)) * (1 - easeInOut(clamp01((t - 12.35) / 0.40)));
               targetYaw = lerpAngle(targetYaw, my, pk);
               pointAmt = pk;
@@ -13068,70 +13072,78 @@
         if (cardEl) cardEl.classList.add('show');
       }
 
-      // 5. CONTINUOUS GTA V VOICE-SYNCED CAMERA (ZERO teleports / ZERO cross-map jumps!)
-      const driftX = Math.sin(t * 1.05) * 0.10;
-      const driftY = Math.cos(t * 0.88) * 0.04;
-      let targetFov = initFov;
+      // 5. ASPECT-AWARE CONTINUOUS GTA V VOICE-SYNCED CAMERA (ZERO clipping, ZERO snaps, ZERO blockers!)
+      const isP = (camera.aspect || 1) < 1.0;
+      const baseFov = isP ? 68 : initFov;
+      const driftX = Math.sin(t * 1.05) * 0.08;
+      const driftY = Math.cos(t * 0.88) * 0.03;
+      let targetFov = baseFov;
       const cp = introState._camPos, cl = introState._camLook;
+      const xStop = isP ? 0.65 : 1.35;
+      const xWhip = isP ? 3.10 : 2.60;
+      const zWhip = isP ? 9.40 : 11.00;
       if (t < 1.40) {
+        // Opening shot: positioned at z=10.2 (IN FRONT of trio at 8.2..8.75) — zero back-of-head blocker!
         const k = easeOut(t / 1.40);
-        cp.set(driftX, THREE.MathUtils.lerp(2.05, 1.72, k) + driftY, THREE.MathUtils.lerp(7.6, 10.6, k));
-        cl.set(0, 2.30, 20.2);
-        targetFov = initFov - 3 * k;
+        cp.set(driftX, THREE.MathUtils.lerp(2.05, 1.85, k) + driftY, THREE.MathUtils.lerp(10.2, 10.0, k));
+        cl.set(0, THREE.MathUtils.lerp(2.05, 1.75, k), THREE.MathUtils.lerp(20.5, 20.0, k));
+        targetFov = baseFov - 2 * k;
       } else if (t < 3.10) {
+        // Smooth side arc past the heroes to frame Mahdi cleanly from the front
         const k = easeInOut((t - 1.40) / 1.70);
-        cp.set(THREE.MathUtils.lerp(0.0, 1.65, k) + driftX, THREE.MathUtils.lerp(1.72, 1.78, k) + driftY, THREE.MathUtils.lerp(10.6, 13.8, k));
-        cl.set(0, THREE.MathUtils.lerp(2.30, 1.55, k), THREE.MathUtils.lerp(20.2, 10.55, k));
-        targetFov = initFov - 3;
+        const arcOut = Math.sin(k * Math.PI) * (isP ? 1.55 : 1.15);
+        cp.set(THREE.MathUtils.lerp(0.0, xStop, k) + arcOut + driftX * 0.5, THREE.MathUtils.lerp(1.85, 1.90, k) + driftY, THREE.MathUtils.lerp(10.0, 13.8, k));
+        cl.set(0, THREE.MathUtils.lerp(1.75, 1.45, k), THREE.MathUtils.lerp(20.0, 8.35, k));
+        targetFov = baseFov - 2;
       } else if (t < 8.95) {
-        // Close-medium glide around Mahdi Femboy greeting the bosses
+        // Close-medium glide centered on Mahdi Femboy (completely clear of heroes at z=15.5)
         const k = easeInOut((t - 3.10) / 5.85);
-        cp.set(THREE.MathUtils.lerp(1.65, -1.55, k) + driftX, 1.78 + driftY, THREE.MathUtils.lerp(13.8, 13.9, k));
-        cl.set(0.0, 1.55, 10.55);
-        targetFov = initFov - 4;
+        cp.set(THREE.MathUtils.lerp(xStop, -xStop, k) + driftX, 1.90 + driftY, THREE.MathUtils.lerp(13.8, 14.1, k));
+        cl.set(0.0, 1.45, 8.35);
+        targetFov = baseFov - 2;
       } else if (t < 10.75) {
-        // Locked medium shot framing Mahdi + Seyed (-2.75, 11.15) cleanly inside frame!
+        // Locked medium shot framing Mahdi (0, 8.20) + Seyed (-1.65, 8.75) cleanly inside frame
         const k = easeInOut((t - 8.95) / 0.55);
-        cp.set(THREE.MathUtils.lerp(-1.55, -1.65, k) + driftX * 0.4, 1.82 + driftY * 0.6, THREE.MathUtils.lerp(13.9, 15.6, k));
-        cl.set(THREE.MathUtils.lerp(0.0, -1.35, k), 1.54, 11.00);
-        targetFov = initFov - 2;
+        cp.set(THREE.MathUtils.lerp(-xStop, -0.95, k) + driftX * 0.4, THREE.MathUtils.lerp(1.90, 1.95, k) + driftY * 0.6, THREE.MathUtils.lerp(14.1, 14.3, k));
+        cl.set(THREE.MathUtils.lerp(0.0, -0.82, k), 1.45, THREE.MathUtils.lerp(8.35, 8.50, k));
+        targetFov = baseFov;
       } else if (t < 12.75) {
-        // Locked medium shot framing Mahdi + MohammadHossein (+2.75, 11.15) cleanly inside frame!
+        // Locked medium shot framing Mahdi (0, 8.20) + MohammadHossein (+1.65, 8.75) cleanly inside frame
         const k = easeInOut((t - 10.75) / 0.65);
-        cp.set(THREE.MathUtils.lerp(-1.65, 1.65, k) + driftX * 0.4, 1.82 + driftY * 0.6, 15.6);
-        cl.set(THREE.MathUtils.lerp(-1.35, 1.35, k), 1.54, 11.00);
-        targetFov = initFov - 2;
+        cp.set(THREE.MathUtils.lerp(-0.95, 0.95, k) + driftX * 0.4, 1.95 + driftY * 0.6, 14.3);
+        cl.set(THREE.MathUtils.lerp(-0.82, 0.82, k), 1.45, 8.50);
+        targetFov = baseFov;
       } else if (t < 16.35) {
-        // Smooth pullback locked squarely on all 3 characters while Mahdi finishes his FULL last line
+        // Wide shot framing ALL 3 characters (even on narrow 412x915 portrait phones!) in front of heroes & portal
         const k = easeInOut((t - 12.75) / 3.60);
-        cp.set(THREE.MathUtils.lerp(1.65, 0.0, k), THREE.MathUtils.lerp(1.82, 2.08, k) + driftY * 0.6, THREE.MathUtils.lerp(15.6, 16.2, k));
-        cl.set(THREE.MathUtils.lerp(1.35, 0.0, k), 1.55, 10.95);
-        targetFov = initFov - 1;
+        cp.set(THREE.MathUtils.lerp(0.95, 0.0, k), THREE.MathUtils.lerp(1.95, 2.18, k) + driftY * 0.5, THREE.MathUtils.lerp(14.3, 14.6, k));
+        cl.set(THREE.MathUtils.lerp(0.82, 0.0, k), 1.45, 8.55);
+        targetFov = baseFov + 4 * k;
       } else if (t < 17.85) {
-        // Continuous whip #1 shot (starts right where previous shot ended!)
+        // Continuous whip #1 shot (sweeps cleanly OUTSIDE trio left edge, zero snap at t=17.22!)
         if (t < 17.22) {
           const k = easeInOut((t - 16.35) / 0.87);
-          cp.set(THREE.MathUtils.lerp(0.0, -2.25, k), THREE.MathUtils.lerp(2.08, 1.58, k) + driftY * 0.5, THREE.MathUtils.lerp(16.2, 11.4, k));
-          cl.set(THREE.MathUtils.lerp(0.0, -0.85, k), THREE.MathUtils.lerp(1.55, 1.65, k), THREE.MathUtils.lerp(10.95, 14.2, k));
-          targetFov = initFov - 3 * k;
+          cp.set(THREE.MathUtils.lerp(0.0, -xWhip, k), THREE.MathUtils.lerp(2.18, 1.82, k) + driftY * 0.4, THREE.MathUtils.lerp(14.6, zWhip, k));
+          cl.set(THREE.MathUtils.lerp(0.0, -0.35, k), THREE.MathUtils.lerp(1.45, 1.50, k), THREE.MathUtils.lerp(8.55, 15.2, k));
+          targetFov = THREE.MathUtils.lerp(baseFov + 4, baseFov, k);
         } else {
           const rk = easeOut(clamp01((t - 17.22) / 0.63));
-          cp.set(THREE.MathUtils.lerp(-3.15, -1.8, rk), THREE.MathUtils.lerp(1.58, 2.05, rk), THREE.MathUtils.lerp(11.4, 9.6, rk));
-          cl.set(THREE.MathUtils.lerp(-1.05, 0.0, rk), THREE.MathUtils.lerp(1.65, 1.48, rk), THREE.MathUtils.lerp(14.2, 12.8, rk));
-          targetFov = initFov + 2 * rk;
+          cp.set(THREE.MathUtils.lerp(-xWhip, -xWhip * 0.68, rk), THREE.MathUtils.lerp(1.82, 2.08, rk), THREE.MathUtils.lerp(zWhip, 9.8, rk));
+          cl.set(THREE.MathUtils.lerp(-0.35, 0.0, rk), THREE.MathUtils.lerp(1.50, 1.48, rk), THREE.MathUtils.lerp(15.2, 14.6, rk));
+          targetFov = baseFov + 2 * rk;
         }
       } else if (t < 20.15) {
-        // Continuous arc over to whip #2 (NO horizontal teleport!)
+        // Continuous arc across front to whip #2 (zero snap at t=18.64!)
         if (t < 18.64) {
           const k = easeInOut((t - 17.85) / 0.79);
-          cp.set(THREE.MathUtils.lerp(-1.8, 2.95, k), THREE.MathUtils.lerp(2.05, 1.62, k) + driftY * 0.5, THREE.MathUtils.lerp(9.6, 11.4, k));
-          cl.set(THREE.MathUtils.lerp(0.0, 1.05, k), THREE.MathUtils.lerp(1.48, 1.65, k), THREE.MathUtils.lerp(12.8, 14.2, k));
-          targetFov = initFov - 2 * k;
+          cp.set(THREE.MathUtils.lerp(-xWhip * 0.68, xWhip, k), THREE.MathUtils.lerp(2.08, 1.82, k) + driftY * 0.4, THREE.MathUtils.lerp(9.8, zWhip, k));
+          cl.set(THREE.MathUtils.lerp(0.0, 0.35, k), THREE.MathUtils.lerp(1.48, 1.50, k), THREE.MathUtils.lerp(14.6, 15.2, k));
+          targetFov = THREE.MathUtils.lerp(baseFov + 2, baseFov, k);
         } else {
           const rk = easeOut(clamp01((t - 18.64) / 1.51));
-          cp.set(THREE.MathUtils.lerp(2.95, 0.25, rk), THREE.MathUtils.lerp(1.62, 2.75, rk), THREE.MathUtils.lerp(11.4, 8.2, rk));
-          cl.set(THREE.MathUtils.lerp(1.05, 0.0, rk), THREE.MathUtils.lerp(1.65, 1.48, rk), THREE.MathUtils.lerp(14.2, 12.8, rk));
-          targetFov = initFov + 3 * (1 - rk);
+          cp.set(THREE.MathUtils.lerp(xWhip, 0.35, rk), THREE.MathUtils.lerp(1.82, 2.65, rk), THREE.MathUtils.lerp(zWhip, 9.0, rk));
+          cl.set(THREE.MathUtils.lerp(0.35, 0.0, rk), THREE.MathUtils.lerp(1.50, 1.48, rk), THREE.MathUtils.lerp(15.2, 14.0, rk));
+          targetFov = THREE.MathUtils.lerp(baseFov + 3, baseFov, rk);
         }
       } else {
         const k = easeInOut(clamp01((t - 20.15) / 1.30));
@@ -13139,16 +13151,16 @@
         const endCamY = 2.42;
         const endCamZ = introState.gameplaySpawnPos.z + 5.4;
         cp.set(
-          THREE.MathUtils.lerp(0.25, endCamX, k),
-          THREE.MathUtils.lerp(2.75, endCamY, k),
-          THREE.MathUtils.lerp(8.2, endCamZ, k)
+          THREE.MathUtils.lerp(0.35, endCamX, k),
+          THREE.MathUtils.lerp(2.65, endCamY, k),
+          THREE.MathUtils.lerp(9.0, endCamZ, k)
         );
         cl.set(
-          THREE.MathUtils.lerp(0, introState.gameplaySpawnPos.x + 0.31, k),
+          THREE.MathUtils.lerp(0.0, introState.gameplaySpawnPos.x + 0.31, k),
           THREE.MathUtils.lerp(1.48, 1.54, k),
-          THREE.MathUtils.lerp(12.8, introState.gameplaySpawnPos.z - 1.6, k)
+          THREE.MathUtils.lerp(14.0, introState.gameplaySpawnPos.z - 1.6, k)
         );
-        targetFov = initFov;
+        targetFov = THREE.MathUtils.lerp(baseFov, initFov, k);
       }
 
       if (introState.portalGroup && t > 20.15) {
