@@ -151,3 +151,11 @@
       });
     }
 
+    function markSharedResource(res) {
+      if (res) {
+        if (!res.userData) res.userData = {};
+        res.userData.shared = true;
+      }
+      return res;
+    }
+

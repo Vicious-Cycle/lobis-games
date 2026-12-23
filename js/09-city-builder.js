@@ -304,14 +304,6 @@
       return { group: grp, body, wheels };
     }
 
-    function markSharedResource(res) {
-      if (res) {
-        if (!res.userData) res.userData = {};
-        res.userData.shared = true;
-      }
-      return res;
-    }
-
     function disposeObject3D(root) {
       if (!root) return;
       root.traverse((obj) => {
