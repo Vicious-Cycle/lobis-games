@@ -737,56 +737,97 @@
     /* ==================== GTA-STYLE OPENING CUTSCENE OVERLAY ==================== */
     #intro-cutscene-ui {
       position: fixed; inset: 0; z-index: 80; pointer-events: none;
-      opacity: 0; transition: opacity 0.35s ease;
+      opacity: 0; transition: opacity 0.42s ease;
     }
     #intro-cutscene-ui.active { opacity: 1; }
     .intro-bar {
-      position: fixed; left: 0; right: 0; height: 11.5vh; min-height: 48px; max-height: 92px;
-      background: #000; z-index: 81;
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      position: fixed; left: 0; right: 0; height: 11vh; min-height: 46px; max-height: 90px;
+      background: linear-gradient(180deg, #000 0%, #05070c 100%); z-index: 81;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    #intro-bar-top { top: 0; transform: translateY(-105%); border-bottom: 1px solid rgba(250, 204, 21, 0.18); }
-    #intro-bar-bot { bottom: 0; transform: translateY(105%); border-top: 1px solid rgba(250, 204, 21, 0.18); }
+    #intro-bar-top { top: 0; transform: translateY(-105%); border-bottom: 1px solid rgba(245, 158, 11, 0.28); }
+    #intro-bar-bot { bottom: 0; transform: translateY(105%); border-top: 1px solid rgba(245, 158, 11, 0.28); }
     #intro-cutscene-ui.active #intro-bar-top,
     #intro-cutscene-ui.active #intro-bar-bot { transform: translateY(0); }
     #intro-vignette {
       position: fixed; inset: 0; z-index: 79; pointer-events: none;
-      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 48%, rgba(0,0,0,0.62) 100%);
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 44%, rgba(2,6,14,0.72) 100%);
     }
     #intro-flash {
       position: fixed; inset: 0; z-index: 82; pointer-events: none;
-      background: radial-gradient(circle at 50% 62%, rgba(254,240,138,0.85), rgba(245,158,11,0.22) 55%, rgba(0,0,0,0) 100%);
+      background: radial-gradient(circle at 50% 64%, rgba(251,191,36,0.52), rgba(180,83,9,0.22) 52%, rgba(0,0,0,0) 100%);
       opacity: 0; transition: opacity 0.08s ease;
     }
-    #intro-title-card {
-      position: fixed; left: 50%; bottom: calc(11.5vh + 22px);
-      transform: translateX(-50%) translateY(18px);
-      z-index: 83; text-align: center; pointer-events: none;
-      opacity: 0; transition: opacity 0.42s ease, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
-      white-space: nowrap;
+    #intro-loc-stamp {
+      position: fixed; left: 26px; bottom: calc(11vh + 22px); z-index: 83;
+      pointer-events: none; text-align: left; direction: rtl;
+      opacity: 0; transform: translateX(-18px);
+      transition: opacity 0.55s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    #intro-title-card.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #intro-loc-stamp.show { opacity: 1; transform: translateX(0); }
+    #intro-loc-city {
+      font-weight: 900; font-size: clamp(0.95rem, 2.6vw, 1.35rem);
+      color: #fef3c7; letter-spacing: 0.4px;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.92), 0 0 18px rgba(245,158,11,0.35);
+      border-right: 3px solid #f59e0b; padding-right: 10px;
+    }
+    #intro-loc-meta {
+      font-weight: 600; font-size: clamp(0.68rem, 1.7vw, 0.82rem);
+      color: rgba(254, 243, 199, 0.78); margin-top: 3px; padding-right: 13px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.95);
+    }
+    #intro-title-card {
+      position: fixed; left: 50%; bottom: calc(11vh + 20px);
+      transform: translateX(-50%) translateY(20px) scale(0.94);
+      z-index: 83; text-align: center; pointer-events: none;
+      opacity: 0; padding: 12px 30px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(6, 9, 18, 0.88), rgba(17, 24, 39, 0.78));
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      box-shadow: 0 18px 46px rgba(0,0,0,0.72), inset 0 1px 0 rgba(254,240,138,0.22), 0 0 28px rgba(245,158,11,0.20);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+      min-width: min(320px, 84vw);
+    }
+    #intro-title-card.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    #intro-title-kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: clamp(0.64rem, 1.6vw, 0.78rem); font-weight: 800;
+      color: #fcd34d; letter-spacing: 0.6px; margin-bottom: 4px;
+    }
+    #intro-title-kicker::before,
+    #intro-title-kicker::after {
+      content: ''; display: inline-block; width: 22px; height: 1.5px;
+      background: linear-gradient(90deg, transparent, #f59e0b);
+    }
+    #intro-title-kicker::after {
+      background: linear-gradient(90deg, #f59e0b, transparent);
+    }
     #intro-title-name {
-      font-weight: 900; font-size: clamp(1.55rem, 5.2vw, 3.05rem); letter-spacing: 0.5px;
-      color: #fef08a;
-      text-shadow: 0 4px 0 rgba(120, 53, 15, 0.95), 0 0 28px rgba(245, 158, 11, 0.85), 0 8px 24px rgba(0,0,0,0.9);
-      line-height: 1.12;
+      font-weight: 900; font-size: clamp(1.75rem, 5.4vw, 3.15rem); letter-spacing: 0.4px;
+      background: linear-gradient(180deg, #fffbeb 0%, #fde047 45%, #f59e0b 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 4px 0 rgba(92, 40, 10, 0.92)) drop-shadow(0 10px 24px rgba(0,0,0,0.9));
+      line-height: 1.15;
+    }
+    #intro-title-rule {
+      width: 68%; height: 1.5px; margin: 7px auto 8px;
+      background: linear-gradient(90deg, transparent, rgba(251,191,36,0.9), transparent);
     }
     #intro-title-sub {
-      display: inline-block; margin-top: 6px; padding: 3px 14px; border-radius: 999px;
-      font-size: clamp(0.76rem, 2.2vw, 0.96rem); font-weight: 800; color: #fff7ed;
-      background: linear-gradient(90deg, rgba(180,83,9,0.2), rgba(180,83,9,0.78), rgba(180,83,9,0.2));
-      border: 1px solid rgba(250, 204, 21, 0.45);
-      text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+      display: block; font-size: clamp(0.76rem, 2.0vw, 0.94rem); font-weight: 700;
+      color: #e2e8f0; letter-spacing: 0.2px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.95);
     }
     #intro-skip-btn {
-      position: fixed; right: 20px; bottom: max(12px, calc((11.5vh - 34px) * 0.5));
+      position: fixed; right: 20px; bottom: max(11px, calc((11vh - 34px) * 0.5));
       z-index: 84; display: none; align-items: center; gap: 6px;
-      background: rgba(15, 23, 42, 0.84);
-      border: 1.5px solid rgba(250, 204, 21, 0.78); color: #fef3c7;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1.5px solid rgba(250, 204, 21, 0.72); color: #fef3c7;
       border-radius: 999px; padding: 7px 16px; font-family: inherit;
       font-size: 0.78rem; font-weight: 800; cursor: pointer; pointer-events: auto;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.6), 0 0 14px rgba(245,158,11,0.28);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.6), 0 0 14px rgba(245,158,11,0.22);
       backdrop-filter: blur(6px);
       transition: transform 0.14s ease, background 0.14s ease;
     }
@@ -1984,9 +2025,15 @@
     <div id="intro-bar-top" class="intro-bar"></div>
     <div id="intro-bar-bot" class="intro-bar"></div>
     <div id="intro-flash"></div>
+    <div id="intro-loc-stamp">
+      <div id="intro-loc-city">اهواز · بلوار مرکزی</div>
+      <div id="intro-loc-meta">ورود رئیس · شهر رفقای بامرام</div>
+    </div>
     <div id="intro-title-card">
+      <div id="intro-title-kicker">فرمانده بی‌رقیب خیابان‌ها</div>
       <div id="intro-title-name">شاهرخ</div>
-      <div id="intro-title-sub">شهر رفقای بامرام</div>
+      <div id="intro-title-rule"></div>
+      <div id="intro-title-sub">حکمران شهر وارد شد · قدرت، ابهت و شلاق</div>
     </div>
     <button type="button" id="intro-skip-btn">رد کردن کات‌سین ⏭</button>
   </div>
@@ -10622,12 +10669,13 @@
 
     // ==================== GAME FLOW ====================
     // ==================== GTA-STYLE CINEMATIC OPENING CUTSCENE ====================
-    const INTRO_DURATION = 8.15;
+    const INTRO_DURATION = 9.0;
     const introState = {
       active: false,
       elapsed: 0,
       doorOpened: false,
       doorWidePlayed: false,
+      locShown: false,
       whipDrawn: false,
       whipCracked: false,
       titleShown: false,
@@ -10636,122 +10684,354 @@
       portalGroup: null,
       leftDoor: null,
       rightDoor: null,
-      backlightMat: null,
-      bowers: [], // { f, npc, origPos, origYaw, isTemp }
+      scorchMat: null,
+      scorchMesh: null,
+      marbleTex: null,
+      bowers: [], // { f, origPos, origYaw, isTemp, delay }
       tempExtras: [],
-      heroTargetStart: new THREE.Vector3(0, 0, 21.8),
-      heroTargetStand: new THREE.Vector3(0, 0, 15.6),
+      heroTargetStart: new THREE.Vector3(0, 0, 22.8),
+      heroTargetDoor: new THREE.Vector3(0, 0, 20.7),
+      heroTargetStand: new THREE.Vector3(0, 0, 15.5),
       gameplaySpawnPos: new THREE.Vector3(-2.5, 0, 16.0),
       allySpawnPos: new THREE.Vector3(2.5, 0, 16.0),
       _camPos: new THREE.Vector3(),
       _camLook: new THREE.Vector3(),
     };
 
+    function _makeIntroMarbleTex() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      const tiles = 4, ts = 256 / tiles;
+      for (let y = 0; y < tiles; y++) {
+        for (let x = 0; x < tiles; x++) {
+          const dark = (x + y) % 2 === 0;
+          g.fillStyle = dark ? '#0d1119' : '#1d222e';
+          g.fillRect(x * ts, y * ts, ts, ts);
+          // Subtle warm marble veining
+          g.strokeStyle = dark ? 'rgba(217,119,6,0.12)' : 'rgba(226,232,240,0.14)';
+          g.lineWidth = 1.4;
+          g.beginPath();
+          g.moveTo(x * ts + 6, y * ts + ((x * 19 + y * 13) % ts));
+          g.bezierCurveTo(x * ts + 24, y * ts + 14, x * ts + 42, y * ts + 52, x * ts + ts - 4, y * ts + 30);
+          g.stroke();
+          // Fine grout border
+          g.strokeStyle = 'rgba(2, 6, 14, 0.72)';
+          g.lineWidth = 1.5;
+          g.strokeRect(x * ts + 0.5, y * ts + 0.5, ts - 1, ts - 1);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      return tex;
+    }
+
+    function _makeIntroLanternHaloTex() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      const gr = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+      gr.addColorStop(0.0, 'rgba(255, 214, 120, 0.85)');
+      gr.addColorStop(0.35, 'rgba(245, 158, 11, 0.36)');
+      gr.addColorStop(0.72, 'rgba(180, 83, 9, 0.08)');
+      gr.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
     function _buildIntroPortal() {
       const grp = new THREE.Group();
       grp.position.set(0, 0, 20.5);
       grp.rotation.y = Math.PI; // Local +Z faces world -Z (toward camera & city skyline!)
 
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.42, metalness: 0.65 });
-      const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.85, emissive: 0x92400e, emissiveIntensity: 0.35 });
-      const neonGoldMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
-      const doorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.36, metalness: 0.55 });
-      const panelMat = new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.5, metalness: 0.4 });
-      const darkRoomMat = new THREE.MeshBasicMaterial({ color: 0x05070d, side: THREE.DoubleSide });
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x161b26, roughness: 0.55, metalness: 0.25 });
+      const stoneTrimMat = new THREE.MeshStandardMaterial({ color: 0x2a3140, roughness: 0.48, metalness: 0.35 });
+      const walnutMat = new THREE.MeshStandardMaterial({ color: 0x1f1410, roughness: 0.62, metalness: 0.14 });
+      const walnutLightMat = new THREE.MeshStandardMaterial({ color: 0x2c1c15, roughness: 0.52, metalness: 0.16 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xd99b26, roughness: 0.26, metalness: 0.88, emissive: 0x6b3b06, emissiveIntensity: 0.28 });
+      const darkIronMat = new THREE.MeshStandardMaterial({ color: 0x0f141e, roughness: 0.38, metalness: 0.72 });
+      const warmAmberMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+      const crimsonMat = new THREE.MeshStandardMaterial({ color: 0x6f151b, roughness: 0.88, metalness: 0.04 });
+      const ceilMat = new THREE.MeshStandardMaterial({ color: 0x0e1017, roughness: 0.75, metalness: 0.2 });
 
-      // Side pillars
-      const pillarGeo = new THREE.BoxGeometry(0.68, 5.5, 0.92);
-      const pL = new THREE.Mesh(pillarGeo, frameMat); pL.position.set(-2.39, 2.75, 0);
-      const pR = new THREE.Mesh(pillarGeo, frameMat); pR.position.set(2.39, 2.75, 0);
-      // Glowing gold vertical trim strips facing outward
-      const stripGeo = new THREE.BoxGeometry(0.08, 4.9, 0.08);
-      const sL = new THREE.Mesh(stripGeo, neonGoldMat); sL.position.set(-2.12, 2.55, 0.47);
-      const sR = new THREE.Mesh(stripGeo, neonGoldMat); sR.position.set(2.12, 2.55, 0.47);
-
-      // Top heavy lintel + neon crown bar
-      const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.78, 1.18), frameMat);
-      lintel.position.set(0, 5.36, 0);
-      const crownTrim = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.14, 0.16), goldMat);
-      crownTrim.position.set(0, 5.02, 0.56);
-      const neonTop = new THREE.Mesh(new THREE.BoxGeometry(4.36, 0.09, 0.09), neonGoldMat);
-      neonTop.position.set(0, 4.92, 0.52);
-
-      // Dark interior chamber behind door + warm golden backlit glow
-      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.4), darkRoomMat);
-      backWall.position.set(0, 2.7, -2.55);
-      const sideWallGeo = new THREE.PlaneGeometry(2.6, 5.4);
-      const wL = new THREE.Mesh(sideWallGeo, darkRoomMat); wL.rotation.y = Math.PI * 0.5; wL.position.set(-2.45, 2.7, -1.25);
-      const wR = new THREE.Mesh(sideWallGeo, darkRoomMat); wR.rotation.y = -Math.PI * 0.5; wR.position.set(2.45, 2.7, -1.25);
-      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.7), darkRoomMat); ceil.rotation.x = Math.PI * 0.5; ceil.position.set(0, 5.15, -1.25);
-
-      const backlightMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
-      const backlight = new THREE.Mesh(new THREE.PlaneGeometry(4.15, 4.85), backlightMat);
-      backlight.position.set(0, 2.48, -2.42);
-
-      // Sleek dark-red/gold welcome runner carpet leading out of the doorway
-      const carpet = new THREE.Mesh(
-        new THREE.BoxGeometry(3.2, 0.04, 8.0),
-        new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.85, metalness: 0.05 })
-      );
-      carpet.position.set(0, 0.02, 3.6);
-      const cTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.045, 8.0), goldMat); cTrimL.position.set(-1.58, 0.022, 3.6);
-      const cTrimR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.045, 8.0), goldMat); cTrimR.position.set(1.58, 0.022, 3.6);
-
-      // Subtle glowing doorway floor light spill
-      const spillMat = new THREE.MeshBasicMaterial({
-        color: 0xf59e0b, transparent: true, opacity: 0.14,
+      const marbleTex = _makeIntroMarbleTex();
+      introState.marbleTex = marbleTex;
+      const marbleMat = new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.22, metalness: 0.28 });
+      const haloTex = _makeIntroLanternHaloTex();
+      introState.haloTex = haloTex;
+      const haloMat = new THREE.MeshBasicMaterial({
+        map: haloTex, transparent: true, opacity: 0.55,
         blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
       });
-      const spill = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 6.2), spillMat);
-      spill.rotation.x = -Math.PI * 0.5;
-      spill.position.set(0, 0.055, 2.6);
 
-      // Two heavy hinged luxury double doors
+      // ---- 1. EXTERIOR ARCHITECTURAL FACADE ----
+      // Stepped dark granite threshold base
+      const step1 = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.16, 1.8), stoneTrimMat);
+      step1.position.set(0, 0.08, 0.55);
+      const step2 = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.08, 1.1), stoneMat);
+      step2.position.set(0, 0.18, 0.18);
+
+      // Flanking heavy fluted pilasters with plinths & brass capitals
+      [-2.58, 2.58].forEach((px) => {
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.55, 1.28), stoneTrimMat);
+        plinth.position.set(px, 0.275, 0.05);
+        const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.92, 4.95, 1.05), stoneMat);
+        shaft.position.set(px, 3.0, 0.0);
+        // Subtle vertical recessed flutes on front face
+        [-0.26, 0, 0.26].forEach((fx) => {
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.45, 0.08), stoneTrimMat);
+          rib.position.set(px + fx, 2.95, 0.54);
+          grp.add(rib);
+        });
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.32, 1.32), stoneTrimMat);
+        cap.position.set(px, 5.45, 0.06);
+        const brassBandBot = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.09, 1.12), brassMat);
+        brassBandBot.position.set(px, 0.62, 0.04);
+        const brassBandTop = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.09, 1.18), brassMat);
+        brassBandTop.position.set(px, 5.26, 0.04);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.045, 4.35, 0.045), warmAmberMat);
+        strip.position.set(px > 0 ? px - 0.48 : px + 0.48, 2.92, 0.52);
+        grp.add(plinth, shaft, cap, brassBandBot, brassBandTop, strip);
+      });
+
+      // Ornate heavy lintel + projecting luxury canopy with recessed downlights
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.65, 0.86, 1.38), stoneMat);
+      lintel.position.set(0, 5.95, 0.05);
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.24, 1.62), stoneTrimMat);
+      cornice.position.set(0, 6.42, 0.14);
+      const crownBrass = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.10, 0.16), brassMat);
+      crownBrass.position.set(0, 5.56, 0.68);
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.22, 1.85), darkIronMat);
+      canopy.position.set(0, 5.18, 1.05);
+      const canopyLip = new THREE.Mesh(new THREE.BoxGeometry(5.68, 0.08, 0.10), brassMat);
+      canopyLip.position.set(0, 5.18, 1.98);
+      // Warm under-canopy downlights
+      [-1.9, -0.95, 0, 0.95, 1.9].forEach((lx) => {
+        const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 12), warmAmberMat);
+        bulb.position.set(lx, 5.06, 1.15);
+        grp.add(bulb);
+      });
+
+      // Flanking stone bollard pedestals with glowing brass lanterns
+      [-2.85, 2.85].forEach((bx) => {
+        const ped = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.18, 0.62), stoneMat);
+        ped.position.set(bx, 0.59, 1.55);
+        const pedCap = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.10, 0.72), brassMat);
+        pedCap.position.set(bx, 1.22, 1.55);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.65, 8), darkIronMat);
+        post.position.set(bx, 1.58, 1.55);
+        const lanternGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.34, 8), warmAmberMat);
+        lanternGlass.position.set(bx, 2.02, 1.55);
+        const lanternCap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.18, 8), darkIronMat);
+        lanternCap.position.set(bx, 2.28, 1.55);
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), haloMat);
+        glow.position.set(bx, 2.02, 1.82);
+        grp.add(ped, pedCap, post, lanternGlass, lanternCap, glow);
+      });
+
+      // ---- 2. DETAILED LUXURY INTERIOR VESTIBULE (ZERO WHITE WALL!) ----
+      const hallDepth = 5.4;
+      const hallFloor = new THREE.Mesh(new THREE.PlaneGeometry(5.1, hallDepth), marbleMat);
+      hallFloor.rotation.x = -Math.PI * 0.5;
+      hallFloor.position.set(0, 0.04, -hallDepth * 0.5);
+
+      const hallCeil = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.25, hallDepth + 0.4), ceilMat);
+      hallCeil.position.set(0, 5.48, -hallDepth * 0.5);
+      // Coffered ceiling beams
+      [-1.1, -2.7, -4.3].forEach((bz) => {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.20, 0.22), walnutMat);
+        beam.position.set(0, 5.26, bz);
+        grp.add(beam);
+      });
+
+      // Dark walnut paneled interior walls with raised vertical brass ribs
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(5.2, 5.6, 0.22), walnutMat);
+      backWall.position.set(0, 2.8, -hallDepth);
+      // Side walls
+      [-2.52, 2.52].forEach((wx) => {
+        const sWall = new THREE.Mesh(new THREE.BoxGeometry(0.22, 5.6, hallDepth), walnutMat);
+        sWall.position.set(wx, 2.8, -hallDepth * 0.5);
+        grp.add(sWall);
+        // Wainscoting chair rail & brass trim inside side walls
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, hallDepth - 0.3), brassMat);
+        rail.position.set(wx > 0 ? wx - 0.13 : wx + 0.13, 1.35, -hallDepth * 0.5);
+        grp.add(rail);
+        [-1.3, -2.8, -4.3].forEach((rz) => {
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.10, 5.2, 0.16), walnutLightMat);
+          rib.position.set(wx > 0 ? wx - 0.12 : wx + 0.12, 2.6, rz);
+          grp.add(rib);
+        });
+        // Interior wall sconce + soft amber halo
+        const scX = wx > 0 ? wx - 0.18 : wx + 0.18;
+        const scBack = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.16), brassMat);
+        scBack.position.set(scX, 3.05, -2.05);
+        const scGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), warmAmberMat);
+        scGlobe.position.set(wx > 0 ? scX - 0.12 : scX + 0.12, 3.12, -2.05);
+        const scGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.45), haloMat);
+        scGlow.rotation.y = wx > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        scGlow.position.set(wx > 0 ? scX - 0.22 : scX + 0.22, 3.12, -2.05);
+        grp.add(scBack, scGlobe, scGlow);
+      });
+
+      // Architectural back wall focal centerpiece: recessed dark slate arch panel + brass diamond frame + grand interior steps
+      const centerRecess = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.3, 0.14), stoneMat);
+      centerRecess.position.set(0, 2.95, -hallDepth + 0.14);
+      const artFrameT = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.10, 0.18), brassMat); artFrameT.position.set(0, 4.6, -hallDepth + 0.18);
+      const artFrameB = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.10, 0.18), brassMat); artFrameB.position.set(0, 1.3, -hallDepth + 0.18);
+      const artFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 3.36, 0.18), brassMat); artFrameL.position.set(-1.35, 2.95, -hallDepth + 0.18);
+      const artFrameR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 3.36, 0.18), brassMat); artFrameR.position.set(1.35, 2.95, -hallDepth + 0.18);
+      // Geometric art-deco gold crown emblem inside the frame (looks badass, NOT flat white!)
+      const decoOuter = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.06), brassMat);
+      decoOuter.rotation.z = Math.PI * 0.25;
+      decoOuter.position.set(0, 3.25, -hallDepth + 0.24);
+      const decoInner = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.68, 0.08), darkIronMat);
+      decoInner.rotation.z = Math.PI * 0.25;
+      decoInner.position.set(0, 3.25, -hallDepth + 0.26);
+      const decoCore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.10), warmAmberMat);
+      decoCore.rotation.z = Math.PI * 0.25;
+      decoCore.position.set(0, 3.25, -hallDepth + 0.28);
+      const decoBarL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.045, 0.06), warmAmberMat); decoBarL.position.set(-0.88, 3.25, -hallDepth + 0.24);
+      const decoBarR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.045, 0.06), warmAmberMat); decoBarR.position.set(0.88, 3.25, -hallDepth + 0.24);
+
+      // Vertical brass pilasters flanking the back artwork
+      [-1.92, 1.92].forEach((rx) => {
+        const bp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 5.2, 0.22), walnutLightMat);
+        bp.position.set(rx, 2.6, -hallDepth + 0.16);
+        const bt = new THREE.Mesh(new THREE.BoxGeometry(0.06, 4.9, 0.06), brassMat);
+        bt.position.set(rx, 2.6, -hallDepth + 0.29);
+        grp.add(bp, bt);
+      });
+
+      // Raised interior marble podium steps with crimson runner & brass side rails
+      for (let si = 0; si < 3; si++) {
+        const stW = 3.8 - si * 0.22;
+        const stD = 1.6 - si * 0.42;
+        const st = new THREE.Mesh(new THREE.BoxGeometry(stW, 0.22, stD), stoneTrimMat);
+        st.position.set(0, 0.11 + si * 0.22, -hallDepth + stD * 0.5 + 0.1);
+        const stRun = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.235, stD + 0.02), crimsonMat);
+        stRun.position.set(0, 0.115 + si * 0.22, -hallDepth + stD * 0.5 + 0.1);
+        grp.add(st, stRun);
+      }
+
+      // Hanging brass & warm-amber globe chandelier above the vestibule center
+      const chRod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8), brassMat);
+      chRod.position.set(0, 4.72, -1.85);
+      const chRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.045, 8, 24), brassMat);
+      chRing.rotation.x = Math.PI * 0.5;
+      chRing.position.set(0, 4.18, -1.85);
+      grp.add(chRod, chRing);
+      for (let gi = 0; gi < 6; gi++) {
+        const ang = (gi / 6) * Math.PI * 2;
+        const gl = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), warmAmberMat);
+        gl.position.set(Math.cos(ang) * 0.68, 4.10, -1.85 + Math.sin(ang) * 0.68);
+        grp.add(gl);
+      }
+      const chHalo = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), haloMat);
+      chHalo.position.set(0, 4.10, -1.85);
+      grp.add(chHalo);
+
+      // Exterior crimson VIP carpet runner leading out from inside the hall across the boulevard
+      const carpet = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.038, 12.2), crimsonMat);
+      carpet.position.set(0, 0.019, 1.75);
+      const cTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.044, 12.2), brassMat); cTrimL.position.set(-1.26, 0.022, 1.75);
+      const cTrimR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.044, 12.2), brassMat); cTrimR.position.set(1.26, 0.022, 1.75);
+
+      // Velvet stanchion posts flanking the outer carpet edge
+      [-1.55, 1.55].forEach((sx) => {
+        [3.6, 6.2].forEach((sz) => {
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.08, 10), brassMat);
+          base.position.set(sx, 0.04, sz);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.92, 8), brassMat);
+          pole.position.set(sx, 0.50, sz);
+          const ball = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), brassMat);
+          ball.position.set(sx, 0.98, sz);
+          grp.add(base, pole, ball);
+        });
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 8), crimsonMat);
+        rope.rotation.x = Math.PI * 0.5;
+        rope.position.set(sx, 0.80, 4.9);
+        grp.add(rope);
+      });
+
+      // ---- 3. UPGRADED LUXURY DOUBLE DOORS (wood, iron, beveled panels & brass studs) ----
       const makeDoorLeaf = (side) => {
         const pivot = new THREE.Group();
-        pivot.position.set(side * 2.05, 0, 0.08);
+        pivot.position.set(side * 2.04, 0, 0.08);
         const leafX = -side * 1.02;
-        const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.04, 4.92, 0.18), doorMat);
-        leaf.position.set(leafX, 2.46, 0);
-        const insetTop = new THREE.Mesh(new THREE.BoxGeometry(1.56, 1.85, 0.22), panelMat);
-        insetTop.position.set(leafX, 3.55, 0);
-        const insetBot = new THREE.Mesh(new THREE.BoxGeometry(1.56, 1.55, 0.22), panelMat);
-        insetBot.position.set(leafX, 1.45, 0);
-        const trimMid = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.09, 0.24), goldMat);
-        trimMid.position.set(leafX, 2.46, 0);
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.02, 4.98, 0.20), walnutMat);
+        leaf.position.set(leafX, 2.49, 0);
+        // Heavy iron perimeter stile frame
+        const borderT = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.22, 0.24), darkIronMat); borderT.position.set(leafX, 4.86, 0);
+        const borderB = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.34, 0.24), darkIronMat); borderB.position.set(leafX, 0.17, 0);
+        const kickPlate = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.26, 0.26), brassMat); kickPlate.position.set(leafX, 0.20, 0);
+        const insetTop = new THREE.Mesh(new THREE.BoxGeometry(1.48, 1.82, 0.24), walnutLightMat); insetTop.position.set(leafX, 3.60, 0);
+        const insetBot = new THREE.Mesh(new THREE.BoxGeometry(1.48, 1.52, 0.24), walnutLightMat); insetBot.position.set(leafX, 1.48, 0);
+        const topTrim = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.06, 0.26), brassMat); topTrim.position.set(leafX, 4.52, 0);
+        const midTrim = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.10, 0.26), brassMat); midTrim.position.set(leafX, 2.48, 0);
+        const botTrim = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.06, 0.26), brassMat); botTrim.position.set(leafX, 0.68, 0);
+        // Decorative brass diamond medallion centered on upper panel
+        const med = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.28), brassMat);
+        med.rotation.z = Math.PI * 0.25;
+        med.position.set(leafX, 3.60, 0);
+        // Tall brushed-brass vertical pull handle
         const handleX = -side * 1.72;
-        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.25, 10), goldMat);
-        handle.position.set(handleX, 2.15, 0.18);
-        const bracketTop = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.16), goldMat); bracketTop.position.set(handleX, 2.65, 0.12);
-        const bracketBot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.16), goldMat); bracketBot.position.set(handleX, 1.65, 0.12);
-        pivot.add(leaf, insetTop, insetBot, trimMid, handle, bracketTop, bracketBot);
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.38, 12), brassMat);
+        handle.position.set(handleX, 2.18, 0.20);
+        const bTop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.18), brassMat); bTop.position.set(handleX, 2.75, 0.13);
+        const bBot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.18), brassMat); bBot.position.set(handleX, 1.61, 0.13);
+        pivot.add(leaf, borderT, borderB, kickPlate, insetTop, insetBot, topTrim, midTrim, botTrim, med, handle, bTop, bBot);
+        // Subtle brass rivet studs on mid rail
+        [-0.65, -0.22, 0.22, 0.65].forEach((rx) => {
+          const stud = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), brassMat);
+          stud.position.set(leafX + rx, 2.48, 0.14);
+          pivot.add(stud);
+        });
         return pivot;
       };
       const leftDoor = makeDoorLeaf(-1);
       const rightDoor = makeDoorLeaf(1);
 
-      grp.add(pL, pR, sL, sR, lintel, crownTrim, neonTop, backWall, wL, wR, ceil, backlight, carpet, cTrimL, cTrimR, spill, leftDoor, rightDoor);
+      grp.add(
+        step1, step2, lintel, cornice, crownBrass, canopy, canopyLip,
+        hallFloor, hallCeil, backWall,
+        centerRecess, artFrameT, artFrameB, artFrameL, artFrameR, decoOuter, decoInner, decoCore, decoBarL, decoBarR,
+        carpet, cTrimL, cTrimR, leftDoor, rightDoor
+      );
       scene.add(grp);
       introState.portalGroup = grp;
       introState.leftDoor = leftDoor;
       introState.rightDoor = rightDoor;
-      introState.backlightMat = backlightMat;
-      introState.spillMat = spillMat;
+
+      // Ground whip-impact glowing scorch ring (fades in on crack!)
+      const scorchMat = new THREE.MeshBasicMaterial({
+        map: haloTex, color: 0xf59e0b, transparent: true, opacity: 0.0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const scorchMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), scorchMat);
+      scorchMesh.rotation.x = -Math.PI * 0.5;
+      scorchMesh.position.set(0, 0.075, 11.75);
+      scene.add(scorchMesh);
+      introState.scorchMat = scorchMat;
+      introState.scorchMesh = scorchMesh;
     }
 
     function _applyBowPoseToEntity(ent, bowAmt) {
       if (!ent) return;
       if (ent.rigBones) {
         const rb = ent.rigBones;
-        if (rb.Spine) rb.Spine.rotation.x = 0.56 * bowAmt;
-        if (rb.Spine1) rb.Spine1.rotation.x = 0.44 * bowAmt;
-        if (rb.Head) rb.Head.rotation.x = 0.34 * bowAmt;
+        if (rb.Spine) rb.Spine.rotation.x = 0.58 * bowAmt;
+        if (rb.Spine1) rb.Spine1.rotation.x = 0.46 * bowAmt;
+        if (rb.Head) rb.Head.rotation.x = 0.36 * bowAmt;
+        if (rb.LeftArm) rb.LeftArm.rotation.x = -0.18 * bowAmt;
+        if (rb.RightArm) rb.RightArm.rotation.x = -0.18 * bowAmt;
       }
       if (ent.bones && ent.bones.torso) {
-        ent.bones.torso.rotation.x = 0.68 * bowAmt;
-        if (ent.bones.head) ent.bones.head.rotation.x = 0.36 * bowAmt;
-        if (ent.bones.leftArm) ent.bones.leftArm.rotation.x = -0.22 * bowAmt;
-        if (ent.bones.rightArm) ent.bones.rightArm.rotation.x = -0.22 * bowAmt;
+        ent.bones.torso.rotation.x = 0.72 * bowAmt;
+        if (ent.bones.head) ent.bones.head.rotation.x = 0.38 * bowAmt;
+        if (ent.bones.leftArm) ent.bones.leftArm.rotation.x = -0.28 * bowAmt;
+        if (ent.bones.rightArm) ent.bones.rightArm.rotation.x = -0.28 * bowAmt;
       }
     }
 
@@ -10763,86 +11043,118 @@
           if (bm[key] && bm[key].bone) bm[key].bone.quaternion.copy(bm[key].restQ);
         }
         if (bm.hips) bm.hips.bone.position.copy(bm.hips.restP);
-        if (mode === 'walk') {
+        if (mode === 'push_door') {
+          const e = Math.sin(Math.min(1, k) * Math.PI);
+          poseCyberBone(bm.spine2, 1, 0, 0, 0.14 * e, false);
+          poseCyberBone(bm.spine2, 0, 1, 0, 0.16 * e, false);
+          poseCyberBone(bm.rArm, 1, 0, 0, -1.25 * e, false);
+          poseCyberBone(bm.rArm, 0, 0, 1, -0.18, false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, -0.45 * e, false);
+          poseCyberBone(bm.lArm, 1, 0, 0, -0.95 * e, false);
+          poseCyberBone(bm.lArm, 0, 0, 1, 0.18, false);
+          poseCyberBone(bm.lForeArm, 1, 0, 0, -0.42 * e, false);
+        } else if (mode === 'walk') {
           const s = Math.sin(phase), c = Math.cos(phase);
-          poseCyberBone(bm.lLeg, 1, 0, 0, -s * 0.52, false);
-          poseCyberBone(bm.rLeg, 1, 0, 0,  s * 0.52, false);
-          poseCyberBone(bm.lKnee, 1, 0, 0, Math.max(0, c) * 0.58 + 0.06, false);
-          poseCyberBone(bm.rKnee, 1, 0, 0, Math.max(0, -c) * 0.58 + 0.06, false);
-          poseCyberBone(bm.lFoot, 1, 0, 0, s * 0.20, false);
-          poseCyberBone(bm.rFoot, 1, 0, 0, -s * 0.20, false);
-          poseCyberBone(bm.lArm, 1, 0, 0,  s * 0.36, false);
-          poseCyberBone(bm.rArm, 1, 0, 0, -s * 0.36, false);
-          poseCyberBone(bm.lArm, 0, 0, 1,  0.14, false);
-          poseCyberBone(bm.rArm, 0, 0, 1, -0.14, false);
-          poseCyberBone(bm.lForeArm, 1, 0, 0, -0.35, false);
-          poseCyberBone(bm.rForeArm, 1, 0, 0, -0.35, false);
-          poseCyberBone(bm.spine2, 1, 0, 0, 0.08, false);
-          poseCyberBone(bm.spine2, 0, 1, 0, -s * 0.09, false);
-          poseCyberBone(bm.head, 1, 0, 0, -0.05, false);
-          if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z - Math.abs(s) * 1.2 + Math.abs(c) * 0.4;
-        } else if (mode === 'stand_proud') {
-          const br = Math.sin(phase * 0.85) * 0.035;
-          poseCyberBone(bm.spine2, 1, 0, 0, -0.05 + br, false);
-          poseCyberBone(bm.lArm, 0, 0, 1, 0.22, false);
-          poseCyberBone(bm.rArm, 0, 0, 1, -0.22, false);
-          poseCyberBone(bm.lForeArm, 1, 0, 0, -0.25, false);
-          poseCyberBone(bm.rForeArm, 1, 0, 0, -0.25, false);
+          poseCyberBone(bm.lLeg, 1, 0, 0, -s * 0.54, false);
+          poseCyberBone(bm.rLeg, 1, 0, 0,  s * 0.54, false);
+          poseCyberBone(bm.lKnee, 1, 0, 0, Math.max(0, c) * 0.62 + 0.06, false);
+          poseCyberBone(bm.rKnee, 1, 0, 0, Math.max(0, -c) * 0.62 + 0.06, false);
+          poseCyberBone(bm.lFoot, 1, 0, 0, s * 0.22, false);
+          poseCyberBone(bm.rFoot, 1, 0, 0, -s * 0.22, false);
+          poseCyberBone(bm.lArm, 1, 0, 0,  s * 0.34, false);
+          poseCyberBone(bm.rArm, 1, 0, 0, -s * 0.34, false);
+          poseCyberBone(bm.lArm, 0, 0, 1,  0.16, false);
+          poseCyberBone(bm.rArm, 0, 0, 1, -0.16, false);
+          poseCyberBone(bm.lForeArm, 1, 0, 0, -0.34, false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, -0.34, false);
+          poseCyberBone(bm.spine2, 1, 0, 0, 0.06, false);
+          poseCyberBone(bm.spine2, 0, 1, 0, -s * 0.11, false);
+          poseCyberBone(bm.spine2, 0, 0, 1, s * 0.035, false);
           poseCyberBone(bm.head, 1, 0, 0, -0.06, false);
-          poseCyberBone(bm.head, 0, 1, 0, Math.sin(phase * 0.55) * 0.24, false);
-        } else if (mode === 'whip_raise') {
+          if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z - Math.abs(s) * 1.25 + Math.abs(c) * 0.45;
+        } else if (mode === 'stand_proud') {
+          const br = Math.sin(phase * 0.85) * 0.038;
+          poseCyberBone(bm.spine2, 1, 0, 0, -0.06 + br, false);
+          poseCyberBone(bm.lShoulder, 0, 0, 1, br * 0.5, false);
+          poseCyberBone(bm.rShoulder, 0, 0, 1, -br * 0.5, false);
+          poseCyberBone(bm.lArm, 0, 0, 1, 0.24, false);
+          poseCyberBone(bm.rArm, 0, 0, 1, -0.24, false);
+          poseCyberBone(bm.lForeArm, 1, 0, 0, -0.26, false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, -0.26, false);
+          poseCyberBone(bm.head, 1, 0, 0, -0.06, false);
+          poseCyberBone(bm.head, 0, 1, 0, Math.sin(phase * 0.52) * 0.30, false);
+          poseCyberBone(bm.neck, 0, 1, 0, Math.sin(phase * 0.52) * 0.12, false);
+        } else if (mode === 'whip_grab') {
           const e = 1 - Math.pow(1 - k, 2.2);
-          poseCyberBone(bm.spine2, 1, 0, 0, -0.16 * e, false);
-          poseCyberBone(bm.spine2, 0, 1, 0, -0.34 * e, false);
-          poseCyberBone(bm.head, 1, 0, 0, -0.12 * e, false);
-          poseCyberBone(bm.head, 0, 1, 0, 0.28 * e, false);
-          poseCyberBone(bm.rArm, 1, 0, 0, THREE.MathUtils.lerp(0, -2.68, e), false);
-          poseCyberBone(bm.rArm, 0, 0, 1, THREE.MathUtils.lerp(-0.16, -0.34, e), false);
-          poseCyberBone(bm.rForeArm, 1, 0, 0, THREE.MathUtils.lerp(-0.25, -0.58, e), false);
-          poseCyberBone(bm.lArm, 0, 0, 1, 0.28, false);
-          poseCyberBone(bm.lArm, 1, 0, 0, -0.28 * e, false);
-          poseCyberBone(bm.lForeArm, 1, 0, 0, -0.45 * e, false);
-          poseCyberBone(bm.lLeg, 1, 0, 0, -0.22 * e, false);
-          poseCyberBone(bm.rLeg, 1, 0, 0, 0.20 * e, false);
-          poseCyberBone(bm.lKnee, 1, 0, 0, 0.18 * e, false);
+          poseCyberBone(bm.spine2, 0, 1, 0, 0.22 * e, false);
+          poseCyberBone(bm.spine2, 1, 0, 0, 0.10 * e, false);
+          poseCyberBone(bm.rArm, 1, 0, 0, -0.45 * e, false);
+          poseCyberBone(bm.rArm, 0, 0, 1, -0.28 * e, false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, -1.25 * e, false);
+          poseCyberBone(bm.lArm, 0, 0, 1, 0.22, false);
+          poseCyberBone(bm.head, 0, 1, 0, -0.20 * e, false);
+          poseCyberBone(bm.head, 1, 0, 0, 0.14 * e, false);
+        } else if (mode === 'whip_raise') {
+          const e = 1 - Math.pow(1 - k, 2.4);
+          poseCyberBone(bm.spine2, 1, 0, 0, THREE.MathUtils.lerp(0.10, -0.18, e), false);
+          poseCyberBone(bm.spine2, 0, 1, 0, THREE.MathUtils.lerp(0.22, -0.42, e), false);
+          poseCyberBone(bm.head, 1, 0, 0, THREE.MathUtils.lerp(0.14, -0.14, e), false);
+          poseCyberBone(bm.head, 0, 1, 0, THREE.MathUtils.lerp(-0.20, 0.34, e), false);
+          poseCyberBone(bm.rArm, 1, 0, 0, THREE.MathUtils.lerp(-0.45, -2.76, e), false);
+          poseCyberBone(bm.rArm, 0, 0, 1, THREE.MathUtils.lerp(-0.28, -0.36, e), false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, THREE.MathUtils.lerp(-1.25, -0.52, e), false);
+          poseCyberBone(bm.lArm, 0, 0, 1, 0.30, false);
+          poseCyberBone(bm.lArm, 1, 0, 0, -0.30 * e, false);
+          poseCyberBone(bm.lForeArm, 1, 0, 0, -0.48 * e, false);
+          poseCyberBone(bm.lLeg, 1, 0, 0, -0.24 * e, false);
+          poseCyberBone(bm.rLeg, 1, 0, 0, 0.22 * e, false);
+          poseCyberBone(bm.lKnee, 1, 0, 0, 0.20 * e, false);
           poseCyberBone(bm.rKnee, 1, 0, 0, 0.16 * e, false);
         } else if (mode === 'whip_slam') {
-          const snap = k < 0.32 ? Math.pow(k / 0.32, 0.55) : (1 - (k - 0.32) / 0.68 * 0.42);
-          poseCyberBone(bm.spine2, 1, 0, 0, THREE.MathUtils.lerp(-0.16, 0.46, snap), false);
-          poseCyberBone(bm.spine2, 0, 1, 0, THREE.MathUtils.lerp(-0.34, 0.42, snap), false);
-          poseCyberBone(bm.head, 1, 0, 0, THREE.MathUtils.lerp(-0.12, -0.22, snap), false);
-          poseCyberBone(bm.rArm, 1, 0, 0, THREE.MathUtils.lerp(-2.68, -0.48, snap), false);
-          poseCyberBone(bm.rArm, 0, 0, 1, THREE.MathUtils.lerp(-0.34, 0.12, snap), false);
-          poseCyberBone(bm.rForeArm, 1, 0, 0, THREE.MathUtils.lerp(-0.58, -0.18, snap), false);
-          poseCyberBone(bm.lArm, 1, 0, 0, 0.38 * snap, false);
-          poseCyberBone(bm.lArm, 0, 0, 1, 0.34, false);
-          poseCyberBone(bm.lLeg, 1, 0, 0, -0.32 * snap, false);
-          poseCyberBone(bm.rLeg, 1, 0, 0, 0.26 * snap, false);
-          poseCyberBone(bm.lKnee, 1, 0, 0, 0.34 * snap, false);
-          poseCyberBone(bm.rKnee, 1, 0, 0, 0.20 * snap, false);
-          if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z - 2.2 * snap;
+          const snap = k < 0.28 ? Math.pow(k / 0.28, 0.5) : (1 - (k - 0.28) / 0.72 * 0.46);
+          poseCyberBone(bm.spine2, 1, 0, 0, THREE.MathUtils.lerp(-0.18, 0.50, snap), false);
+          poseCyberBone(bm.spine2, 0, 1, 0, THREE.MathUtils.lerp(-0.42, 0.46, snap), false);
+          poseCyberBone(bm.head, 1, 0, 0, THREE.MathUtils.lerp(-0.14, -0.26, snap), false);
+          poseCyberBone(bm.rArm, 1, 0, 0, THREE.MathUtils.lerp(-2.76, -0.44, snap), false);
+          poseCyberBone(bm.rArm, 0, 0, 1, THREE.MathUtils.lerp(-0.36, 0.14, snap), false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, THREE.MathUtils.lerp(-0.52, -0.14, snap), false);
+          poseCyberBone(bm.lArm, 1, 0, 0, 0.42 * snap, false);
+          poseCyberBone(bm.lArm, 0, 0, 1, 0.36, false);
+          poseCyberBone(bm.lLeg, 1, 0, 0, -0.34 * snap, false);
+          poseCyberBone(bm.rLeg, 1, 0, 0, 0.28 * snap, false);
+          poseCyberBone(bm.lKnee, 1, 0, 0, 0.36 * snap, false);
+          poseCyberBone(bm.rKnee, 1, 0, 0, 0.22 * snap, false);
+          if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z - 2.4 * snap;
         }
         return;
       }
       // Procedural bone fallback
       const b = f.bones;
       if (!b) return;
-      if (mode === 'walk') {
-        const s = Math.sin(phase) * 0.48;
+      if (mode === 'push_door') {
+        const e = Math.sin(Math.min(1, k) * Math.PI);
+        b.rightArm.rotation.x = -1.2 * e;
+        b.leftArm.rotation.x = -0.95 * e;
+        b.torso.rotation.x = 0.12 * e;
+      } else if (mode === 'walk') {
+        const s = Math.sin(phase) * 0.50;
         b.leftLeg.rotation.x = s; b.rightLeg.rotation.x = -s;
         b.leftArm.rotation.x = -s * 0.65; b.rightArm.rotation.x = s * 0.65;
         b.torso.rotation.x = 0.08;
       } else if (mode === 'stand_proud') {
         b.leftLeg.rotation.x = 0; b.rightLeg.rotation.x = 0;
         b.leftArm.rotation.x = 0; b.rightArm.rotation.x = 0;
-        b.torso.rotation.x = -0.04;
+        b.torso.rotation.x = -0.05;
+      } else if (mode === 'whip_grab') {
+        b.rightArm.rotation.x = -0.5 * k;
+        b.torso.rotation.x = 0.1 * k;
       } else if (mode === 'whip_raise') {
-        b.rightArm.rotation.x = THREE.MathUtils.lerp(0, -2.6, k);
-        b.torso.rotation.x = THREE.MathUtils.lerp(0, -0.18, k);
+        b.rightArm.rotation.x = THREE.MathUtils.lerp(-0.5, -2.7, k);
+        b.torso.rotation.x = THREE.MathUtils.lerp(0.1, -0.2, k);
       } else if (mode === 'whip_slam') {
-        const snap = k < 0.32 ? Math.pow(k / 0.32, 0.55) : 1 - (k - 0.32) * 0.5;
-        b.rightArm.rotation.x = THREE.MathUtils.lerp(-2.6, -0.4, snap);
-        b.torso.rotation.x = THREE.MathUtils.lerp(-0.18, 0.45, snap);
+        const snap = k < 0.28 ? Math.pow(k / 0.28, 0.5) : 1 - (k - 0.28) * 0.52;
+        b.rightArm.rotation.x = THREE.MathUtils.lerp(-2.7, -0.4, snap);
+        b.torso.rotation.x = THREE.MathUtils.lerp(-0.2, 0.48, snap);
       }
     }
 
@@ -10854,6 +11166,7 @@
       introState.elapsed = 0;
       introState.doorOpened = false;
       introState.doorWidePlayed = false;
+      introState.locShown = false;
       introState.whipDrawn = false;
       introState.whipCracked = false;
       introState.titleShown = false;
@@ -10862,20 +11175,33 @@
       introState.bowers = [];
       introState.tempExtras = [];
 
-      // Hide HUD & floating overhead tags for clean cinematic movie framing
+      // Hide HUD & floating overhead tags for clean cinematic framing
       const hudEl = document.getElementById('hud');
       if (hudEl) hudEl.classList.add('hidden');
       const ui = document.getElementById('intro-cutscene-ui');
       if (ui) ui.classList.add('active');
       const tc = document.getElementById('intro-title-card');
       if (tc) tc.classList.remove('show');
+      const ls = document.getElementById('intro-loc-stamp');
+      if (ls) ls.classList.remove('show');
       const fl = document.getElementById('intro-flash');
       if (fl) fl.style.opacity = '0';
       fighters.forEach((ft) => { if (ft.labelEl) ft.labelEl.style.display = 'none'; });
 
+      // Update location stamp text per selected city
+      const cityLabels = {
+        ahvaz:  'اهواز · بلوار مرکزی',
+        jiroft: 'جیرفت · میدان اصلی',
+        shiraz: 'شیراز · خیابان بهار'
+      };
+      const locCity = document.getElementById('intro-loc-city');
+      const locMeta = document.getElementById('intro-loc-meta');
+      if (locCity) locCity.textContent = cityLabels[state.selectedMap] || 'بلوار مرکزی شهر';
+      if (locMeta) locMeta.textContent = 'ورود رئیس · شهر رفقای بامرام';
+
       _buildIntroPortal();
 
-      // Place hero inside doorway facing straight outward (-Z)
+      // Place hero inside the luxury marble lobby facing straight outward (-Z)
       introState.gameplaySpawnPos.copy(player.pos);
       if (ally) introState.allySpawnPos.copy(ally.pos);
       player.pos.copy(introState.heroTargetStart);
@@ -10884,18 +11210,18 @@
       player.root.position.copy(player.pos);
       player.root.rotation.set(0, player.yaw, 0);
       if (ally) {
-        ally.pos.set(2.3, 0, 17.6);
+        ally.pos.set(2.35, 0, 18.0);
         ally.vel.set(0, 0, 0);
         ally.yaw = Math.PI;
         ally.root.position.copy(ally.pos);
         ally.root.rotation.set(0, ally.yaw, 0);
       }
 
-      // Position rivals + 2 dark-suited street crew in symmetrical corridor bowing toward the doorway!
+      // Position rivals + 2 suited crew in symmetrical corridor bowing in a staggered wave!
       const rivals = fighters.filter((ft) => ft.team === 'rivals' && !ft.dead);
       const bowSlots = [
-        { x: -3.15, z: 11.8 },
-        { x:  3.15, z: 11.8 },
+        { x: -3.05, z: 11.8, delay: 0.0 },
+        { x:  3.05, z: 11.8, delay: 0.04 },
       ];
       rivals.slice(0, 2).forEach((rv, idx) => {
         const s = bowSlots[idx];
@@ -10906,12 +11232,12 @@
         rv.yaw = Math.atan2(0 - s.x, 16.5 - s.z);
         rv.root.position.copy(rv.pos);
         rv.root.rotation.set(0, rv.yaw, 0);
-        introState.bowers.push({ f: rv, origPos, origYaw, isTemp: false });
+        introState.bowers.push({ f: rv, origPos, origYaw, isTemp: false, delay: s.delay });
       });
 
       const extraSpecs = [
-        { x: -5.25, z: 13.7, top: 0x1e293b, pants: 0x0f172a, hair: 0x181412 },
-        { x:  5.25, z: 13.7, top: 0x334155, pants: 0x09090b, hair: 0x231709 },
+        { x: -5.15, z: 13.8, top: 0x1e293b, pants: 0x0f172a, hair: 0x181412, delay: 0.18 },
+        { x:  5.15, z: 13.8, top: 0x2c1e1c, pants: 0x09090b, hair: 0x231709, delay: 0.22 },
       ];
       extraSpecs.forEach((sp) => {
         const m = createHumanSkinnedMesh('npc', { topColor: sp.top, pantsColor: sp.pants, hairColor: sp.hair });
@@ -10922,13 +11248,13 @@
           attachMaleGlbToNpc(m, sp.top, sp.pants, sp.hair, 0xd2a17e, 'idle');
         }
         introState.tempExtras.push(m);
-        introState.bowers.push({ f: m, origPos: null, origYaw: 0, isTemp: true });
+        introState.bowers.push({ f: m, origPos: null, origYaw: 0, isTemp: true, delay: sp.delay });
       });
 
-      // Set opening camera immediately so frame 0 is cinematic (no snap!)
-      camera.position.set(0, 1.85, 8.2);
-      camera.lookAt(0, 2.15, 20.5);
-      camLookTarget.set(0, 2.15, 20.5);
+      // Set opening camera cleanly on frame 0
+      camera.position.set(0, 1.85, 7.6);
+      camera.lookAt(0, 2.35, 20.5);
+      camLookTarget.set(0, 2.35, 20.5);
       whipInst.visible = false;
     }
 
@@ -10937,42 +11263,42 @@
       whipInst.visible = true;
       f.rightHandAnchor.getWorldPosition(_wHand);
       if (mode === 'raise') {
-        // Coiled leather whip rising & arcing behind hero's right shoulder
+        // Coiled leather whip unspooling smoothly behind hero's right shoulder
         for (let i = 0; i < WHIP_SEGS; i++) {
           const u0 = i / WHIP_SEGS, u1 = (i + 1) / WHIP_SEGS;
-          const coil0 = Math.sin(u0 * Math.PI * 2.1 - t * 6.5) * 0.45 * u0 * k;
-          const coil1 = Math.sin(u1 * Math.PI * 2.1 - t * 6.5) * 0.45 * u1 * k;
-          const len = THREE.MathUtils.lerp(1.4, 3.8, k);
-          _wA.set(_wHand.x + 0.55 * u0 + coil0, _wHand.y + Math.sin(u0 * Math.PI) * 1.15 * k - u0 * 1.2, _wHand.z + u0 * len * 0.68);
-          _wB.set(_wHand.x + 0.55 * u1 + coil1, _wHand.y + Math.sin(u1 * Math.PI) * 1.15 * k - u1 * 1.2, _wHand.z + u1 * len * 0.68);
+          const coil0 = Math.sin(u0 * Math.PI * 2.5 - t * 7.2) * 0.52 * u0 * k;
+          const coil1 = Math.sin(u1 * Math.PI * 2.5 - t * 7.2) * 0.52 * u1 * k;
+          const len = THREE.MathUtils.lerp(1.2, 4.1, k);
+          _wA.set(_wHand.x + 0.58 * u0 + coil0, _wHand.y + Math.sin(u0 * Math.PI) * 1.25 * k - u0 * 1.18, _wHand.z + u0 * len * 0.68);
+          _wB.set(_wHand.x + 0.58 * u1 + coil1, _wHand.y + Math.sin(u1 * Math.PI) * 1.25 * k - u1 * 1.18, _wHand.z + u1 * len * 0.68);
           const dist = Math.max(0.05, _wA.distanceTo(_wB));
           _wDummy.position.copy(_wA).lerp(_wB, 0.5);
           _wDummy.lookAt(_wB);
-          _wDummy.scale.set((1 - u0 * 0.62) * 0.85, (1 - u0 * 0.62) * 0.85, dist / 0.85);
+          _wDummy.scale.set((1 - u0 * 0.62) * 0.88, (1 - u0 * 0.62) * 0.88, dist / 0.85);
           _wDummy.updateMatrix();
           whipInst.setMatrixAt(i, _wDummy.matrix);
         }
         whipInst.instanceMatrix.needsUpdate = true;
       } else if (mode === 'slam') {
-        // Dramatic downward lash straight onto the asphalt at (0, 0.08, 12.1)!
+        // Crisp overhead S-wave lash straight onto the asphalt at (0, 0.08, 11.75)!
         const targetX = 0.0, targetY = 0.09, targetZ = 11.75;
-        const slamT = Math.min(1, k * 2.2);
-        const whipArch = Math.sin(slamT * Math.PI) * 2.8 * (1 - slamT * 0.5);
+        const slamT = Math.min(1, k * 2.45);
+        const whipArch = Math.sin(slamT * Math.PI) * 3.1 * (1 - slamT * 0.45);
         for (let i = 0; i < WHIP_SEGS; i++) {
           const u0 = i / WHIP_SEGS, u1 = (i + 1) / WHIP_SEGS;
-          const wave0 = Math.sin(u0 * Math.PI * 2.4 - k * 24) * (1 - slamT * 0.65) * 0.55 * u0;
-          const wave1 = Math.sin(u1 * Math.PI * 2.4 - k * 24) * (1 - slamT * 0.65) * 0.55 * u1;
+          const wave0 = Math.sin(u0 * Math.PI * 2.8 - k * 28) * (1 - slamT * 0.68) * 0.62 * u0;
+          const wave1 = Math.sin(u1 * Math.PI * 2.8 - k * 28) * (1 - slamT * 0.68) * 0.62 * u1;
           const p0x = THREE.MathUtils.lerp(_wHand.x, targetX, u0 * slamT) + wave0;
-          const p0y = Math.max(0.08, THREE.MathUtils.lerp(_wHand.y, targetY, Math.pow(u0, 0.9) * slamT) + Math.sin(u0 * Math.PI) * whipArch);
+          const p0y = Math.max(0.08, THREE.MathUtils.lerp(_wHand.y, targetY, Math.pow(u0, 0.88) * slamT) + Math.sin(u0 * Math.PI) * whipArch);
           const p0z = THREE.MathUtils.lerp(_wHand.z, targetZ, u0 * slamT);
           const p1x = THREE.MathUtils.lerp(_wHand.x, targetX, u1 * slamT) + wave1;
-          const p1y = Math.max(0.08, THREE.MathUtils.lerp(_wHand.y, targetY, Math.pow(u1, 0.9) * slamT) + Math.sin(u1 * Math.PI) * whipArch);
+          const p1y = Math.max(0.08, THREE.MathUtils.lerp(_wHand.y, targetY, Math.pow(u1, 0.88) * slamT) + Math.sin(u1 * Math.PI) * whipArch);
           const p1z = THREE.MathUtils.lerp(_wHand.z, targetZ, u1 * slamT);
           _wA.set(p0x, p0y, p0z); _wB.set(p1x, p1y, p1z);
           const dist = Math.max(0.05, _wA.distanceTo(_wB));
           _wDummy.position.copy(_wA).lerp(_wB, 0.5);
           _wDummy.lookAt(_wB);
-          _wDummy.scale.set((1 - u0 * 0.62) * 0.92, (1 - u0 * 0.62) * 0.92, dist / 0.85);
+          _wDummy.scale.set((1 - u0 * 0.62) * 0.94, (1 - u0 * 0.62) * 0.94, dist / 0.85);
           _wDummy.updateMatrix();
           whipInst.setMatrixAt(i, _wDummy.matrix);
         }
@@ -10993,160 +11319,185 @@
         return true;
       }
 
-      // Flash decay
+      // Flash decay & scorch ring fade
       if (introState.impactFlash > 0) {
-        introState.impactFlash = Math.max(0, introState.impactFlash - rawDt * 4.2);
+        introState.impactFlash = Math.max(0, introState.impactFlash - rawDt * 4.0);
         const fl = document.getElementById('intro-flash');
         if (fl) fl.style.opacity = String(introState.impactFlash.toFixed(2));
       }
+      if (introState.scorchMat && introState.scorchMat.opacity > 0) {
+        introState.scorchMat.opacity = Math.max(0, introState.scorchMat.opacity - rawDt * 0.42);
+      }
 
-      // 1. DOOR ANIMATION (opens smoothly from 0.25s -> 1.25s)
-      const doorK = easeOut(clamp01((t - 0.25) / 1.0));
-      const rattle = t < 0.25 ? Math.sin(t * 58) * 0.015 : 0;
-      if (introState.leftDoor) introState.leftDoor.rotation.y = -doorK * 1.96 + rattle;
-      if (introState.rightDoor) introState.rightDoor.rotation.y = doorK * 1.96 - rattle;
-      if (introState.backlightMat) introState.backlightMat.opacity = 0.20 + doorK * 0.72;
-      if (introState.spillMat) introState.spillMat.opacity = 0.06 + doorK * 0.30;
-      if (!introState.doorOpened && t >= 0.22) {
+      // Location stamp: show at 0.25s, hide before big title card at 4.9s
+      const ls = document.getElementById('intro-loc-stamp');
+      if (ls) {
+        if (!introState.locShown && t >= 0.25 && t < 4.95) {
+          introState.locShown = true;
+          ls.classList.add('show');
+        } else if (introState.locShown && t >= 4.95) {
+          introState.locShown = false;
+          ls.classList.remove('show');
+        }
+      }
+
+      // 1. HEAVY LUXURY DOUBLE DOORS (smooth rattle -> powerful outward swing)
+      const doorK = easeOut(clamp01((t - 0.62) / 1.15));
+      const rattle = (t > 0.36 && t < 0.62) ? Math.sin(t * 62) * 0.016 : 0;
+      if (introState.leftDoor) introState.leftDoor.rotation.y = -doorK * 2.02 + rattle;
+      if (introState.rightDoor) introState.rightDoor.rotation.y = doorK * 2.02 - rattle;
+      if (!introState.doorOpened && t >= 0.58) {
         introState.doorOpened = true;
         try { sfx.playDoorOpen(); } catch (e) {}
       }
-      if (!introState.doorWidePlayed && t >= 0.78) {
+      if (!introState.doorWidePlayed && t >= 1.18) {
         introState.doorWidePlayed = true;
-        spawnParticles(new THREE.Vector3(0, 0.2, 19.6), 0xfde68a, 14, 5.5);
-        addScreenShake(0.18, 0.16);
+        spawnParticles(new THREE.Vector3(0, 0.2, 19.8), 0xfbbf24, 12, 4.8);
+        addScreenShake(0.16, 0.16);
       }
 
-      // 2. HERO WALKING OUT -> STANDING -> WHIP RAISE -> WHIP SLAM!
+      // 2. HERO CHOREOGRAPHY: push door -> walk out -> stand proud -> grab whip -> raise -> SLAM!
       let heroMode = 'stand_proud';
       let heroK = 0;
-      if (t >= 1.15 && t < 3.15) {
-        const wk = easeInOut(clamp01((t - 1.15) / 2.0));
-        player.pos.lerpVectors(introState.heroTargetStart, introState.heroTargetStand, wk);
+      if (t < 1.25) {
+        // Hero stands just inside doorway and reaches out to push open the heavy doors
+        player.pos.lerpVectors(introState.heroTargetStart, introState.heroTargetDoor, easeInOut(clamp01(t / 1.25)));
+        heroMode = (t >= 0.35 && t < 1.15) ? 'push_door' : 'stand_proud';
+        heroK = clamp01((t - 0.35) / 0.80);
+      } else if (t < 3.45) {
+        const wk = easeInOut(clamp01((t - 1.25) / 2.2));
+        player.pos.lerpVectors(introState.heroTargetDoor, introState.heroTargetStand, wk);
         heroMode = 'walk';
         heroK = wk;
-        const stepIdx = Math.floor((t - 1.15) * 3.1);
+        const stepIdx = Math.floor((t - 1.25) * 3.0);
         if (stepIdx !== introState.lastStepIdx) {
           introState.lastStepIdx = stepIdx;
           try { if (sfx.playFootstep) sfx.playFootstep(false, stepIdx % 2 === 0 ? -1 : 1, null); } catch (e) {}
         }
-      } else if (t < 1.15) {
-        player.pos.copy(introState.heroTargetStart);
-        heroMode = 'stand_proud';
-      } else if (t < 4.75) {
+      } else if (t < 5.05) {
         player.pos.copy(introState.heroTargetStand);
         heroMode = 'stand_proud';
-      } else if (t < 6.12) {
+      } else if (t < 5.60) {
+        player.pos.copy(introState.heroTargetStand);
+        heroMode = 'whip_grab';
+        heroK = clamp01((t - 5.05) / 0.55);
+      } else if (t < 6.65) {
         player.pos.copy(introState.heroTargetStand);
         heroMode = 'whip_raise';
-        heroK = clamp01((t - 4.75) / 1.37);
+        heroK = clamp01((t - 5.60) / 1.05);
         if (!introState.whipDrawn) {
           introState.whipDrawn = true;
           try { sfx.playDash(null); } catch (e) {}
         }
-      } else if (t < 7.25) {
+      } else if (t < 7.95) {
         player.pos.copy(introState.heroTargetStand);
         heroMode = 'whip_slam';
-        heroK = clamp01((t - 6.12) / 1.13);
-        if (!introState.whipCracked && t >= 6.26) {
+        heroK = clamp01((t - 6.65) / 1.30);
+        if (!introState.whipCracked && t >= 6.80) {
           introState.whipCracked = true;
-          introState.impactFlash = 0.85;
+          introState.impactFlash = 0.78;
           state.hitStop = 0.055;
-          addScreenShake(0.68, 0.34);
+          addScreenShake(0.72, 0.36);
           try { sfx.playWhipWhoosh(null); sfx.playFinisherGong(); } catch (e) {}
           const impactPos = new THREE.Vector3(0, 0.12, 11.75);
-          spawnShockwave(impactPos, 0xfde047, 10.5, 0.55);
-          spawnShockwave(impactPos, 0xf97316, 6.8, 0.42);
-          spawnParticles(impactPos, 0xffb703, 28, 12.5);
-          spawnParticles(impactPos, 0xfef08a, 14, 7.5);
+          spawnShockwave(impactPos, 0xfde047, 11.2, 0.58);
+          spawnShockwave(impactPos, 0xf97316, 7.2, 0.44);
+          spawnParticles(impactPos, 0xffb703, 30, 13.0);
+          spawnParticles(impactPos, 0xfef08a, 14, 7.2);
+          if (introState.scorchMat) introState.scorchMat.opacity = 0.82;
         }
       } else {
-        // Gracefully slide toward gameplay spawn
-        const rk = easeInOut(clamp01((t - 7.25) / 0.85));
+        const rk = easeInOut(clamp01((t - 7.95) / 0.98));
         player.pos.lerpVectors(introState.heroTargetStand, introState.gameplaySpawnPos, rk);
-        heroMode = rk < 0.9 ? 'walk' : 'stand_proud';
+        heroMode = rk < 0.88 ? 'walk' : 'stand_proud';
         whipInst.visible = false;
       }
 
       player.root.position.copy(player.pos);
       player.root.rotation.set(0, Math.PI, 0);
       player.yaw = Math.PI;
-      _applyHeroIntroPose(player, heroMode, heroK, t * 5.2);
+      _applyHeroIntroPose(player, heroMode, heroK, t * 5.0);
 
-      // Update whip mesh during Shots 4 & 5
-      if (t >= 4.95 && t < 6.12) {
-        _renderIntroWhip(player, 'raise', clamp01((t - 4.95) / 1.15), t);
-      } else if (t >= 6.12 && t < 7.12) {
-        _renderIntroWhip(player, 'slam', clamp01((t - 6.12) / 1.0), t);
+      // Physical whip rendering during wind-up & slam
+      if (t >= 5.55 && t < 6.65) {
+        _renderIntroWhip(player, 'raise', clamp01((t - 5.55) / 1.05), t);
+      } else if (t >= 6.65 && t < 7.72) {
+        _renderIntroWhip(player, 'slam', clamp01((t - 6.65) / 1.07), t);
       } else {
         whipInst.visible = false;
       }
 
-      // 3. BOWING CREW ANIMATION (smoothly bow from 2.9s -> 3.8s, dip lower on whip crack!)
-      const baseBow = easeOut(clamp01((t - 2.95) / 0.85));
-      const shockDip = introState.whipCracked ? Math.sin(clamp01((t - 6.26) / 0.45) * Math.PI) * 0.25 : 0;
-      const bowRelease = t > 7.45 ? 1 - easeOut(clamp01((t - 7.45) / 0.65)) : 1;
-      const bowAmt = Math.min(1.18, (baseBow + shockDip) * bowRelease);
+      // 3. STAGGERED BOWING WAVE (inner pair first, outer pair right behind!)
       introState.bowers.forEach((b) => {
         if (b.f && b.f._mixer) b.f._mixer.update(Math.min(rawDt, 0.05));
+        const d = b.delay || 0;
+        const baseBow = easeOut(clamp01((t - (3.20 + d)) / 0.82));
+        const shockDip = introState.whipCracked ? Math.sin(clamp01((t - 6.80) / 0.48) * Math.PI) * 0.28 : 0;
+        const bowRelease = t > 8.15 ? 1 - easeOut(clamp01((t - 8.15) / 0.72)) : 1;
+        const bowAmt = Math.min(1.22, (baseBow + shockDip) * bowRelease);
         _applyBowPoseToEntity(b.f, bowAmt);
       });
 
-      // 4. CINEMATIC TITLE CARD (flashes cleanly right after the whip slam!)
-      if (!introState.titleShown && t >= 6.32) {
+      // 4. AAA ROCKSTAR/GTA TITLE CARD (wipes in right after whip slam!)
+      if (!introState.titleShown && t >= 6.88) {
         introState.titleShown = true;
+        const isYasin = (player.type === 'yasin');
         const cleanName = (n) => (n || '').replace(/\s*\([^)]*\)/g, '').trim();
+        const kEl = document.getElementById('intro-title-kicker');
         const nmEl = document.getElementById('intro-title-name');
         const subEl = document.getElementById('intro-title-sub');
         const cardEl = document.getElementById('intro-title-card');
-        if (nmEl) nmEl.textContent = cleanName(DIALOGUES[player.type] && DIALOGUES[player.type].name) || (player.type === 'shahrokh' ? 'شاهرخ' : 'یاسین');
-        if (subEl) subEl.textContent = 'سلطان شهر وارد شد';
+        if (kEl) kEl.textContent = isYasin ? 'سایه مرگبار خیابان‌ها' : 'فرمانده بی‌رقیب شهر';
+        if (nmEl) nmEl.textContent = cleanName(DIALOGUES[player.type] && DIALOGUES[player.type].name) || (isYasin ? 'یاسین' : 'شاهرخ');
+        if (subEl) subEl.textContent = isYasin ? 'سلطان سرعت و شلاق وارد شد' : 'حکمران شهر وارد شد · قدرت، ابهت و شلاق';
         if (cardEl) cardEl.classList.add('show');
       }
 
-      // 5. MULTI-SHOT GTA V CINEMATIC CAMERA
+      // 5. MULTI-SHOT GTA V CINEMATIC CAMERA (with subtle organic breathing drift!)
+      const driftX = Math.sin(t * 1.15) * 0.14;
+      const driftY = Math.cos(t * 0.92) * 0.06;
       let targetFov = initFov;
       const cp = introState._camPos, cl = introState._camLook;
-      if (t < 1.25) {
-        // Shot 1: Low wide push-in straight onto the golden double doors opening
-        const k = easeOut(t / 1.25);
-        cp.set(0, THREE.MathUtils.lerp(1.9, 1.65, k), THREE.MathUtils.lerp(7.6, 10.6, k));
-        cl.set(0, 2.25, 20.5);
+      if (t < 1.65) {
+        // Shot 1: Low wide push-in showing the carved facade & ornate lobby opening
+        const k = easeOut(t / 1.65);
+        cp.set(driftX, THREE.MathUtils.lerp(2.05, 1.72, k) + driftY, THREE.MathUtils.lerp(7.2, 10.6, k));
+        cl.set(0, 2.38, 20.5);
         targetFov = initFov - 4 * k;
-      } else if (t < 3.15) {
-        // Shot 2: Heroic 3/4 low tracking shot as boss strides out
-        const k = easeInOut((t - 1.25) / 1.9);
-        cp.set(THREE.MathUtils.lerp(2.7, 3.6, k), THREE.MathUtils.lerp(1.55, 1.95, k), THREE.MathUtils.lerp(11.4, 9.8, k));
-        cl.set(0, 1.55, THREE.MathUtils.lerp(19.2, 15.6, k));
+      } else if (t < 3.45) {
+        // Shot 2: Heroic low 3/4 tracking shot revealing the marble lobby interior behind the hero
+        const k = easeInOut((t - 1.65) / 1.8);
+        cp.set(THREE.MathUtils.lerp(2.6, 3.45, k) + driftX, THREE.MathUtils.lerp(1.52, 1.88, k) + driftY, THREE.MathUtils.lerp(11.6, 9.8, k));
+        cl.set(0, 1.72, THREE.MathUtils.lerp(20.2, 15.6, k));
         targetFov = initFov - 3;
-      } else if (t < 4.75) {
-        // Shot 3: Dramatic sweeping arc revealing the bowing corridor
-        const k = easeInOut((t - 3.15) / 1.6);
-        cp.set(THREE.MathUtils.lerp(-6.8, -5.2, k), THREE.MathUtils.lerp(2.65, 2.1, k), THREE.MathUtils.lerp(10.6, 14.8, k));
-        cl.set(0.5, 1.35, 14.0);
+      } else if (t < 5.05) {
+        // Shot 3: Sweeping arc revealing the 4-person bowing corridor
+        const k = easeInOut((t - 3.45) / 1.6);
+        cp.set(THREE.MathUtils.lerp(-6.8, -5.0, k), THREE.MathUtils.lerp(2.55, 2.02, k) + driftY, THREE.MathUtils.lerp(10.8, 14.9, k));
+        cl.set(0.4, 1.40, 14.2);
         targetFov = initFov + 3;
-      } else if (t < 6.12) {
-        // Shot 4: Tight dramatic badass angle on hero raising the coiled whip
-        const k = easeInOut((t - 4.75) / 1.37);
-        cp.set(THREE.MathUtils.lerp(2.9, 2.35, k), THREE.MathUtils.lerp(1.55, 1.45, k), THREE.MathUtils.lerp(12.2, 12.6, k));
-        cl.set(0.15, 1.95, 15.6);
-        targetFov = initFov - 9 * k;
-      } else if (t < 7.25) {
+      } else if (t < 6.65) {
+        // Shot 4: Tight dramatic close-up on hero grabbing & raising the whip
+        const k = easeInOut((t - 5.05) / 1.6);
+        cp.set(THREE.MathUtils.lerp(2.85, 2.25, k), THREE.MathUtils.lerp(1.55, 1.42, k) + driftY * 0.5, THREE.MathUtils.lerp(12.2, 12.6, k));
+        cl.set(0.12, 1.92, 15.5);
+        targetFov = initFov - 10 * k;
+      } else if (t < 7.95) {
         // Shot 5: Explosive whip-slam wide recoil angle
-        const k = easeOut(clamp01((t - 6.12) / 0.5));
-        cp.set(THREE.MathUtils.lerp(2.35, 4.4, k), THREE.MathUtils.lerp(1.45, 2.15, k), THREE.MathUtils.lerp(12.6, 8.6, k));
+        const k = easeOut(clamp01((t - 6.65) / 0.5));
+        cp.set(THREE.MathUtils.lerp(2.25, 4.35, k), THREE.MathUtils.lerp(1.42, 2.15, k), THREE.MathUtils.lerp(12.6, 8.7, k));
         cl.set(0, 1.25, 13.8);
-        targetFov = initFov + (t < 6.45 ? 7 : 2);
+        targetFov = initFov + (t < 7.05 ? 7 : 2);
       } else {
         // Shot 6: Seamless glide straight into standard GTA V over-the-shoulder camera
-        const k = easeInOut(clamp01((t - 7.25) / 0.85));
+        const k = easeInOut(clamp01((t - 7.95) / 0.98));
         const endCamX = introState.gameplaySpawnPos.x + 0.48;
         const endCamY = 2.42;
         const endCamZ = introState.gameplaySpawnPos.z + 5.4;
         cp.set(
-          THREE.MathUtils.lerp(4.4, endCamX, k),
+          THREE.MathUtils.lerp(4.35, endCamX, k),
           THREE.MathUtils.lerp(2.15, endCamY, k),
-          THREE.MathUtils.lerp(8.6, endCamZ, k)
+          THREE.MathUtils.lerp(8.7, endCamZ, k)
         );
         cl.set(
           THREE.MathUtils.lerp(0, introState.gameplaySpawnPos.x + 0.31, k),
@@ -11156,10 +11507,10 @@
         targetFov = initFov;
       }
 
-      // Gently drop portal away during final transition
-      if (introState.portalGroup && t > 7.25) {
-        const dk = easeInOut(clamp01((t - 7.25) / 0.85));
-        introState.portalGroup.position.y = -dk * 6.0;
+      // Gently slide portal away during final transition
+      if (introState.portalGroup && t > 7.95) {
+        const dk = easeInOut(clamp01((t - 7.95) / 0.98));
+        introState.portalGroup.position.y = -dk * 7.2;
       }
 
       camera.position.lerp(cp, 1 - Math.exp(-9.5 * rawDt));
@@ -11182,15 +11533,22 @@
       introState.active = false;
       whipInst.visible = false;
 
-      // Remove temporary portal
+      // Remove temporary portal & textures cleanly
       if (introState.portalGroup) {
         scene.remove(introState.portalGroup);
         disposeObject3D(introState.portalGroup);
         introState.portalGroup = null;
         introState.leftDoor = null;
         introState.rightDoor = null;
-        introState.backlightMat = null;
       }
+      if (introState.scorchMesh) {
+        scene.remove(introState.scorchMesh);
+        disposeObject3D(introState.scorchMesh);
+        introState.scorchMesh = null;
+        introState.scorchMat = null;
+      }
+      if (introState.marbleTex) { try { introState.marbleTex.dispose(); } catch (e) {} introState.marbleTex = null; }
+      if (introState.haloTex) { try { introState.haloTex.dispose(); } catch (e) {} introState.haloTex = null; }
 
       // Restore bowing rivals & clean up temporary extras
       introState.bowers.forEach((b) => {
@@ -11227,11 +11585,13 @@
       camera.updateProjectionMatrix();
       state.cameraYaw = 0;
 
-      // Retract letterbox, hide flash & title card, reveal HUD & floating labels
+      // Retract letterbox, hide flash & cards, reveal HUD & floating labels
       const ui = document.getElementById('intro-cutscene-ui');
       if (ui) ui.classList.remove('active');
       const tc = document.getElementById('intro-title-card');
       if (tc) tc.classList.remove('show');
+      const ls = document.getElementById('intro-loc-stamp');
+      if (ls) ls.classList.remove('show');
       const fl = document.getElementById('intro-flash');
       if (fl) fl.style.opacity = '0';
       if (state.screen === 'playing') {
