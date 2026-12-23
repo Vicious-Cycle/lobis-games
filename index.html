@@ -1988,6 +1988,7 @@
 
       <div class="hud-left-tools">
         <div class="tool-btn-row">
+          <button type="button" class="icon-btn" id="btn-reset-quick" title="ریست از اول" style="border-color:rgba(248,113,113,0.55);color:#fca5a5;"><svg viewBox="0 0 24 24" class="svg-ico svg-ico-sm" style="fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
           <button type="button" class="icon-btn" id="btn-cam" title="دوربین"><svg class="svg-ico svg-ico-sm"><use href="#ico-cam"/></svg></button>
           <button type="button" class="icon-btn" id="btn-mute" title="صدا"><svg class="svg-ico svg-ico-sm"><use href="#ico-sound-on"/></svg></button>
           <button type="button" class="icon-btn" id="btn-pause" title="توقف"><svg class="svg-ico svg-ico-sm"><use href="#ico-pause"/></svg></button>
@@ -3209,6 +3210,7 @@
         stage: 0,
         hits: {},
         completed: {},
+        cutscenes: {},
         xp: 0,
         level: 1,
         freeRoam: false,
@@ -3232,6 +3234,7 @@
           ...parsed,
           hits: (parsed.hits && typeof parsed.hits === 'object') ? parsed.hits : {},
           completed: (parsed.completed && typeof parsed.completed === 'object') ? parsed.completed : {},
+          cutscenes: (parsed.cutscenes && typeof parsed.cutscenes === 'object') ? parsed.cutscenes : {},
           unlocks: { ...defaultCampaign().unlocks, ...(parsed.unlocks || {}) }
         };
       } catch {
@@ -3358,20 +3361,31 @@
       _bannerTimer = setTimeout(() => el.classList.remove('show'), ms);
     }
 
+    let _waypointFill = null;
     function ensureWaypointBeacon() {
       if (_waypointBeacon) return;
-      const beamGeo = new THREE.CylinderGeometry(0.28, 0.72, 16, 12, 1, true);
-      const beamMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+      // GTA-style glowing RED cylinder column
+      const beamGeo = new THREE.CylinderGeometry(0.95, 1.35, 14, 24, 1, true);
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false });
       _waypointBeacon = new THREE.Mesh(beamGeo, beamMat);
       _waypointBeacon.visible = false;
       scene.add(_waypointBeacon);
 
-      const ringGeo = new THREE.RingGeometry(0.95, 1.38, 24);
+      // Thick pulsing RED ground ring
+      const ringGeo = new THREE.RingGeometry(1.45, 2.05, 32);
       ringGeo.rotateX(-Math.PI * 0.5);
-      const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false });
       _waypointRing = new THREE.Mesh(ringGeo, ringMat);
       _waypointRing.visible = false;
       scene.add(_waypointRing);
+
+      // Inner translucent RED circle pad
+      const fillGeo = new THREE.CircleGeometry(1.45, 32);
+      fillGeo.rotateX(-Math.PI * 0.5);
+      const fillMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+      _waypointFill = new THREE.Mesh(fillGeo, fillMat);
+      _waypointFill.visible = false;
+      scene.add(_waypointFill);
     }
 
     function _safeMissionPos(x, z) {
@@ -3555,22 +3569,29 @@
       if (typeof introState !== 'undefined' && introState.active) {
         if (_waypointBeacon) _waypointBeacon.visible = false;
         if (_waypointRing) _waypointRing.visible = false;
+        if (_waypointFill) _waypointFill.visible = false;
         return;
       }
       const targets = getActiveMissionTargets();
       if (!targets.length) {
         if (_waypointBeacon) _waypointBeacon.visible = false;
         if (_waypointRing) _waypointRing.visible = false;
+        if (_waypointFill) _waypointFill.visible = false;
         return;
       }
       ensureWaypointBeacon();
       const t = targets[0];
-      const pulse = 1 + Math.sin(clock.elapsedTime * 5.2) * 0.16;
-      _waypointBeacon.position.set(t.x, 8.0, t.z);
+      const pulse = 1 + Math.sin(clock.elapsedTime * 5.2) * 0.14;
+      _waypointBeacon.position.set(t.x, 7.0, t.z);
       _waypointBeacon.visible = true;
       _waypointRing.position.set(t.x, 0.16, t.z);
       _waypointRing.scale.set(pulse, 1, pulse);
       _waypointRing.visible = true;
+      if (_waypointFill) {
+        _waypointFill.position.set(t.x, 0.14, t.z);
+        _waypointFill.material.opacity = 0.20 + Math.sin(clock.elapsedTime * 5.2) * 0.10;
+        _waypointFill.visible = true;
+      }
     }
 
     function completeCurrentMission() {
@@ -3665,15 +3686,43 @@
       if (m.kind === 'doom_or_clear') advanceMissionStage();
     }
 
+    function triggerMissionMarkerCutscene(m, targetPos) {
+      if (!m || !targetPos) return;
+      if (!campaign.cutscenes) campaign.cutscenes = {};
+      campaign.cutscenes[m.id] = true;
+      saveCampaign();
+      addScreenShake(0.22, 0.14);
+      spawnParticles(targetPos, 0xef4444, 16, 6);
+      showMissionBanner(m.chapter, m.title, m.goal, 2800);
+      // Automatically open cinematic animated dialogue with the mission's target character!
+      const cands = getTalkableCandidates();
+      let best = null, bestD = 12;
+      for (let i = 0; i < cands.length; i++) {
+        const d = cands[i].pos.distanceTo(targetPos);
+        if (d < bestD) { bestD = d; best = cands[i]; }
+      }
+      if (best && !state.activeTalk) {
+        openTalkPanel(best);
+      }
+    }
+
     function checkCampaignApproach() {
       if (!player || state.screen !== 'playing') return;
       if (typeof introState !== 'undefined' && introState.active) return;
       const m = getActiveStage();
       if (!m) return;
-      if (m.kind !== 'approach_rival' && m.kind !== 'approach_ambient') return;
       const targets = getActiveMissionTargets();
       if (!targets.length) return;
-      if (player.pos.distanceTo(targets[0]) <= (m.radius || 6.5)) {
+      const dist = player.pos.distanceTo(targets[0]);
+      // Entering the GTA red circle triggers the stage's cutscene & animated dialogue!
+      if (!state.activeTalk && dist <= 4.2 && (!campaign.cutscenes || !campaign.cutscenes[m.id])) {
+        triggerMissionMarkerCutscene(m, targets[0]);
+        if (m.kind === 'approach_rival' || m.kind === 'approach_ambient') {
+          advanceMissionStage();
+        }
+        return;
+      }
+      if ((m.kind === 'approach_rival' || m.kind === 'approach_ambient') && dist <= (m.radius || 5.2)) {
         advanceMissionStage();
       }
     }
@@ -13351,6 +13400,13 @@
     });
     document.getElementById('btn-mute').addEventListener('click', toggleMuteUI);
     document.getElementById('btn-pause').addEventListener('click', togglePause);
+    const btnResetQuick = document.getElementById('btn-reset-quick');
+    if (btnResetQuick) {
+      btnResetQuick.addEventListener('click', () => {
+        resetCampaign();
+        startGame();
+      });
+    }
     document.getElementById('btn-cam').addEventListener('click', () => {
       state.cameraMode = (state.cameraMode + 1) % 3;
       if (player) showPopText(player.pos, ['دوربین نزدیک', 'دوربین شهر', 'دوربین سینمایی'][state.cameraMode], '#38bdf8');
