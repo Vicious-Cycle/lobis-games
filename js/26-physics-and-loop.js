@@ -753,12 +753,12 @@
         }
         let camLerp = state.activeCar ? 7.2 : 8.4;
         let lookLerp = state.activeCar ? 9.5 : 11.2;
+        const isPortrait = (camera.aspect || 1) < 1.0;
         if (finisherState.active && player) {
           const tf = finisherState.targetFighter;
           const tn = finisherState.targetNpc;
           const tPos = tf ? tf.pos : (tn ? tn.obj.root.position : finisherState.targetPos);
           const elFin = Math.max(0, 3.60 - finisherState.timer);
-          const isPortrait = (camera.aspect || 1) < 1.0;
           const midX = (player.pos.x + tPos.x) * 0.5;
           const midZ = (player.pos.z + tPos.z) * 0.5;
           const finDist = (isPortrait ? 6.4 : 5.0) + (elFin > 2.66 ? 1.2 : 0);
@@ -773,7 +773,6 @@
           const rx = Math.cos(d.yaw), rz = -Math.sin(d.yaw);
           const tPos = d.targetFighter ? d.targetFighter.pos : (d.targetNpc ? d.targetNpc.obj.root.position : null);
           // Portrait-mobile-safe framing scaled cleanly to 0.86 Doctor Doom!
-          const isPortrait = (camera.aspect || 1) < 1.0;
           const backWalk = isPortrait ? 6.8 : 5.2;
           const backCast = isPortrait ? 6.4 : 4.8;
           const sideOff  = isPortrait ? 1.25 : 1.85;
