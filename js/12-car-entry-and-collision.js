@@ -381,18 +381,18 @@
             fwdVel *= Math.exp(-1.6 * dt);
           }
 
-          // Smooth speed-sensitive steering
+          // Smooth speed-sensitive steering with sharper medium-speed turn-in
           const speedAbs = Math.abs(fwdVel);
-          const speedFactor = Math.min(1, speedAbs / 5.5);
-          const steerAuthority = THREE.MathUtils.lerp(2.4, 1.55, Math.min(1, speedAbs / 34));
+          const speedFactor = Math.min(1, speedAbs / 4.8);
+          const steerAuthority = THREE.MathUtils.lerp(2.65, 1.65, Math.min(1, speedAbs / 34));
           const dirSign = fwdVel >= -0.3 ? 1 : -1;
-          c.steer = THREE.MathUtils.lerp(c.steer, steerInput * 0.65, 1 - Math.exp(-10 * dt));
+          c.steer = THREE.MathUtils.lerp(c.steer, steerInput * 0.68, 1 - Math.exp(-12 * dt));
           c.yaw += steerInput * steerAuthority * speedFactor * dirSign * dt;
 
-          // Tire lateral grip (razor-straight tracking on normal driving; drift only with handbrake!)
+          // Tire lateral grip (razor-straight tracking on normal driving; smooth drift on handbrake!)
           const nfx = Math.sin(c.yaw), nfz = Math.cos(c.yaw);
           const nrx = Math.cos(c.yaw), nrz = -Math.sin(c.yaw);
-          const lateralGrip = brakePressed ? 2.4 : (Math.abs(steerInput) < 0.08 ? 22.0 : 14.5);
+          const lateralGrip = brakePressed ? 2.2 : (Math.abs(steerInput) < 0.08 ? 24.0 : 15.5);
           latVel *= Math.exp(-lateralGrip * dt);
 
           c.vx = nfx * fwdVel + nrx * latVel;
@@ -600,11 +600,13 @@
             item.sp.scale.set(sc, sc, 1);
             item.sp.material.opacity = Math.pow(1 - p, item.isGlow ? 1.5 : 1.2) * item.op0;
           }
-          c.wheels.forEach((w, wi) => {
-            if (!w || !w.spin) return;
-            w.spin.rotation.x += (c.speedCur * dt) / 0.38;
-            if (wi < 2) w.pivot.rotation.y = c.steer * 0.56;
-          });
+          if (c._showW !== false) {
+            c.wheels.forEach((w, wi) => {
+              if (!w || !w.spin) return;
+              w.spin.rotation.x += (c.speedCur * dt) / 0.38;
+              if (wi < 2) w.pivot.rotation.y = c.steer * 0.56;
+            });
+          }
           const targetFov = 58 + Math.min(14, (speedAbs / c.maxSpeed) * 14) + (state.nitroTimer > 0 ? 11 : 0);
           if (Math.abs(camera.fov - targetFov) > 0.1) {
             camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-5 * dt));

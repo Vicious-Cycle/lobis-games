@@ -110,6 +110,11 @@
     function damageTarget(attacker, target, dmg, knockForce, liftForce, tagText = null, tagColor = '#facc15') {
       if (target.dead || target.imprisoned) return;
       if (target.isPlayer && typeof isDoomCutsceneActive === 'function' && isDoomCutsceneActive()) return;
+      if (target.dashIFrame > 0 && attacker && attacker.team !== target.team) {
+        showPopText(target.pos, 'جاخالی!', '#38bdf8');
+        spawnParticles(target.pos, 0x38bdf8, 5, 5);
+        return;
+      }
       const isAllyHit = (attacker.team === 'heroes' && !attacker.isPlayer);
       if (isAllyHit && target.team === 'rivals') {
         const floorHp = Math.ceil(target.maxHp * 0.15);
@@ -165,10 +170,20 @@
 
     function doPunch(f) {
       if (f.cooldowns.punch > 0 || f.stunTimer > 0 || f.dead) return;
-      f.cooldowns.punch = f.isPlayer ? 0.36 : 0.72; f._punchDur = 0.34; f.attackAnim = 0.34; f.comboStep = (f.comboStep + 1) % 3;
+      f.cooldowns.punch = f.isPlayer ? 0.34 : 0.72; f._punchDur = 0.34; f.attackAnim = 0.34; f.comboStep = (f.comboStep + 1) % 3;
       const isHeavy = f.comboStep === 0;
-      const near = getNearestEnemy(f, 5.4);
-      if (near) f.yaw = Math.atan2(near.pos.x - f.pos.x, near.pos.z - f.pos.z);
+      const near = getNearestEnemy(f, f.isPlayer ? 6.2 : 5.4);
+      if (near) {
+        const dxN = near.pos.x - f.pos.x, dzN = near.pos.z - f.pos.z;
+        const dN = Math.max(0.01, Math.hypot(dxN, dzN));
+        f.yaw = Math.atan2(dxN, dzN);
+        // Snappy combat lunge toward target so punches connect cleanly!
+        if (f.isPlayer && dN > 1.8 && dN <= 6.2) {
+          const lunge = isHeavy ? 11.5 : 8.2;
+          f.vel.x += (dxN / dN) * lunge;
+          f.vel.z += (dzN / dN) * lunge;
+        }
+      }
       sfx.playPunch(isHeavy, f.isPlayer ? null : f.pos);
       if (f.isPlayer && isHeavy) addScreenShake(0.28, 0.14);
 
@@ -330,8 +345,10 @@
 
     function doDash(f) {
       if (f.cooldowns.dash > 0 || f.stunTimer > 0 || f.dead) return;
-      f.cooldowns.dash = f.isPlayer ? 1.65 * getDashCdMult() : 1.65; sfx.playDash(f.isPlayer ? null : f.pos);
-      f.vel.x += Math.sin(f.yaw) * 21; f.vel.z += Math.cos(f.yaw) * 21; f.vel.y = 3.4;
-      spawnParticles(f.pos, 0x34d399, 7, 5);
+      f.cooldowns.dash = f.isPlayer ? 1.55 * getDashCdMult() : 1.65;
+      f.dashIFrame = f.isPlayer ? 0.28 : 0.18;
+      sfx.playDash(f.isPlayer ? null : f.pos);
+      f.vel.x += Math.sin(f.yaw) * 22.5; f.vel.z += Math.cos(f.yaw) * 22.5; f.vel.y = 3.5;
+      spawnParticles(f.pos, 0x34d399, 8, 5.5);
     }
 

@@ -5,7 +5,7 @@
     function getGroundY(x, z, cacheObj = null) {
       if (!window._roadsGroundMesh) return 0;
       if (cacheObj && cacheObj._gCacheX !== undefined) {
-        if (Math.abs(cacheObj._gCacheX - x) < 0.14 && Math.abs(cacheObj._gCacheZ - z) < 0.14) {
+        if (Math.abs(cacheObj._gCacheX - x) < 0.30 && Math.abs(cacheObj._gCacheZ - z) < 0.30) {
           return cacheObj._gCacheY;
         }
       }
@@ -27,11 +27,11 @@
     const _contactShadowTex = (() => {
       const c = document.createElement('canvas'); c.width = 64; c.height = 64;
       const g = c.getContext('2d');
-      const gr = g.createRadialGradient(32, 32, 4, 32, 32, 30);
-      gr.addColorStop(0.0, 'rgba(6, 10, 20, 0.88)');
-      gr.addColorStop(0.42, 'rgba(8, 12, 24, 0.62)');
-      gr.addColorStop(0.76, 'rgba(10, 16, 28, 0.22)');
-      gr.addColorStop(1.0, 'rgba(12, 18, 32, 0.0)');
+      const gr = g.createRadialGradient(32, 32, 3, 32, 32, 30);
+      gr.addColorStop(0.0, 'rgba(6, 10, 18, 0.72)');
+      gr.addColorStop(0.45, 'rgba(8, 12, 22, 0.38)');
+      gr.addColorStop(0.78, 'rgba(10, 16, 26, 0.12)');
+      gr.addColorStop(1.0, 'rgba(12, 18, 30, 0.0)');
       g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
       return new THREE.CanvasTexture(c);
     })();
@@ -40,11 +40,12 @@
     const _sunShadowTex = (() => {
       const c = document.createElement('canvas'); c.width = 64; c.height = 128;
       const g = c.getContext('2d');
-      const gr = g.createLinearGradient(0, 10, 0, 120);
-      gr.addColorStop(0.0, 'rgba(12, 18, 34, 0.0)');
-      gr.addColorStop(0.28, 'rgba(14, 22, 40, 0.24)');
-      gr.addColorStop(0.72, 'rgba(12, 18, 34, 0.52)');
-      gr.addColorStop(1.0, 'rgba(8, 12, 24, 0.72)');
+      const gr = g.createLinearGradient(0, 8, 0, 122);
+      gr.addColorStop(0.0, 'rgba(12, 18, 32, 0.0)');
+      gr.addColorStop(0.32, 'rgba(12, 18, 32, 0.18)');
+      gr.addColorStop(0.72, 'rgba(10, 16, 30, 0.36)');
+      gr.addColorStop(0.90, 'rgba(8, 12, 22, 0.48)');
+      gr.addColorStop(1.0, 'rgba(8, 12, 22, 0.0)');
       g.fillStyle = gr;
       g.beginPath();
       g.ellipse(32, 64, 24, 56, 0, 0, Math.PI * 2);
@@ -109,11 +110,11 @@
         _sDummy.updateMatrix();
         shadowInst.setMatrixAt(idx, _sDummy.matrix);
 
-        // 2) Elongated directional sun-cast shadow anchored at boots stretching away from sunLight (alive sway!)
-        const dynL = castL * (1 + sway * 0.10) * Math.max(0.6, airFade);
-        const off = dynL * 0.36 + Math.max(0, airY) * 0.50;
+        // 2) Elongated directional sun-cast shadow anchored tightly at boots stretching away from sunLight
+        const dynL = castL * (1 + sway * 0.08) * Math.max(0.6, airFade);
+        const off = dynL * 0.28 + Math.max(0, airY) * 0.42;
         _sdDummy.position.set(x + dirX * off, gY + 0.014, z + dirZ * off);
-        _sdDummy.rotation.set(0, sunYaw + sway * 0.04, 0);
+        _sdDummy.rotation.set(0, sunYaw + sway * 0.03, 0);
         _sdDummy.scale.set(castW * airFade, 1, dynL);
         _sdDummy.updateMatrix();
         sunShadowInst.setMatrixAt(idx, _sdDummy.matrix);
@@ -123,9 +124,9 @@
       for (let i = 0; i < fighters.length && idx < MAX_SHADOWS; i++) {
         const f = fighters[i];
         const isMoving = Math.hypot(f.vel.x, f.vel.z) > 0.45;
-        const sway = isMoving ? Math.sin(f.cyberPhase || 0) : Math.sin((f.cyberIdleTime || 0) * 2.0) * 0.25;
-        const baseR = f.dead ? 1.05 : 0.72;
-        addShadowPair(f.pos.x, f.pos.z, f.pos.y, baseR, f.dead ? 1.50 : 0.92, f.dead ? 1.90 : 2.65, f, sway);
+        const sway = isMoving ? Math.sin(f.cyberPhase || 0) : Math.sin((f.cyberIdleTime || 0) * 2.0) * 0.20;
+        const baseR = f.dead ? 0.92 : 0.54;
+        addShadowPair(f.pos.x, f.pos.z, f.pos.y, baseR, f.dead ? 1.35 : 0.76, f.dead ? 1.75 : 2.10, f, sway);
       }
       if (typeof drivableCars !== 'undefined' && drivableCars) {
         for (let i = 0; i < drivableCars.length && idx < MAX_SHADOWS; i++) {

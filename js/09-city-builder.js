@@ -344,33 +344,33 @@
 
       const themes = {
         ahvaz: {
-          sky: 0x5ea2e8, fog: 0x8fb2d4, fogNear: 165, fogFar: 500,
-          sun: 0xffe9c2, sunInt: 1.22, sunPos: [-58, 52, 44],
-          hemiSky: 0xcbe4ff, hemiGnd: 0x4b4652, hemiInt: 0.74,
-          rimCol: 0x7ab4f5, rimInt: 0.44, exposure: 1.00,
-          skyTop: '#245ea8', skyMid: '#4589d6', skyLow: '#82b5e6', skyHor: '#8fb2d4',
-          ground: '#d8ba93', acc: '#e85d3f', bldg: [0xd4a373, 0xc98a5b, 0xbc7c52], tree: 'palm'
+          sky: 0x3b82d6, fog: 0x7ba4cc, fogNear: 185, fogFar: 560,
+          sun: 0xffe4b5, sunInt: 1.08, sunPos: [-62, 48, 42],
+          hemiSky: 0x9ec9f5, hemiGnd: 0x3d3840, hemiInt: 0.56,
+          rimCol: 0x6ea8e8, rimInt: 0.34, exposure: 0.91,
+          skyTop: '#164b8c', skyMid: '#2f72bd', skyLow: '#6fa4d8', skyHor: '#7ba4cc',
+          ground: '#c9aa84', acc: '#e85d3f', bldg: [0xc49262, 0xb87b4e, 0xa86e46], tree: 'palm'
         },
         jiroft: {
-          sky: 0x38b2d8, fog: 0x80b5c7, fogNear: 170, fogFar: 510,
-          sun: 0xfff0c4, sunInt: 1.24, sunPos: [28, 82, 22],
-          hemiSky: 0xcfebff, hemiGnd: 0x425240, hemiInt: 0.72,
-          rimCol: 0x7ab4f5, rimInt: 0.42, exposure: 0.99,
-          skyTop: '#166996', skyMid: '#249ad1', skyLow: '#6ec4de', skyHor: '#80b5c7',
-          ground: '#dac090', acc: '#1fb87e', bldg: [0xd9a76c, 0xc2874c, 0xb57b45], tree: 'palm'
+          sky: 0x269bc4, fog: 0x6ea4b8, fogNear: 190, fogFar: 570,
+          sun: 0xffe9b8, sunInt: 1.10, sunPos: [28, 76, 22],
+          hemiSky: 0xaad8f2, hemiGnd: 0x374736, hemiInt: 0.54,
+          rimCol: 0x6ea8e8, rimInt: 0.34, exposure: 0.90,
+          skyTop: '#0f567d', skyMid: '#1a85ba', skyLow: '#5eb0cc', skyHor: '#6ea4b8',
+          ground: '#c9b080', acc: '#1fb87e', bldg: [0xc7955c, 0xb37842, 0xa36d3a], tree: 'palm'
         },
         shiraz: {
-          sky: 0x4f8ee0, fog: 0x89add0, fogNear: 170, fogFar: 510,
-          sun: 0xfff3d4, sunInt: 1.20, sunPos: [45, 74, 35],
-          hemiSky: 0xc8e3ff, hemiGnd: 0x445248, hemiInt: 0.72,
-          rimCol: 0x7ab4f5, rimInt: 0.44, exposure: 1.00,
-          skyTop: '#1f5a9e', skyMid: '#3b82d6', skyLow: '#7fb2e6', skyHor: '#89add0',
-          ground: '#d8c8b2', acc: '#b45ce8', bldg: [0xd6c2a8, 0xb88b68, 0xc9a88a], tree: 'cypress'
+          sky: 0x3776c9, fog: 0x789cc0, fogNear: 190, fogFar: 570,
+          sun: 0xffecc8, sunInt: 1.06, sunPos: [45, 70, 35],
+          hemiSky: 0x9ec4f0, hemiGnd: 0x38443c, hemiInt: 0.55,
+          rimCol: 0x6ea8e8, rimInt: 0.34, exposure: 0.91,
+          skyTop: '#154782', skyMid: '#2c6ec2', skyLow: '#6ca0d6', skyHor: '#789cc0',
+          ground: '#c7b6a0', acc: '#b45ce8', bldg: [0xc4b096, 0xa87d5c, 0xb89678], tree: 'cypress'
         }
       };
       const th = themes[mapKey] || themes.ahvaz;
       scene.background = new THREE.Color(th.fog);
-      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0025 : 0.0024);
+      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0020 : 0.0019);
       sunLight.color.setHex(th.sun);
       sunLight.intensity = th.sunInt;
       sunLight.position.set(th.sunPos[0], th.sunPos[1], th.sunPos[2]);
@@ -698,9 +698,9 @@
               }
               const isRoadMesh = nm.includes('road') || nm.includes('asphalt') || nm.includes('street') || nm.includes('ground') || nm.includes('pave') || nm.includes('floor');
               const baseCol = m.color ? m.color.clone() : new THREE.Color(0xffffff);
-              baseCol.multiplyScalar(isRoadMesh ? 1.32 : 1.08);
+              baseCol.multiplyScalar(isRoadMesh ? 0.88 : 0.94);
               if (isRoadMesh) {
-                if (!window._roadDetailBump) {
+                if (!isTouchMobile && !window._roadDetailBump) {
                   const dc = document.createElement('canvas'); dc.width = 256; dc.height = 256;
                   const dg = dc.getContext('2d');
                   dg.fillStyle = '#808080'; dg.fillRect(0, 0, 256, 256);
@@ -732,24 +732,25 @@
                 const rm = new THREE.MeshStandardMaterial({
                   color: baseCol,
                   map: m.map || null,
-                  bumpMap: window._roadDetailBump,
-                  bumpScale: 0.095,
-                  roughness: 0.86,
-                  metalness: 0.05,
-                  envMapIntensity: 0.35,
-                  emissive: new THREE.Color(0x202834),
-                  emissiveIntensity: 0.24,
+                  bumpMap: isTouchMobile ? null : window._roadDetailBump,
+                  bumpScale: isTouchMobile ? 0 : 0.065,
+                  roughness: 0.90,
+                  metalness: 0.02,
+                  envMapIntensity: 0.18,
+                  emissive: new THREE.Color(0x0b0f16),
+                  emissiveIntensity: 0.04,
                   side: m.side
                 });
                 markSharedResource(rm);
                 return rm;
               }
+              const hasEm = !!(m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > 0.01));
               const lm = new THREE.MeshLambertMaterial({
                 color: baseCol,
                 map: m.map || null,
-                emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x0e141c),
+                emissive: hasEm ? m.emissive.clone() : new THREE.Color(0x080c12),
                 emissiveMap: m.emissiveMap || null,
-                emissiveIntensity: m.emissiveIntensity !== undefined && m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > 0.01) ? m.emissiveIntensity : 0.14,
+                emissiveIntensity: hasEm && m.emissiveIntensity !== undefined ? m.emissiveIntensity : 0.05,
                 transparent: !!m.transparent,
                 opacity: m.opacity !== undefined ? m.opacity : 1.0,
                 side: m.side

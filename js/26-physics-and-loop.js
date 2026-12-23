@@ -7,6 +7,7 @@
       if (f.attackAnim > 0) f.attackAnim = Math.max(0, f.attackAnim - dt);
       if (f.whipAnim > 0) f.whipAnim = Math.max(0, f.whipAnim - dt);
       if (f.hitFlash > 0) f.hitFlash = Math.max(0, f.hitFlash - dt);
+      if (f.dashIFrame > 0) f.dashIFrame = Math.max(0, f.dashIFrame - dt);
       if (f._ramCd > 0) f._ramCd = Math.max(0, f._ramCd - dt);
 
       if (f.cagedTimer > 0) {
@@ -279,26 +280,52 @@
       }
     }
 
+    let _hudRefs = null;
+    function getHudRefs() {
+      if (_hudRefs) return _hudRefs;
+      const cdIds = [['btn-punch', 'punch'], ['btn-whip', 'whip'], ['btn-cage', 'cage'], ['btn-prison', 'prison'], ['btn-dash', 'dash'], ['btn-combo', 'combo']];
+      _hudRefs = {
+        pHp: document.getElementById('hud-player-hp'),
+        pHpTxt: document.getElementById('hud-player-hp-txt'),
+        energy: document.getElementById('hud-energy'),
+        energyTxt: document.getElementById('hud-energy-txt'),
+        aHp: document.getElementById('hud-ally-hp'),
+        aHpTxt: document.getElementById('hud-ally-hp-txt'),
+        score: document.getElementById('hud-score'),
+        captured: document.getElementById('hud-captured'),
+        time: document.getElementById('hud-time'),
+        dc: document.getElementById('hud-dc'),
+        mission: document.getElementById('hud-mission'),
+        cds: cdIds.map(([id, key]) => {
+          const btn = document.getElementById(id);
+          return { key, btn, mask: btn ? btn.querySelector('.cd-mask') : null };
+        })
+      };
+      return _hudRefs;
+    }
+
     function updateHUD() {
       if (!player) return;
+      const hr = getHudRefs();
       const pPct = Math.max(0, Math.round((player.hp / player.maxHp) * 100));
-      document.getElementById('hud-player-hp').style.width = `${pPct}%`;
-      document.getElementById('hud-player-hp-txt').textContent = `${pPct}%`;
-      document.getElementById('hud-energy').style.width = `${Math.round(player.energy)}%`;
-      document.getElementById('hud-energy-txt').textContent = Math.round(player.energy);
+      if (hr.pHp) hr.pHp.style.width = `${pPct}%`;
+      if (hr.pHpTxt) hr.pHpTxt.textContent = `${pPct}%`;
+      const eRound = Math.round(player.energy);
+      if (hr.energy) hr.energy.style.width = `${eRound}%`;
+      if (hr.energyTxt) hr.energyTxt.textContent = eRound;
       if (ally) {
         const aPct = Math.max(0, Math.round((ally.hp / ally.maxHp) * 100));
-        document.getElementById('hud-ally-hp').style.width = `${aPct}%`;
-        document.getElementById('hud-ally-hp-txt').textContent = `${aPct}%`;
+        if (hr.aHp) hr.aHp.style.width = `${aPct}%`;
+        if (hr.aHpTxt) hr.aHpTxt.textContent = `${aPct}%`;
       }
-      document.getElementById('hud-score').textContent = state.score;
-      document.getElementById('hud-captured').textContent = state.capturedCount;
-      document.getElementById('hud-time').textContent = formatTime(state.elapsed);
-      if (state.showDebugStats) document.getElementById('hud-dc').textContent = renderer.info.render.calls;
+      if (hr.score) hr.score.textContent = state.score;
+      if (hr.captured) hr.captured.textContent = state.capturedCount;
+      if (hr.time) hr.time.textContent = formatTime(state.elapsed);
+      if (state.showDebugStats && hr.dc) hr.dc.textContent = renderer.info.render.calls;
 
       const activeRivals = fighters.filter(f => f.team === 'rivals' && !f.dead && !f.imprisoned).length;
       const cm = getActiveMission();
-      document.getElementById('hud-mission').textContent = cm
+      if (hr.mission) hr.mission.textContent = cm
         ? `${cm.chapter} • سطح ${campaign.level}`
         : state.selectedMode === 'brawl'
           ? `حالت آزاد — حریفان: ${activeRivals}`
@@ -307,9 +334,10 @@
       updateWaypointBeacon();
       applyCampaignButtonLocks();
 
-      const cdMap = [['btn-punch', 'punch'], ['btn-whip', 'whip'], ['btn-cage', 'cage'], ['btn-prison', 'prison'], ['btn-dash', 'dash'], ['btn-combo', 'combo']];
-      for (const [id, key] of cdMap) {
-        const btn = document.getElementById(id), cd = player.cooldowns[key], mask = btn.querySelector('.cd-mask');
+      for (let i = 0; i < hr.cds.length; i++) {
+        const { key, btn, mask } = hr.cds[i];
+        if (!btn || !mask) continue;
+        const cd = player.cooldowns[key];
         if (cd > 0.05) { btn.classList.add('on-cd'); mask.textContent = cd.toFixed(1); }
         else { btn.classList.remove('on-cd'); mask.textContent = ''; }
       }
@@ -347,7 +375,7 @@
 
     function animate() {
       requestAnimationFrame(animate);
-      let dt = Math.min(clock.getDelta(), 0.04); const time = clock.elapsedTime;
+      let dt = Math.min(clock.getDelta(), 0.033); const time = clock.elapsedTime;
 
       if (state.screen === 'lobby') {
         const ang = time * 0.14;
@@ -500,9 +528,13 @@
             const autoSprint = (mag > 0.68 || !!input.keys['ShiftLeft'] || !!input.keys['ShiftRight']);
             state.isSprinting = autoSprint;
             const moveSpd = autoSprint ? player.speed : (player.speed * THREE.MathUtils.lerp(0.42, 0.72, Math.min(1, mag / 0.68)));
-            player.vel.x += wx * moveSpd * 5.6 * dt; player.vel.z += wz * moveSpd * 5.6 * dt;
+            // Crisp turn-around traction: boost acceleration slightly when reversing direction on foot
+            const vDotIn = player.vel.x * wx + player.vel.z * wz;
+            const turnBoost = vDotIn < -1.0 ? 1.45 : 1.0;
+            player.vel.x += wx * moveSpd * 5.8 * turnBoost * dt;
+            player.vel.z += wz * moveSpd * 5.8 * turnBoost * dt;
             const targetYaw = Math.atan2(wx, wz);
-            player.yaw = lerpAngle(player.yaw, targetYaw, 1 - Math.exp(-12.5 * dt));
+            player.yaw = lerpAngle(player.yaw, targetYaw, 1 - Math.exp(-13.5 * dt));
           } else {
             state.isSprinting = false;
           }
@@ -798,15 +830,19 @@
         } else {
           const camSide = camC.side || 0;
           const rX = Math.cos(state.cameraYaw), rZ = -Math.sin(state.cameraYaw);
+          // Subtle velocity-based look-ahead makes running & driving feel fluid and responsive
+          const laScale = state.activeCar ? 0.0 : 0.075;
+          const laX = THREE.MathUtils.clamp((player.vel ? player.vel.x : 0) * laScale, -0.9, 0.9);
+          const laZ = THREE.MathUtils.clamp((player.vel ? player.vel.z : 0) * laScale, -0.9, 0.9);
           targetCam.set(
             player.pos.x + Math.sin(state.cameraYaw) * camC.d + rX * camSide,
             player.pos.y + camC.h,
             player.pos.z + Math.cos(state.cameraYaw) * camC.d + rZ * camSide
           );
           desiredLook.set(
-            player.pos.x - Math.sin(state.cameraYaw) * camC.ahead + rX * camSide * 0.65,
+            player.pos.x - Math.sin(state.cameraYaw) * camC.ahead + rX * camSide * 0.65 + laX,
             player.pos.y + camC.lookY,
-            player.pos.z - Math.cos(state.cameraYaw) * camC.ahead + rZ * camSide * 0.65
+            player.pos.z - Math.cos(state.cameraYaw) * camC.ahead + rZ * camSide * 0.65 + laZ
           );
         }
         // Smooth ray-length-only camera wall avoidance (NEVER pushes sideways -> ZERO spinning/orbiting near walls!)
