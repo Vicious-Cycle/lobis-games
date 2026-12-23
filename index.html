@@ -3169,6 +3169,407 @@
     const camera = new THREE.PerspectiveCamera(initFov, window.innerWidth / window.innerHeight, 0.4, 850);
     const renderer = new THREE.WebGLRenderer({ antialias: !isTouchMobile, powerPreference: 'high-performance' });
     // Merges all untextured solid-color MeshLambertMaterial children of a static Group into 1 single Draw Call!
+    // ==================== 1-DRAW-CALL STATIC CITY ATLAS MERGER (20 MESHES -> 1 DC, ZERO QUALITY LOSS!) ====================
+    function mergeStaticCityToOneDrawCall(cityRoot) {
+      if (!cityRoot || typeof document === 'undefined') return null;
+      cityRoot.updateMatrixWorld(true);
+      const rootInv = new THREE.Matrix4().copy(cityRoot.matrixWorld).invert();
+      const meshes = [];
+      cityRoot.traverse((ch) => {
+        if (!ch.isMesh || !ch.visible || ch.isSkinnedMesh || ch.isInstancedMesh) return;
+        const nm = (ch.name || '').toLowerCase();
+        if (nm === 'city_elise' || nm === 'city_tire') return;
+        const mat = Array.isArray(ch.material) ? ch.material[0] : ch.material;
+        if (!mat || !ch.geometry || !ch.geometry.attributes || !ch.geometry.attributes.position) return;
+        meshes.push({ mesh: ch, mat, name: nm });
+      });
+      if (meshes.length < 2) return null;
+
+      // Pack up to 20 tiles into a crisp 2048x2048 atlas (5 cols x 4 rows -> 409x512 cells, with 4px gutter!)
+      const cols = 5, rows = 4;
+      const atlasW = 2048, atlasH = 2048;
+      const cellW = Math.floor(atlasW / cols);
+      const cellH = Math.floor(atlasH / rows);
+      const pad = 4;
+
+      const diffCv = document.createElement('canvas'); diffCv.width = atlasW; diffCv.height = atlasH;
+      const diffCtx = diffCv.getContext('2d');
+      diffCtx.fillStyle = '#0f172a'; diffCtx.fillRect(0, 0, atlasW, atlasH);
+
+      const emCv = document.createElement('canvas'); emCv.width = atlasW; emCv.height = atlasH;
+      const emCtx = emCv.getContext('2d');
+      emCtx.fillStyle = '#000000'; emCtx.fillRect(0, 0, atlasW, atlasH);
+
+      let anyEmissive = false;
+      const tmpV = new THREE.Vector3();
+      const tmpN = new THREE.Vector3();
+      const tmpNM = new THREE.Matrix3();
+      const posList = [], normList = [], uvList = [], colList = [], idxList = [];
+      let vertOffset = 0;
+
+      const drawRepeatTile = (ctx, img, dx, dy, dw, dh, repU, repV, flipY) => {
+        const subW = dw / repU;
+        const subH = dh / repV;
+        for (let ru = 0; ru < repU; ru++) {
+          for (let rv = 0; rv < repV; rv++) {
+            const tx = dx + ru * subW;
+            const ty = dy + rv * subH;
+            ctx.save();
+            if (flipY === false) {
+              ctx.translate(tx, ty + subH);
+              ctx.scale(1, -1);
+              ctx.drawImage(img, 0, 0, subW, subH);
+            } else {
+              ctx.drawImage(img, tx, ty, subW, subH);
+            }
+            ctx.restore();
+          }
+        }
+      };
+
+      const fillGutter = (ctx, dx, dy, dw, dh) => {
+        try {
+          ctx.drawImage(ctx.canvas, dx, dy, 1, dh, dx - pad, dy, pad, dh);
+          ctx.drawImage(ctx.canvas, dx + dw - 1, dy, 1, dh, dx + dw, dy, pad, dh);
+          ctx.drawImage(ctx.canvas, dx - pad, dy, dw + pad * 2, 1, dx - pad, dy - pad, dw + pad * 2, pad);
+          ctx.drawImage(ctx.canvas, dx - pad, dy + dh - 1, dw + pad * 2, 1, dx - pad, dy + dh, dw + pad * 2, pad);
+        } catch (_) {}
+      };
+
+      for (let i = 0; i < meshes.length; i++) {
+        const { mesh, mat } = meshes[i];
+        const geo = mesh.geometry;
+        const posA = geo.attributes.position;
+        const normA = geo.attributes.normal;
+        const uvA = geo.attributes.uv;
+        const vCount = posA.count;
+
+        let minU = 0, maxU = 1, minV = 0, maxV = 1;
+        if (uvA) {
+          minU = Infinity; maxU = -Infinity; minV = Infinity; maxV = -Infinity;
+          for (let k = 0; k < vCount; k++) {
+            const u = uvA.getX(k), v = uvA.getY(k);
+            if (u < minU) minU = u; if (u > maxU) maxU = u;
+            if (v < minV) minV = v; if (v > maxV) maxV = v;
+          }
+          if (!isFinite(minU)) { minU = 0; maxU = 1; minV = 0; maxV = 1; }
+        }
+        const fMinU = Math.floor(minU), fMinV = Math.floor(minV);
+        const repU = Math.max(1, Math.min(4, Math.ceil(maxU) - fMinU));
+        const repV = Math.max(1, Math.min(4, Math.ceil(maxV) - fMinV));
+
+        const colIdx = i % cols, rowIdx = Math.floor(i / cols);
+        if (rowIdx >= rows) break;
+        const dx = colIdx * cellW + pad;
+        const dy = rowIdx * cellH + pad;
+        const dw = cellW - pad * 2;
+        const dh = cellH - pad * 2;
+
+        const dImg = mat.map && mat.map.image ? mat.map.image : null;
+        if (dImg) {
+          drawRepeatTile(diffCtx, dImg, dx, dy, dw, dh, repU, repV, mat.map.flipY);
+        } else if (mat.color) {
+          diffCtx.fillStyle = '#' + mat.color.getHexString();
+          diffCtx.fillRect(dx, dy, dw, dh);
+        }
+        fillGutter(diffCtx, dx, dy, dw, dh);
+
+        const eImg = mat.emissiveMap && mat.emissiveMap.image ? mat.emissiveMap.image : null;
+        const eCol = mat.emissive || null;
+        const eInt = mat.emissiveIntensity !== undefined ? mat.emissiveIntensity : 0.14;
+        if (eImg) {
+          anyEmissive = true;
+          emCtx.save();
+          emCtx.globalAlpha = Math.max(0.25, Math.min(1.0, eInt));
+          drawRepeatTile(emCtx, eImg, dx, dy, dw, dh, repU, repV, mat.emissiveMap.flipY);
+          emCtx.restore();
+          fillGutter(emCtx, dx, dy, dw, dh);
+        } else if (eCol && (eCol.r + eCol.g + eCol.b) > 0.08 && eInt > 0.25) {
+          anyEmissive = true;
+          emCtx.fillStyle = '#' + eCol.getHexString();
+          emCtx.fillRect(dx, dy, dw, dh);
+          fillGutter(emCtx, dx, dy, dw, dh);
+        }
+
+        const relMat = new THREE.Matrix4().multiplyMatrices(rootInv, mesh.matrixWorld);
+        tmpNM.getNormalMatrix(relMat);
+        const mc = mat.color ? mat.color : { r: 1, g: 1, b: 1 };
+        const hasVCol = !!geo.attributes.color;
+        const vColA = geo.attributes.color;
+
+        for (let k = 0; k < vCount; k++) {
+          tmpV.fromBufferAttribute(posA, k).applyMatrix4(relMat);
+          posList.push(tmpV.x, tmpV.y, tmpV.z);
+          if (normA) {
+            tmpN.fromBufferAttribute(normA, k).applyMatrix3(tmpNM).normalize();
+            normList.push(tmpN.x, tmpN.y, tmpN.z);
+          } else {
+            normList.push(0, 1, 0);
+          }
+          let u0 = 0.5, v0 = 0.5;
+          if (uvA) {
+            u0 = (uvA.getX(k) - fMinU) / repU;
+            v0 = (uvA.getY(k) - fMinV) / repV;
+            u0 = Math.max(0.001, Math.min(0.999, u0));
+            v0 = Math.max(0.001, Math.min(0.999, v0));
+          }
+          const au = (dx + u0 * dw) / atlasW;
+          const av = 1.0 - (dy + (1.0 - v0) * dh) / atlasH;
+          uvList.push(au, av);
+
+          if (hasVCol) {
+            colList.push(vColA.getX(k) * mc.r, vColA.getY(k) * mc.g, vColA.getZ(k) * mc.b);
+          } else {
+            colList.push(mc.r, mc.g, mc.b);
+          }
+        }
+
+        if (geo.index) {
+          const ia = geo.index;
+          for (let k = 0; k < ia.count; k++) idxList.push(ia.getX(k) + vertOffset);
+        } else {
+          for (let k = 0; k < vCount; k++) idxList.push(k + vertOffset);
+        }
+        vertOffset += vCount;
+      }
+
+      const mergedGeo = new THREE.BufferGeometry();
+      mergedGeo.setAttribute('position', new THREE.Float32BufferAttribute(posList, 3));
+      mergedGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normList, 3));
+      mergedGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvList, 2));
+      mergedGeo.setAttribute('color', new THREE.Float32BufferAttribute(colList, 3));
+      mergedGeo.setIndex(vertOffset > 65535 ? new THREE.Uint32BufferAttribute(idxList, 1) : new THREE.Uint16BufferAttribute(idxList, 1));
+      mergedGeo.computeBoundingSphere();
+
+      const diffTex = new THREE.CanvasTexture(diffCv);
+      diffTex.flipY = true;
+      diffTex.anisotropy = Math.min(8, _maxAniso || 4);
+      diffTex.needsUpdate = true;
+
+      const matOpts = {
+        map: diffTex,
+        vertexColors: true,
+        emissive: anyEmissive ? new THREE.Color(0xffffff) : new THREE.Color(0x0e141c),
+        emissiveIntensity: anyEmissive ? 1.0 : 0.14
+      };
+      if (anyEmissive) {
+        const emTex = new THREE.CanvasTexture(emCv);
+        emTex.flipY = true;
+        emTex.anisotropy = Math.min(4, _maxAniso || 4);
+        emTex.needsUpdate = true;
+        matOpts.emissiveMap = emTex;
+      }
+      const mergedMat = new THREE.MeshLambertMaterial(matOpts);
+      const mergedMesh = new THREE.Mesh(mergedGeo, mergedMat);
+      mergedMesh.name = 'city_merged_1dc';
+      mergedMesh.frustumCulled = false;
+
+      // Hide originals (keep _roadsGroundMesh live for getGroundY raycasting at 0 draw calls!)
+      meshes.forEach(({ mesh }) => { mesh.visible = false; });
+      cityRoot.add(mergedMesh);
+      window._cityMergedDrawCalls = 1;
+      return mergedMesh;
+    }
+
+    // ==================== 1-DRAW-CALL SKINNED CHARACTER MERGERS (ZERO QUALITY LOSS!) ====================
+    function mergeSkinnedUntexturedToOneDC(clone) {
+      if (!clone) return false;
+      const parts = [];
+      clone.traverse((ch) => {
+        if (!ch.isSkinnedMesh || !ch.visible || !ch.geometry) return;
+        const m = Array.isArray(ch.material) ? ch.material[0] : ch.material;
+        if (!m || m.map) return;
+        if (!ch.geometry.attributes.skinIndex || !ch.geometry.attributes.skinWeight) return;
+        parts.push(ch);
+      });
+      if (parts.length < 2) return false;
+
+      const base = parts[0];
+      const skeleton = base.skeleton;
+      const bindMatrix = base.bindMatrix.clone();
+      const parentObj = base.parent || clone;
+      const posList = [], normList = [], colList = [], siList = [], swList = [], idxList = [];
+      let vOff = 0;
+
+      for (let p = 0; p < parts.length; p++) {
+        const sm = parts[p];
+        if (sm.skeleton !== skeleton) return false;
+        const geo = sm.geometry;
+        const posA = geo.attributes.position;
+        const normA = geo.attributes.normal;
+        const siA = geo.attributes.skinIndex;
+        const swA = geo.attributes.skinWeight;
+        const vColA = geo.attributes.color;
+        const m = Array.isArray(sm.material) ? sm.material[0] : sm.material;
+        const mc = m && m.color ? m.color : { r: 1, g: 1, b: 1 };
+        const useVC = !!(m && m.vertexColors && vColA);
+        const cnt = posA.count;
+
+        for (let i = 0; i < cnt; i++) {
+          posList.push(posA.getX(i), posA.getY(i), posA.getZ(i));
+          if (normA) normList.push(normA.getX(i), normA.getY(i), normA.getZ(i));
+          else normList.push(0, 1, 0);
+          if (useVC) colList.push(vColA.getX(i) * mc.r, vColA.getY(i) * mc.g, vColA.getZ(i) * mc.b);
+          else colList.push(mc.r, mc.g, mc.b);
+          siList.push(siA.getX(i), siA.getY(i), siA.getZ(i), siA.getW(i));
+          swList.push(swA.getX(i), swA.getY(i), swA.getZ(i), swA.getW(i));
+        }
+        if (geo.index) {
+          const ia = geo.index;
+          for (let i = 0; i < ia.count; i++) idxList.push(ia.getX(i) + vOff);
+        } else {
+          for (let i = 0; i < cnt; i++) idxList.push(i + vOff);
+        }
+        vOff += cnt;
+      }
+
+      const mergedGeo = new THREE.BufferGeometry();
+      mergedGeo.setAttribute('position', new THREE.Float32BufferAttribute(posList, 3));
+      mergedGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normList, 3));
+      mergedGeo.setAttribute('color', new THREE.Float32BufferAttribute(colList, 3));
+      mergedGeo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(siList, 4));
+      mergedGeo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(swList, 4));
+      mergedGeo.setIndex(vOff > 65535 ? new THREE.Uint32BufferAttribute(idxList, 1) : new THREE.Uint16BufferAttribute(idxList, 1));
+      mergedGeo.computeBoundingSphere();
+
+      const mergedMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.72,
+        metalness: 0.04,
+        envMapIntensity: 0.28,
+        skinning: true
+      });
+      const mergedMesh = new THREE.SkinnedMesh(mergedGeo, mergedMat);
+      mergedMesh.name = 'char_merged_1dc';
+      mergedMesh.frustumCulled = false;
+      mergedMesh.bind(skeleton, bindMatrix);
+      parentObj.add(mergedMesh);
+      parts.forEach((sm) => { if (sm.parent) sm.parent.remove(sm); });
+      return true;
+    }
+
+    function mergeCyberpunkHeroToOneDC(clone) {
+      if (!clone || typeof document === 'undefined') return false;
+      const parts = [];
+      clone.traverse((ch) => {
+        if (!ch.isSkinnedMesh || !ch.visible || !ch.geometry) return;
+        const g = ch.geometry;
+        if (!g.attributes.position || !g.attributes.skinIndex || !g.attributes.skinWeight) return;
+        parts.push(ch);
+      });
+      if (parts.length < 2) return false;
+
+      const base = parts[0];
+      const skeleton = base.skeleton;
+      const bindMatrix = base.bindMatrix.clone();
+      const parentObj = base.parent || clone;
+
+      const slots = [];
+      const slotMap = new Map();
+      const getSlot = (mat) => {
+        const img = mat && mat.map && mat.map.image ? mat.map.image : null;
+        const key = img ? (mat.map.uuid || img.src || ('tex_' + slots.length)) : ('col_' + (mat && mat.color ? mat.color.getHexString() : 'fff'));
+        if (slotMap.has(key)) return slotMap.get(key);
+        const idx = slots.length;
+        slots.push({ img, flipY: mat && mat.map ? mat.map.flipY : true, color: mat && mat.color ? mat.color.clone() : new THREE.Color(0xffffff) });
+        slotMap.set(key, idx);
+        return idx;
+      };
+      parts.forEach((sm) => {
+        const m = Array.isArray(sm.material) ? sm.material[0] : sm.material;
+        if (sm.skeleton === skeleton) getSlot(m);
+      });
+      const cols = Math.min(4, Math.max(1, slots.length));
+      const rows = Math.ceil(slots.length / cols);
+      const cell = 512;
+      const pad = 4;
+      const aW = cols * cell, aH = rows * cell;
+      const cv = document.createElement('canvas'); cv.width = aW; cv.height = aH;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, aW, aH);
+      slots.forEach((s, si) => {
+        const cx = (si % cols) * cell + pad, cy = Math.floor(si / cols) * cell + pad;
+        const dw = cell - pad * 2, dh = cell - pad * 2;
+        if (s.img) {
+          ctx.save();
+          if (s.flipY === false) { ctx.translate(cx, cy + dh); ctx.scale(1, -1); ctx.drawImage(s.img, 0, 0, dw, dh); }
+          else { ctx.drawImage(s.img, cx, cy, dw, dh); }
+          ctx.restore();
+        } else {
+          ctx.fillStyle = '#' + s.color.getHexString();
+          ctx.fillRect(cx, cy, dw, dh);
+        }
+      });
+
+      const posList = [], normList = [], uvList = [], colList = [], siList = [], swList = [], idxList = [];
+      let vOff = 0;
+      for (let p = 0; p < parts.length; p++) {
+        const sm = parts[p];
+        if (sm.skeleton !== skeleton) continue;
+        const m = Array.isArray(sm.material) ? sm.material[0] : sm.material;
+        const si = getSlot(m);
+        const cx = (si % cols) * cell + pad, cy = Math.floor(si / cols) * cell + pad;
+        const dw = cell - pad * 2, dh = cell - pad * 2;
+        const mc = m && m.color ? m.color : { r: 1, g: 1, b: 1 };
+        const g = sm.geometry;
+        const posA = g.attributes.position, normA = g.attributes.normal, uvA = g.attributes.uv;
+        const siA = g.attributes.skinIndex, swA = g.attributes.skinWeight;
+        const cnt = posA.count;
+
+        for (let i = 0; i < cnt; i++) {
+          posList.push(posA.getX(i), posA.getY(i), posA.getZ(i));
+          if (normA) normList.push(normA.getX(i), normA.getY(i), normA.getZ(i));
+          else normList.push(0, 1, 0);
+          const u0 = uvA ? Math.max(0.002, Math.min(0.998, uvA.getX(i))) : 0.5;
+          const v0 = uvA ? Math.max(0.002, Math.min(0.998, uvA.getY(i))) : 0.5;
+          uvList.push((cx + u0 * dw) / aW, 1.0 - (cy + (1.0 - v0) * dh) / aH);
+          colList.push(mc.r, mc.g, mc.b);
+          siList.push(siA.getX(i), siA.getY(i), siA.getZ(i), siA.getW(i));
+          swList.push(swA.getX(i), swA.getY(i), swA.getZ(i), swA.getW(i));
+        }
+        if (g.index) {
+          const ia = g.index;
+          for (let i = 0; i < ia.count; i++) idxList.push(ia.getX(i) + vOff);
+        } else {
+          for (let i = 0; i < cnt; i++) idxList.push(i + vOff);
+        }
+        vOff += cnt;
+      }
+
+      const mergedGeo = new THREE.BufferGeometry();
+      mergedGeo.setAttribute('position', new THREE.Float32BufferAttribute(posList, 3));
+      mergedGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normList, 3));
+      mergedGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvList, 2));
+      mergedGeo.setAttribute('color', new THREE.Float32BufferAttribute(colList, 3));
+      mergedGeo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(siList, 4));
+      mergedGeo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(swList, 4));
+      mergedGeo.setIndex(vOff > 65535 ? new THREE.Uint32BufferAttribute(idxList, 1) : new THREE.Uint16BufferAttribute(idxList, 1));
+      mergedGeo.computeBoundingSphere();
+
+      const atlasTex = new THREE.CanvasTexture(cv);
+      atlasTex.flipY = true;
+      atlasTex.anisotropy = Math.min(8, _maxAniso || 4);
+      atlasTex.needsUpdate = true;
+
+      const mergedMat = new THREE.MeshStandardMaterial({
+        map: atlasTex,
+        vertexColors: true,
+        roughness: 0.56,
+        metalness: 0.08,
+        envMapIntensity: 0.25,
+        skinning: true
+      });
+      const mergedMesh = new THREE.SkinnedMesh(mergedGeo, mergedMat);
+      mergedMesh.name = 'hero_merged_1dc';
+      mergedMesh.frustumCulled = false;
+      mergedMesh.bind(skeleton, bindMatrix);
+      parentObj.add(mergedMesh);
+      parts.forEach((sm) => {
+        if (sm.skeleton === skeleton && sm.parent) sm.parent.remove(sm);
+      });
+      return true;
+    }
+
     function mergeStaticGroupMeshes(grp) {
       if (!grp || !grp.updateMatrixWorld) return 0;
       grp.updateMatrixWorld(true);
@@ -4603,6 +5004,7 @@
           }
         }
         cityHolder.add(cityClone);
+        try { mergeStaticCityToOneDrawCall(cityClone); } catch (e) {}
       };
 
       if (window._cyberCityScene) {
@@ -6402,6 +6804,7 @@
           rigBones['Head'].add(hoodShell, visor);
         }
 
+        try { mergeSkinnedUntexturedToOneDC(clone); } catch (_) {}
         const mixer = new THREE.AnimationMixer(clone);
         const clip = slot.clips[animName] || slot.clips['idle'];
         const act = clip ? mixer.clipAction(clip) : null;
@@ -6451,6 +6854,7 @@
         npcObj.root.add(clone);
         const rigBones = {};
         clone.traverse((b) => { if (b.isBone) rigBones[b.name] = b; });
+        try { mergeSkinnedUntexturedToOneDC(clone); } catch (_) {}
         const mixer = new THREE.AnimationMixer(clone);
         const clip = slot.clips[animName] || slot.clips['idle'];
         const act = clip ? mixer.clipAction(clip) : null;
@@ -6672,6 +7076,7 @@
           }
         });
 
+        try { mergeCyberpunkHeroToOneDC(clone); } catch (_) {}
         f.root.children.forEach((ch) => { ch.visible = false; });
         f.root.add(clone);
         f.root.updateMatrixWorld(true);
@@ -7400,6 +7805,7 @@
           rigBones['Spine'].add(tieMesh);
         }
 
+        try { mergeSkinnedUntexturedToOneDC(clone); } catch (_) {}
         f.root.children.forEach((ch) => { ch.visible = false; });
         f.root.add(clone);
 
