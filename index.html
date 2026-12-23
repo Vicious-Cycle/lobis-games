@@ -2984,7 +2984,7 @@
 
     // ==================== CONFIG & STATE ====================
     const WORLD_HALF = 260; // Full Open-World City span for minimap/radar
-    const CITY_BOUNDS = { minX: -242, maxX: 272, minZ: -169, maxZ: 85 }; // Exact playable bounds matching guardrails
+    const CITY_BOUNDS = { minX: -480, maxX: 520, minZ: -360, maxZ: 240 }; // Expanded open-world city bounds
     const GRAVITY = -30;
 
     const state = {
@@ -3455,14 +3455,26 @@
       const m = getActiveStage();
       const free = !m;
 
-      // Ambient NPCs
+      // Ambient NPCs: truly detach inactive NPCs from scene graph until their mission starts!
       if (ambientNpcs) {
         const allowSet = new Set(m ? m.targetAmbients : []);
+        const syncObj = (obj, show) => {
+          if (!obj || !obj.root) return;
+          if (!obj._homeParent && obj.root.parent) obj._homeParent = obj.root.parent;
+          const par = obj._homeParent || ambientGroup;
+          if (show) {
+            if (par && obj.root.parent !== par) par.add(obj.root);
+            obj.root.visible = true;
+          } else {
+            obj.root.visible = false;
+            if (obj.root.parent) obj.root.parent.remove(obj.root);
+          }
+        };
         if (ambientNpcs.whippables) {
           for (let i = 0; i < ambientNpcs.whippables.length; i++) {
             const w = ambientNpcs.whippables[i];
             const show = free || allowSet.has(w.key);
-            if (w.obj && w.obj.root) w.obj.root.visible = show;
+            syncObj(w.obj, show);
             if (show && m && m.posMap && m.posMap[w.key] && w.obj && w.obj.root) {
               const [sx, sz] = _safeMissionPos(m.posMap[w.key][0], m.posMap[w.key][1]);
               w.obj.root.position.set(sx, 0, sz);
@@ -3471,23 +3483,33 @@
           }
         }
         const extras = [ambientNpcs.mahdiElev, ambientNpcs.mohammadehsan, ambientNpcs.delara, ambientNpcs.waliRig];
-        extras.forEach((n) => { if (n && n.root) n.root.visible = free; });
-        if (ambientNpcs.delaraBike) ambientNpcs.delaraBike.visible = free;
-        if (ambientNpcs.pride) ambientNpcs.pride.visible = free;
-        if (ambientNpcs.wallPeekers) ambientNpcs.wallPeekers.forEach((wp) => { if (wp && wp.root) wp.root.visible = free; });
+        extras.forEach((n) => syncObj(n, free));
+        if (ambientNpcs.delaraBike) {
+          if (!ambientNpcs._delaraBikeParent && ambientNpcs.delaraBike.parent) ambientNpcs._delaraBikeParent = ambientNpcs.delaraBike.parent;
+          if (free) { if (ambientNpcs._delaraBikeParent && ambientNpcs.delaraBike.parent !== ambientNpcs._delaraBikeParent) ambientNpcs._delaraBikeParent.add(ambientNpcs.delaraBike); ambientNpcs.delaraBike.visible = true; }
+          else { ambientNpcs.delaraBike.visible = false; if (ambientNpcs.delaraBike.parent) ambientNpcs.delaraBike.parent.remove(ambientNpcs.delaraBike); }
+        }
+        if (ambientNpcs.pride) {
+          if (!ambientNpcs._prideParent && ambientNpcs.pride.parent) ambientNpcs._prideParent = ambientNpcs.pride.parent;
+          if (free) { if (ambientNpcs._prideParent && ambientNpcs.pride.parent !== ambientNpcs._prideParent) ambientNpcs._prideParent.add(ambientNpcs.pride); ambientNpcs.pride.visible = true; }
+          else { ambientNpcs.pride.visible = false; if (ambientNpcs.pride.parent) ambientNpcs.pride.parent.remove(ambientNpcs.pride); }
+        }
+        if (ambientNpcs.wallPeekers) ambientNpcs.wallPeekers.forEach((wp) => { if (wp && wp.mesh) syncObj(wp.mesh, free); });
         if (ambientNpcs.bubbles && !free) {
           ambientNpcs.bubbles.forEach((b) => { if (b && b.el) b.el.style.display = 'none'; });
         }
       }
 
-      // Rival fighters
+      // Rival fighters: truly detach inactive rivals from scene graph until their mission starts!
       const rivalAllow = new Set(m ? m.targetRivals : []);
       for (let i = 0; i < fighters.length; i++) {
         const f = fighters[i];
         if (!f || f.team === 'heroes') continue;
+        if (!f._homeParent && f.root && f.root.parent) f._homeParent = f.root.parent;
         const show = free || rivalAllow.has(f.type);
         if (show) {
           if (f.dead && !free) { f.dead = false; f.hp = f.maxHp; f.imprisoned = false; f.cagedTimer = 0; f.stunTimer = 0; }
+          if (f.root && f._homeParent && f.root.parent !== f._homeParent) f._homeParent.add(f.root);
           if (f.root) f.root.visible = true;
           if (f.labelEl) f.labelEl.style.display = '';
           if (m && m.posMap && m.posMap[f.type]) {
@@ -3497,7 +3519,10 @@
             if (f.root) f.root.position.set(sx, 0, sz);
           }
         } else {
-          if (f.root) f.root.visible = false;
+          if (f.root) {
+            f.root.visible = false;
+            if (f.root.parent) f.root.parent.remove(f.root);
+          }
           if (f.labelEl) f.labelEl.style.display = 'none';
         }
       }
@@ -5606,6 +5631,48 @@
         }
         cityHolder.add(cityClone);
       };
+
+      // Expanded surrounding district (wide asphalt grid + outer avenue blocks outside cyber-city.glb, zero overlap!)
+      const extGroundMat = new THREE.MeshLambertMaterial({ color: 0x3b4252 });
+      const extGround = new THREE.Mesh(new THREE.PlaneGeometry(1120, 720), extGroundMat);
+      extGround.rotation.x = -Math.PI * 0.5;
+      extGround.position.set(20, -0.09, -60);
+      extGround.receiveShadow = true;
+      worldGroup.add(extGround);
+
+      const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const whiteStripeMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+      // Long outer boulevard extensions (East/West & North/South)
+      const ewStripeGeo = new THREE.PlaneGeometry(980, 0.45);
+      ewStripeGeo.rotateX(-Math.PI * 0.5);
+      [-265, 165].forEach((rz) => {
+        const s = new THREE.Mesh(ewStripeGeo, stripeMat);
+        s.position.set(20, -0.06, rz);
+        worldGroup.add(s);
+      });
+      const nsStripeGeo = new THREE.PlaneGeometry(0.45, 560);
+      nsStripeGeo.rotateX(-Math.PI * 0.5);
+      [-365, 385].forEach((rx) => {
+        const s = new THREE.Mesh(nsStripeGeo, whiteStripeMat);
+        s.position.set(rx, -0.06, -60);
+        worldGroup.add(s);
+      });
+      // Outer skyline landmark blocks (instanced feel, low DC, crisp silhouette, outside original city!)
+      const bldgCols = th.bldg || [0xd4a373, 0xc98a5b, 0xbc7c52];
+      const extBlockSpots = [
+        [-330, -230, 38, 42, 26], [-390, -140, 44, 56, 30], [-360, 110, 42, 36, 28], [-310, 185, 48, 28, 24],
+        [340, -210, 40, 48, 28], [410, -110, 46, 62, 30], [360, 120, 44, 34, 28], [430, 175, 42, 44, 26],
+        [-140, -245, 50, 52, 26], [-20, -260, 46, 66, 28], [130, -255, 52, 46, 26], [240, -240, 42, 54, 24],
+        [-120, 165, 48, 38, 26], [20, 178, 54, 48, 28], [180, 168, 46, 40, 26]
+      ];
+      extBlockSpots.forEach(([bx, bz, bw, bh, bd], bi) => {
+        const mat = new THREE.MeshLambertMaterial({ color: bldgCols[bi % bldgCols.length] });
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
+        mesh.position.set(bx, bh * 0.5, bz);
+        mesh.frustumCulled = true;
+        worldGroup.add(mesh);
+        obstacles.push({ x: bx, z: bz, halfW: bw * 0.5, halfD: bd * 0.5 });
+      });
 
       if (window._cyberCityScene) {
         attachLoadedCyberCity(window._cyberCityScene);
@@ -12880,29 +12947,29 @@
         cl.set(0.0, 1.55, 10.55);
         targetFov = initFov - 4;
       } else if (t < 10.75) {
-        // Smooth pan framing Mahdi pointing + Seyed (left)
+        // Gentle pan framing Mahdi + Seyed (left) without whipping far left!
         const k = easeInOut((t - 8.95) / 0.55);
-        cp.set(THREE.MathUtils.lerp(-1.55, -2.05, k) + driftX, 1.74 + driftY, THREE.MathUtils.lerp(13.9, 14.75, k));
-        cl.set(THREE.MathUtils.lerp(0.0, -1.55, k), 1.52, 10.90);
-        targetFov = initFov - 4;
+        cp.set(THREE.MathUtils.lerp(-1.55, -0.75, k) + driftX * 0.6, 1.78 + driftY, THREE.MathUtils.lerp(13.9, 15.15, k));
+        cl.set(THREE.MathUtils.lerp(0.0, -0.58, k), 1.54, 10.85);
+        targetFov = initFov - 2.5;
       } else if (t < 12.75) {
-        // Smooth pan framing Mahdi pointing + MohammadHossein (right)
+        // Gentle pan framing Mahdi + MohammadHossein (right) without whipping far right!
         const k = easeInOut((t - 10.75) / 0.65);
-        cp.set(THREE.MathUtils.lerp(-2.05, 2.05, k) + driftX, 1.74 + driftY, 14.75);
-        cl.set(THREE.MathUtils.lerp(-1.55, 1.55, k), 1.52, 10.90);
-        targetFov = initFov - 4;
+        cp.set(THREE.MathUtils.lerp(-0.75, 0.75, k) + driftX * 0.6, 1.78 + driftY, 15.15);
+        cl.set(THREE.MathUtils.lerp(-0.58, 0.58, k), 1.54, 10.85);
+        targetFov = initFov - 2.5;
       } else if (t < 16.35) {
-        // Smooth pullback to wide establishing shot while Mahdi finishes his FULL last line
+        // Smooth pullback to balanced wide shot while Mahdi finishes his FULL last line
         const k = easeInOut((t - 12.75) / 3.60);
-        cp.set(THREE.MathUtils.lerp(2.05, -2.35, k), THREE.MathUtils.lerp(1.74, 2.05, k) + driftY, THREE.MathUtils.lerp(14.75, 13.2, k));
-        cl.set(THREE.MathUtils.lerp(1.55, -0.35, k), 1.55, THREE.MathUtils.lerp(10.90, 12.2, k));
+        cp.set(THREE.MathUtils.lerp(0.75, -0.55, k), THREE.MathUtils.lerp(1.78, 2.05, k) + driftY, THREE.MathUtils.lerp(15.15, 13.6, k));
+        cl.set(THREE.MathUtils.lerp(0.58, 0.0, k), 1.55, THREE.MathUtils.lerp(10.85, 12.1, k));
         targetFov = initFov - 1;
       } else if (t < 17.85) {
         // Continuous whip #1 shot (starts right where previous shot ended!)
         if (t < 17.22) {
           const k = easeInOut((t - 16.35) / 0.87);
-          cp.set(THREE.MathUtils.lerp(-2.35, -3.15, k), THREE.MathUtils.lerp(2.05, 1.58, k) + driftY * 0.5, THREE.MathUtils.lerp(13.2, 11.4, k));
-          cl.set(THREE.MathUtils.lerp(-0.35, -1.05, k), THREE.MathUtils.lerp(1.55, 1.65, k), THREE.MathUtils.lerp(12.2, 14.2, k));
+          cp.set(THREE.MathUtils.lerp(-0.55, -2.25, k), THREE.MathUtils.lerp(2.05, 1.58, k) + driftY * 0.5, THREE.MathUtils.lerp(13.6, 11.4, k));
+          cl.set(THREE.MathUtils.lerp(0.0, -0.85, k), THREE.MathUtils.lerp(1.55, 1.65, k), THREE.MathUtils.lerp(12.1, 14.2, k));
           targetFov = initFov - 3 * k;
         } else {
           const rk = easeOut(clamp01((t - 17.22) / 0.63));
@@ -12991,25 +13058,22 @@
       if (introState.marbleTex) { try { introState.marbleTex.dispose(); } catch (e) {} introState.marbleTex = null; }
       if (introState.haloTex) { try { introState.haloTex.dispose(); } catch (e) {} introState.haloTex = null; }
 
-      // Restore Mahdi, Seyed, and MohammadHossein cleanly to their original gameplay state!
+      // Restore runners cleanly, then enforce campaign visibility so NO future NPC stays spawned!
       introState.runners.forEach((r) => {
         if (!r.f) return;
         _applyPanicFleePose(r.f, 'idle', 0, 0);
         if (r.isAmbient) {
           if (r.origPos && r.f.root) r.f.root.position.copy(r.origPos);
-          if (r.f.root) {
-            r.f.root.rotation.set(0, r.origYaw || 0, 0);
-            r.f.root.visible = r.origVis !== undefined ? r.origVis : true;
-          }
+          if (r.f.root) r.f.root.rotation.set(0, r.origYaw || 0, 0);
         } else {
           if (r.origPos && r.f.pos) { r.f.pos.copy(r.origPos); r.f.root.position.copy(r.origPos); }
           r.f.yaw = r.origYaw || 0;
-          r.f.root.rotation.set(0, r.f.yaw, 0);
-          if (r.f.root) r.f.root.visible = r.origVis !== undefined ? r.origVis : true;
+          if (r.f.root) r.f.root.rotation.set(0, r.f.yaw, 0);
         }
       });
       introState.runners = [];
       introState.tempExtras = [];
+      applyCampaignVisibility();
 
       if (player) {
         player.pos.copy(introState.gameplaySpawnPos);
@@ -13097,6 +13161,8 @@
       ally.yaw = Math.PI;
       spawnWaveEnemies();
       spawnAmbientCast();
+      // Immediately detach non-mission characters before even the first frame!
+      applyCampaignVisibility();
       // Keep every spawned fighter & ambient NPC 100% clear of the new city's 21 building colliders!
       const pushClearOfBuildings = (vec, pad = 2.6) => {
         if (!vec) return;
