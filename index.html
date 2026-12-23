@@ -734,6 +734,65 @@
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 14px rgba(16, 185, 129, 0.3);
     }
     #doom-skip-btn.show { display: inline-flex; }
+    /* ==================== GTA-STYLE OPENING CUTSCENE OVERLAY ==================== */
+    #intro-cutscene-ui {
+      position: fixed; inset: 0; z-index: 80; pointer-events: none;
+      opacity: 0; transition: opacity 0.35s ease;
+    }
+    #intro-cutscene-ui.active { opacity: 1; }
+    .intro-bar {
+      position: fixed; left: 0; right: 0; height: 11.5vh; min-height: 48px; max-height: 92px;
+      background: #000; z-index: 81;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #intro-bar-top { top: 0; transform: translateY(-105%); border-bottom: 1px solid rgba(250, 204, 21, 0.18); }
+    #intro-bar-bot { bottom: 0; transform: translateY(105%); border-top: 1px solid rgba(250, 204, 21, 0.18); }
+    #intro-cutscene-ui.active #intro-bar-top,
+    #intro-cutscene-ui.active #intro-bar-bot { transform: translateY(0); }
+    #intro-vignette {
+      position: fixed; inset: 0; z-index: 79; pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 48%, rgba(0,0,0,0.62) 100%);
+    }
+    #intro-flash {
+      position: fixed; inset: 0; z-index: 82; pointer-events: none;
+      background: radial-gradient(circle at 50% 62%, rgba(254,240,138,0.85), rgba(245,158,11,0.22) 55%, rgba(0,0,0,0) 100%);
+      opacity: 0; transition: opacity 0.08s ease;
+    }
+    #intro-title-card {
+      position: fixed; left: 50%; bottom: calc(11.5vh + 22px);
+      transform: translateX(-50%) translateY(18px);
+      z-index: 83; text-align: center; pointer-events: none;
+      opacity: 0; transition: opacity 0.42s ease, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+    #intro-title-card.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #intro-title-name {
+      font-weight: 900; font-size: clamp(1.55rem, 5.2vw, 3.05rem); letter-spacing: 0.5px;
+      color: #fef08a;
+      text-shadow: 0 4px 0 rgba(120, 53, 15, 0.95), 0 0 28px rgba(245, 158, 11, 0.85), 0 8px 24px rgba(0,0,0,0.9);
+      line-height: 1.12;
+    }
+    #intro-title-sub {
+      display: inline-block; margin-top: 6px; padding: 3px 14px; border-radius: 999px;
+      font-size: clamp(0.76rem, 2.2vw, 0.96rem); font-weight: 800; color: #fff7ed;
+      background: linear-gradient(90deg, rgba(180,83,9,0.2), rgba(180,83,9,0.78), rgba(180,83,9,0.2));
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+    }
+    #intro-skip-btn {
+      position: fixed; right: 20px; bottom: max(12px, calc((11.5vh - 34px) * 0.5));
+      z-index: 84; display: none; align-items: center; gap: 6px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1.5px solid rgba(250, 204, 21, 0.78); color: #fef3c7;
+      border-radius: 999px; padding: 7px 16px; font-family: inherit;
+      font-size: 0.78rem; font-weight: 800; cursor: pointer; pointer-events: auto;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.6), 0 0 14px rgba(245,158,11,0.28);
+      backdrop-filter: blur(6px);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    #intro-skip-btn:hover { background: rgba(180, 83, 9, 0.85); }
+    #intro-skip-btn:active { transform: scale(0.95); }
+    #intro-cutscene-ui.active #intro-skip-btn { display: inline-flex; }
     #btn-car    { width: 54px; height: 54px; right: 10px;  bottom: 150px; background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7); border-color: #bae6fd; transition: opacity 0.2s ease, transform 0.15s ease; }
     #btn-car.driving { background: radial-gradient(circle at 30% 30%, #f43f5e, #be123c); border-color: #fecdd3; }
     #btn-car.dimmed { opacity: 0.45; }
@@ -1917,6 +1976,19 @@
     <button type="button" id="doom-skip-btn"><svg style="width:14px;height:14px;fill:none;stroke:#34d399;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#ico-cam"/></svg>رد کردن دوربین</button>
 
     <div class="kb-hint">WASD حرکت | T صحبت | F ماشین | H بوق | Space مشت/ترمز | 1 شلاق | 2 قفس | 3 زندان | Shift داش | 4 احضار دکتر دوم</div>
+  </div>
+
+  <!-- ==================== GTA-STYLE OPENING CUTSCENE UI ==================== -->
+  <div id="intro-cutscene-ui" aria-hidden="true">
+    <div id="intro-vignette"></div>
+    <div id="intro-bar-top" class="intro-bar"></div>
+    <div id="intro-bar-bot" class="intro-bar"></div>
+    <div id="intro-flash"></div>
+    <div id="intro-title-card">
+      <div id="intro-title-name">شاهرخ</div>
+      <div id="intro-title-sub">شهر رفقای بامرام</div>
+    </div>
+    <button type="button" id="intro-skip-btn">رد کردن کات‌سین ⏭</button>
   </div>
 
   <!-- ==================== MODAL ==================== -->
@@ -10277,6 +10349,10 @@
       const k = e.code; input.keys[k] = true;
       if (state.screen !== 'playing' || !player) return;
       sfx.init();
+      if (introState.active) {
+        if (k === 'Space' || k === 'Enter' || k === 'Escape') { e.preventDefault(); finishIntroCutscene(false); }
+        return;
+      }
       if (state.activeTalk) {
         if (k === 'Escape' || k === 'KeyT') { closeTalkPanel(); return; }
         if (k === 'Digit1') { selectTalkChoice(0); return; }
@@ -10545,6 +10621,629 @@
     });
 
     // ==================== GAME FLOW ====================
+    // ==================== GTA-STYLE CINEMATIC OPENING CUTSCENE ====================
+    const INTRO_DURATION = 8.15;
+    const introState = {
+      active: false,
+      elapsed: 0,
+      doorOpened: false,
+      doorWidePlayed: false,
+      whipDrawn: false,
+      whipCracked: false,
+      titleShown: false,
+      impactFlash: 0,
+      lastStepIdx: -1,
+      portalGroup: null,
+      leftDoor: null,
+      rightDoor: null,
+      backlightMat: null,
+      bowers: [], // { f, npc, origPos, origYaw, isTemp }
+      tempExtras: [],
+      heroTargetStart: new THREE.Vector3(0, 0, 21.8),
+      heroTargetStand: new THREE.Vector3(0, 0, 15.6),
+      gameplaySpawnPos: new THREE.Vector3(-2.5, 0, 16.0),
+      allySpawnPos: new THREE.Vector3(2.5, 0, 16.0),
+      _camPos: new THREE.Vector3(),
+      _camLook: new THREE.Vector3(),
+    };
+
+    function _buildIntroPortal() {
+      const grp = new THREE.Group();
+      grp.position.set(0, 0, 20.5);
+      grp.rotation.y = Math.PI; // Local +Z faces world -Z (toward camera & city skyline!)
+
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.42, metalness: 0.65 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.85, emissive: 0x92400e, emissiveIntensity: 0.35 });
+      const neonGoldMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+      const doorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.36, metalness: 0.55 });
+      const panelMat = new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.5, metalness: 0.4 });
+      const darkRoomMat = new THREE.MeshBasicMaterial({ color: 0x05070d, side: THREE.DoubleSide });
+
+      // Side pillars
+      const pillarGeo = new THREE.BoxGeometry(0.68, 5.5, 0.92);
+      const pL = new THREE.Mesh(pillarGeo, frameMat); pL.position.set(-2.39, 2.75, 0);
+      const pR = new THREE.Mesh(pillarGeo, frameMat); pR.position.set(2.39, 2.75, 0);
+      // Glowing gold vertical trim strips facing outward
+      const stripGeo = new THREE.BoxGeometry(0.08, 4.9, 0.08);
+      const sL = new THREE.Mesh(stripGeo, neonGoldMat); sL.position.set(-2.12, 2.55, 0.47);
+      const sR = new THREE.Mesh(stripGeo, neonGoldMat); sR.position.set(2.12, 2.55, 0.47);
+
+      // Top heavy lintel + neon crown bar
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.78, 1.18), frameMat);
+      lintel.position.set(0, 5.36, 0);
+      const crownTrim = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.14, 0.16), goldMat);
+      crownTrim.position.set(0, 5.02, 0.56);
+      const neonTop = new THREE.Mesh(new THREE.BoxGeometry(4.36, 0.09, 0.09), neonGoldMat);
+      neonTop.position.set(0, 4.92, 0.52);
+
+      // Dark interior chamber behind door + warm golden backlit glow
+      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.4), darkRoomMat);
+      backWall.position.set(0, 2.7, -2.55);
+      const sideWallGeo = new THREE.PlaneGeometry(2.6, 5.4);
+      const wL = new THREE.Mesh(sideWallGeo, darkRoomMat); wL.rotation.y = Math.PI * 0.5; wL.position.set(-2.45, 2.7, -1.25);
+      const wR = new THREE.Mesh(sideWallGeo, darkRoomMat); wR.rotation.y = -Math.PI * 0.5; wR.position.set(2.45, 2.7, -1.25);
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.7), darkRoomMat); ceil.rotation.x = Math.PI * 0.5; ceil.position.set(0, 5.15, -1.25);
+
+      const backlightMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
+      const backlight = new THREE.Mesh(new THREE.PlaneGeometry(4.15, 4.85), backlightMat);
+      backlight.position.set(0, 2.48, -2.42);
+
+      // Sleek dark-red/gold welcome runner carpet leading out of the doorway
+      const carpet = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.04, 8.0),
+        new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.85, metalness: 0.05 })
+      );
+      carpet.position.set(0, 0.02, 3.6);
+      const cTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.045, 8.0), goldMat); cTrimL.position.set(-1.58, 0.022, 3.6);
+      const cTrimR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.045, 8.0), goldMat); cTrimR.position.set(1.58, 0.022, 3.6);
+
+      // Subtle glowing doorway floor light spill
+      const spillMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b, transparent: true, opacity: 0.14,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const spill = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 6.2), spillMat);
+      spill.rotation.x = -Math.PI * 0.5;
+      spill.position.set(0, 0.055, 2.6);
+
+      // Two heavy hinged luxury double doors
+      const makeDoorLeaf = (side) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 2.05, 0, 0.08);
+        const leafX = -side * 1.02;
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.04, 4.92, 0.18), doorMat);
+        leaf.position.set(leafX, 2.46, 0);
+        const insetTop = new THREE.Mesh(new THREE.BoxGeometry(1.56, 1.85, 0.22), panelMat);
+        insetTop.position.set(leafX, 3.55, 0);
+        const insetBot = new THREE.Mesh(new THREE.BoxGeometry(1.56, 1.55, 0.22), panelMat);
+        insetBot.position.set(leafX, 1.45, 0);
+        const trimMid = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.09, 0.24), goldMat);
+        trimMid.position.set(leafX, 2.46, 0);
+        const handleX = -side * 1.72;
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.25, 10), goldMat);
+        handle.position.set(handleX, 2.15, 0.18);
+        const bracketTop = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.16), goldMat); bracketTop.position.set(handleX, 2.65, 0.12);
+        const bracketBot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.16), goldMat); bracketBot.position.set(handleX, 1.65, 0.12);
+        pivot.add(leaf, insetTop, insetBot, trimMid, handle, bracketTop, bracketBot);
+        return pivot;
+      };
+      const leftDoor = makeDoorLeaf(-1);
+      const rightDoor = makeDoorLeaf(1);
+
+      grp.add(pL, pR, sL, sR, lintel, crownTrim, neonTop, backWall, wL, wR, ceil, backlight, carpet, cTrimL, cTrimR, spill, leftDoor, rightDoor);
+      scene.add(grp);
+      introState.portalGroup = grp;
+      introState.leftDoor = leftDoor;
+      introState.rightDoor = rightDoor;
+      introState.backlightMat = backlightMat;
+      introState.spillMat = spillMat;
+    }
+
+    function _applyBowPoseToEntity(ent, bowAmt) {
+      if (!ent) return;
+      if (ent.rigBones) {
+        const rb = ent.rigBones;
+        if (rb.Spine) rb.Spine.rotation.x = 0.56 * bowAmt;
+        if (rb.Spine1) rb.Spine1.rotation.x = 0.44 * bowAmt;
+        if (rb.Head) rb.Head.rotation.x = 0.34 * bowAmt;
+      }
+      if (ent.bones && ent.bones.torso) {
+        ent.bones.torso.rotation.x = 0.68 * bowAmt;
+        if (ent.bones.head) ent.bones.head.rotation.x = 0.36 * bowAmt;
+        if (ent.bones.leftArm) ent.bones.leftArm.rotation.x = -0.22 * bowAmt;
+        if (ent.bones.rightArm) ent.bones.rightArm.rotation.x = -0.22 * bowAmt;
+      }
+    }
+
+    function _applyHeroIntroPose(f, mode, k, phase) {
+      if (!f) return;
+      const bm = f.isCyberpunkRig ? f.cyberBones : null;
+      if (bm) {
+        for (const key in bm) {
+          if (bm[key] && bm[key].bone) bm[key].bone.quaternion.copy(bm[key].restQ);
+        }
+        if (bm.hips) bm.hips.bone.position.copy(bm.hips.restP);
+        if (mode === 'walk') {
+          const s = Math.sin(phase), c = Math.cos(phase);
+          poseCyberBone(bm.lLeg, 1, 0, 0, -s * 0.52, false);
+          poseCyberBone(bm.rLeg, 1, 0, 0,  s * 0.52, false);
+          poseCyberBone(bm.lKnee, 1, 0, 0, Math.max(0, c) * 0.58 + 0.06, false);
+          poseCyberBone(bm.rKnee, 1, 0, 0, Math.max(0, -c) * 0.58 + 0.06, false);
+          poseCyberBone(bm.lFoot, 1, 0, 0, s * 0.20, false);
+          poseCyberBone(bm.rFoot, 1, 0, 0, -s * 0.20, false);
+          poseCyberBone(bm.lArm, 1, 0, 0,  s * 0.36, false);
+          poseCyberBone(bm.rArm, 1, 0, 0, -s * 0.36, false);
+          poseCyberBone(bm.lArm, 0, 0, 1,  0.14, false);
+          poseCyberBone(bm.rArm, 0, 0, 1, -0.14, false);
+          poseCyberBone(bm.lForeArm, 1, 0, 0, -0.35, false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, -0.35, false);
+          poseCyberBone(bm.spine2, 1, 0, 0, 0.08, false);
+          poseCyberBone(bm.spine2, 0, 1, 0, -s * 0.09, false);
+          poseCyberBone(bm.head, 1, 0, 0, -0.05, false);
+          if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z - Math.abs(s) * 1.2 + Math.abs(c) * 0.4;
+        } else if (mode === 'stand_proud') {
+          const br = Math.sin(phase * 0.85) * 0.035;
+          poseCyberBone(bm.spine2, 1, 0, 0, -0.05 + br, false);
+          poseCyberBone(bm.lArm, 0, 0, 1, 0.22, false);
+          poseCyberBone(bm.rArm, 0, 0, 1, -0.22, false);
+          poseCyberBone(bm.lForeArm, 1, 0, 0, -0.25, false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, -0.25, false);
+          poseCyberBone(bm.head, 1, 0, 0, -0.06, false);
+          poseCyberBone(bm.head, 0, 1, 0, Math.sin(phase * 0.55) * 0.24, false);
+        } else if (mode === 'whip_raise') {
+          const e = 1 - Math.pow(1 - k, 2.2);
+          poseCyberBone(bm.spine2, 1, 0, 0, -0.16 * e, false);
+          poseCyberBone(bm.spine2, 0, 1, 0, -0.34 * e, false);
+          poseCyberBone(bm.head, 1, 0, 0, -0.12 * e, false);
+          poseCyberBone(bm.head, 0, 1, 0, 0.28 * e, false);
+          poseCyberBone(bm.rArm, 1, 0, 0, THREE.MathUtils.lerp(0, -2.68, e), false);
+          poseCyberBone(bm.rArm, 0, 0, 1, THREE.MathUtils.lerp(-0.16, -0.34, e), false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, THREE.MathUtils.lerp(-0.25, -0.58, e), false);
+          poseCyberBone(bm.lArm, 0, 0, 1, 0.28, false);
+          poseCyberBone(bm.lArm, 1, 0, 0, -0.28 * e, false);
+          poseCyberBone(bm.lForeArm, 1, 0, 0, -0.45 * e, false);
+          poseCyberBone(bm.lLeg, 1, 0, 0, -0.22 * e, false);
+          poseCyberBone(bm.rLeg, 1, 0, 0, 0.20 * e, false);
+          poseCyberBone(bm.lKnee, 1, 0, 0, 0.18 * e, false);
+          poseCyberBone(bm.rKnee, 1, 0, 0, 0.16 * e, false);
+        } else if (mode === 'whip_slam') {
+          const snap = k < 0.32 ? Math.pow(k / 0.32, 0.55) : (1 - (k - 0.32) / 0.68 * 0.42);
+          poseCyberBone(bm.spine2, 1, 0, 0, THREE.MathUtils.lerp(-0.16, 0.46, snap), false);
+          poseCyberBone(bm.spine2, 0, 1, 0, THREE.MathUtils.lerp(-0.34, 0.42, snap), false);
+          poseCyberBone(bm.head, 1, 0, 0, THREE.MathUtils.lerp(-0.12, -0.22, snap), false);
+          poseCyberBone(bm.rArm, 1, 0, 0, THREE.MathUtils.lerp(-2.68, -0.48, snap), false);
+          poseCyberBone(bm.rArm, 0, 0, 1, THREE.MathUtils.lerp(-0.34, 0.12, snap), false);
+          poseCyberBone(bm.rForeArm, 1, 0, 0, THREE.MathUtils.lerp(-0.58, -0.18, snap), false);
+          poseCyberBone(bm.lArm, 1, 0, 0, 0.38 * snap, false);
+          poseCyberBone(bm.lArm, 0, 0, 1, 0.34, false);
+          poseCyberBone(bm.lLeg, 1, 0, 0, -0.32 * snap, false);
+          poseCyberBone(bm.rLeg, 1, 0, 0, 0.26 * snap, false);
+          poseCyberBone(bm.lKnee, 1, 0, 0, 0.34 * snap, false);
+          poseCyberBone(bm.rKnee, 1, 0, 0, 0.20 * snap, false);
+          if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z - 2.2 * snap;
+        }
+        return;
+      }
+      // Procedural bone fallback
+      const b = f.bones;
+      if (!b) return;
+      if (mode === 'walk') {
+        const s = Math.sin(phase) * 0.48;
+        b.leftLeg.rotation.x = s; b.rightLeg.rotation.x = -s;
+        b.leftArm.rotation.x = -s * 0.65; b.rightArm.rotation.x = s * 0.65;
+        b.torso.rotation.x = 0.08;
+      } else if (mode === 'stand_proud') {
+        b.leftLeg.rotation.x = 0; b.rightLeg.rotation.x = 0;
+        b.leftArm.rotation.x = 0; b.rightArm.rotation.x = 0;
+        b.torso.rotation.x = -0.04;
+      } else if (mode === 'whip_raise') {
+        b.rightArm.rotation.x = THREE.MathUtils.lerp(0, -2.6, k);
+        b.torso.rotation.x = THREE.MathUtils.lerp(0, -0.18, k);
+      } else if (mode === 'whip_slam') {
+        const snap = k < 0.32 ? Math.pow(k / 0.32, 0.55) : 1 - (k - 0.32) * 0.5;
+        b.rightArm.rotation.x = THREE.MathUtils.lerp(-2.6, -0.4, snap);
+        b.torso.rotation.x = THREE.MathUtils.lerp(-0.18, 0.45, snap);
+      }
+    }
+
+    function startIntroCutscene() {
+      if (!player) return;
+      if (introState.active) finishIntroCutscene(true);
+
+      introState.active = true;
+      introState.elapsed = 0;
+      introState.doorOpened = false;
+      introState.doorWidePlayed = false;
+      introState.whipDrawn = false;
+      introState.whipCracked = false;
+      introState.titleShown = false;
+      introState.impactFlash = 0;
+      introState.lastStepIdx = -1;
+      introState.bowers = [];
+      introState.tempExtras = [];
+
+      // Hide HUD & floating overhead tags for clean cinematic movie framing
+      const hudEl = document.getElementById('hud');
+      if (hudEl) hudEl.classList.add('hidden');
+      const ui = document.getElementById('intro-cutscene-ui');
+      if (ui) ui.classList.add('active');
+      const tc = document.getElementById('intro-title-card');
+      if (tc) tc.classList.remove('show');
+      const fl = document.getElementById('intro-flash');
+      if (fl) fl.style.opacity = '0';
+      fighters.forEach((ft) => { if (ft.labelEl) ft.labelEl.style.display = 'none'; });
+
+      _buildIntroPortal();
+
+      // Place hero inside doorway facing straight outward (-Z)
+      introState.gameplaySpawnPos.copy(player.pos);
+      if (ally) introState.allySpawnPos.copy(ally.pos);
+      player.pos.copy(introState.heroTargetStart);
+      player.vel.set(0, 0, 0);
+      player.yaw = Math.PI;
+      player.root.position.copy(player.pos);
+      player.root.rotation.set(0, player.yaw, 0);
+      if (ally) {
+        ally.pos.set(2.3, 0, 17.6);
+        ally.vel.set(0, 0, 0);
+        ally.yaw = Math.PI;
+        ally.root.position.copy(ally.pos);
+        ally.root.rotation.set(0, ally.yaw, 0);
+      }
+
+      // Position rivals + 2 dark-suited street crew in symmetrical corridor bowing toward the doorway!
+      const rivals = fighters.filter((ft) => ft.team === 'rivals' && !ft.dead);
+      const bowSlots = [
+        { x: -3.15, z: 11.8 },
+        { x:  3.15, z: 11.8 },
+      ];
+      rivals.slice(0, 2).forEach((rv, idx) => {
+        const s = bowSlots[idx];
+        const origPos = rv.pos.clone();
+        const origYaw = rv.yaw;
+        rv.pos.set(s.x, 0, s.z);
+        rv.vel.set(0, 0, 0);
+        rv.yaw = Math.atan2(0 - s.x, 16.5 - s.z);
+        rv.root.position.copy(rv.pos);
+        rv.root.rotation.set(0, rv.yaw, 0);
+        introState.bowers.push({ f: rv, origPos, origYaw, isTemp: false });
+      });
+
+      const extraSpecs = [
+        { x: -5.25, z: 13.7, top: 0x1e293b, pants: 0x0f172a, hair: 0x181412 },
+        { x:  5.25, z: 13.7, top: 0x334155, pants: 0x09090b, hair: 0x231709 },
+      ];
+      extraSpecs.forEach((sp) => {
+        const m = createHumanSkinnedMesh('npc', { topColor: sp.top, pantsColor: sp.pants, hairColor: sp.hair });
+        m.root.position.set(sp.x, 0, sp.z);
+        m.root.rotation.set(0, Math.atan2(0 - sp.x, 16.0 - sp.z), 0);
+        scene.add(m.root);
+        if (_rigAssets.base && _rigAssets.base.loaded) {
+          attachMaleGlbToNpc(m, sp.top, sp.pants, sp.hair, 0xd2a17e, 'idle');
+        }
+        introState.tempExtras.push(m);
+        introState.bowers.push({ f: m, origPos: null, origYaw: 0, isTemp: true });
+      });
+
+      // Set opening camera immediately so frame 0 is cinematic (no snap!)
+      camera.position.set(0, 1.85, 8.2);
+      camera.lookAt(0, 2.15, 20.5);
+      camLookTarget.set(0, 2.15, 20.5);
+      whipInst.visible = false;
+    }
+
+    function _renderIntroWhip(f, mode, k, t) {
+      if (!f || !f.rightHandAnchor) return;
+      whipInst.visible = true;
+      f.rightHandAnchor.getWorldPosition(_wHand);
+      if (mode === 'raise') {
+        // Coiled leather whip rising & arcing behind hero's right shoulder
+        for (let i = 0; i < WHIP_SEGS; i++) {
+          const u0 = i / WHIP_SEGS, u1 = (i + 1) / WHIP_SEGS;
+          const coil0 = Math.sin(u0 * Math.PI * 2.1 - t * 6.5) * 0.45 * u0 * k;
+          const coil1 = Math.sin(u1 * Math.PI * 2.1 - t * 6.5) * 0.45 * u1 * k;
+          const len = THREE.MathUtils.lerp(1.4, 3.8, k);
+          _wA.set(_wHand.x + 0.55 * u0 + coil0, _wHand.y + Math.sin(u0 * Math.PI) * 1.15 * k - u0 * 1.2, _wHand.z + u0 * len * 0.68);
+          _wB.set(_wHand.x + 0.55 * u1 + coil1, _wHand.y + Math.sin(u1 * Math.PI) * 1.15 * k - u1 * 1.2, _wHand.z + u1 * len * 0.68);
+          const dist = Math.max(0.05, _wA.distanceTo(_wB));
+          _wDummy.position.copy(_wA).lerp(_wB, 0.5);
+          _wDummy.lookAt(_wB);
+          _wDummy.scale.set((1 - u0 * 0.62) * 0.85, (1 - u0 * 0.62) * 0.85, dist / 0.85);
+          _wDummy.updateMatrix();
+          whipInst.setMatrixAt(i, _wDummy.matrix);
+        }
+        whipInst.instanceMatrix.needsUpdate = true;
+      } else if (mode === 'slam') {
+        // Dramatic downward lash straight onto the asphalt at (0, 0.08, 12.1)!
+        const targetX = 0.0, targetY = 0.09, targetZ = 11.75;
+        const slamT = Math.min(1, k * 2.2);
+        const whipArch = Math.sin(slamT * Math.PI) * 2.8 * (1 - slamT * 0.5);
+        for (let i = 0; i < WHIP_SEGS; i++) {
+          const u0 = i / WHIP_SEGS, u1 = (i + 1) / WHIP_SEGS;
+          const wave0 = Math.sin(u0 * Math.PI * 2.4 - k * 24) * (1 - slamT * 0.65) * 0.55 * u0;
+          const wave1 = Math.sin(u1 * Math.PI * 2.4 - k * 24) * (1 - slamT * 0.65) * 0.55 * u1;
+          const p0x = THREE.MathUtils.lerp(_wHand.x, targetX, u0 * slamT) + wave0;
+          const p0y = Math.max(0.08, THREE.MathUtils.lerp(_wHand.y, targetY, Math.pow(u0, 0.9) * slamT) + Math.sin(u0 * Math.PI) * whipArch);
+          const p0z = THREE.MathUtils.lerp(_wHand.z, targetZ, u0 * slamT);
+          const p1x = THREE.MathUtils.lerp(_wHand.x, targetX, u1 * slamT) + wave1;
+          const p1y = Math.max(0.08, THREE.MathUtils.lerp(_wHand.y, targetY, Math.pow(u1, 0.9) * slamT) + Math.sin(u1 * Math.PI) * whipArch);
+          const p1z = THREE.MathUtils.lerp(_wHand.z, targetZ, u1 * slamT);
+          _wA.set(p0x, p0y, p0z); _wB.set(p1x, p1y, p1z);
+          const dist = Math.max(0.05, _wA.distanceTo(_wB));
+          _wDummy.position.copy(_wA).lerp(_wB, 0.5);
+          _wDummy.lookAt(_wB);
+          _wDummy.scale.set((1 - u0 * 0.62) * 0.92, (1 - u0 * 0.62) * 0.92, dist / 0.85);
+          _wDummy.updateMatrix();
+          whipInst.setMatrixAt(i, _wDummy.matrix);
+        }
+        whipInst.instanceMatrix.needsUpdate = true;
+      }
+    }
+
+    function updateIntroCutscene(rawDt) {
+      if (!introState.active || !player) return false;
+      introState.elapsed += rawDt;
+      const t = introState.elapsed;
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+      const easeInOut = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+
+      if (t >= INTRO_DURATION) {
+        finishIntroCutscene(false);
+        return true;
+      }
+
+      // Flash decay
+      if (introState.impactFlash > 0) {
+        introState.impactFlash = Math.max(0, introState.impactFlash - rawDt * 4.2);
+        const fl = document.getElementById('intro-flash');
+        if (fl) fl.style.opacity = String(introState.impactFlash.toFixed(2));
+      }
+
+      // 1. DOOR ANIMATION (opens smoothly from 0.25s -> 1.25s)
+      const doorK = easeOut(clamp01((t - 0.25) / 1.0));
+      const rattle = t < 0.25 ? Math.sin(t * 58) * 0.015 : 0;
+      if (introState.leftDoor) introState.leftDoor.rotation.y = -doorK * 1.96 + rattle;
+      if (introState.rightDoor) introState.rightDoor.rotation.y = doorK * 1.96 - rattle;
+      if (introState.backlightMat) introState.backlightMat.opacity = 0.20 + doorK * 0.72;
+      if (introState.spillMat) introState.spillMat.opacity = 0.06 + doorK * 0.30;
+      if (!introState.doorOpened && t >= 0.22) {
+        introState.doorOpened = true;
+        try { sfx.playDoorOpen(); } catch (e) {}
+      }
+      if (!introState.doorWidePlayed && t >= 0.78) {
+        introState.doorWidePlayed = true;
+        spawnParticles(new THREE.Vector3(0, 0.2, 19.6), 0xfde68a, 14, 5.5);
+        addScreenShake(0.18, 0.16);
+      }
+
+      // 2. HERO WALKING OUT -> STANDING -> WHIP RAISE -> WHIP SLAM!
+      let heroMode = 'stand_proud';
+      let heroK = 0;
+      if (t >= 1.15 && t < 3.15) {
+        const wk = easeInOut(clamp01((t - 1.15) / 2.0));
+        player.pos.lerpVectors(introState.heroTargetStart, introState.heroTargetStand, wk);
+        heroMode = 'walk';
+        heroK = wk;
+        const stepIdx = Math.floor((t - 1.15) * 3.1);
+        if (stepIdx !== introState.lastStepIdx) {
+          introState.lastStepIdx = stepIdx;
+          try { if (sfx.playFootstep) sfx.playFootstep(false, stepIdx % 2 === 0 ? -1 : 1, null); } catch (e) {}
+        }
+      } else if (t < 1.15) {
+        player.pos.copy(introState.heroTargetStart);
+        heroMode = 'stand_proud';
+      } else if (t < 4.75) {
+        player.pos.copy(introState.heroTargetStand);
+        heroMode = 'stand_proud';
+      } else if (t < 6.12) {
+        player.pos.copy(introState.heroTargetStand);
+        heroMode = 'whip_raise';
+        heroK = clamp01((t - 4.75) / 1.37);
+        if (!introState.whipDrawn) {
+          introState.whipDrawn = true;
+          try { sfx.playDash(null); } catch (e) {}
+        }
+      } else if (t < 7.25) {
+        player.pos.copy(introState.heroTargetStand);
+        heroMode = 'whip_slam';
+        heroK = clamp01((t - 6.12) / 1.13);
+        if (!introState.whipCracked && t >= 6.26) {
+          introState.whipCracked = true;
+          introState.impactFlash = 0.85;
+          state.hitStop = 0.055;
+          addScreenShake(0.68, 0.34);
+          try { sfx.playWhipWhoosh(null); sfx.playFinisherGong(); } catch (e) {}
+          const impactPos = new THREE.Vector3(0, 0.12, 11.75);
+          spawnShockwave(impactPos, 0xfde047, 10.5, 0.55);
+          spawnShockwave(impactPos, 0xf97316, 6.8, 0.42);
+          spawnParticles(impactPos, 0xffb703, 28, 12.5);
+          spawnParticles(impactPos, 0xfef08a, 14, 7.5);
+        }
+      } else {
+        // Gracefully slide toward gameplay spawn
+        const rk = easeInOut(clamp01((t - 7.25) / 0.85));
+        player.pos.lerpVectors(introState.heroTargetStand, introState.gameplaySpawnPos, rk);
+        heroMode = rk < 0.9 ? 'walk' : 'stand_proud';
+        whipInst.visible = false;
+      }
+
+      player.root.position.copy(player.pos);
+      player.root.rotation.set(0, Math.PI, 0);
+      player.yaw = Math.PI;
+      _applyHeroIntroPose(player, heroMode, heroK, t * 5.2);
+
+      // Update whip mesh during Shots 4 & 5
+      if (t >= 4.95 && t < 6.12) {
+        _renderIntroWhip(player, 'raise', clamp01((t - 4.95) / 1.15), t);
+      } else if (t >= 6.12 && t < 7.12) {
+        _renderIntroWhip(player, 'slam', clamp01((t - 6.12) / 1.0), t);
+      } else {
+        whipInst.visible = false;
+      }
+
+      // 3. BOWING CREW ANIMATION (smoothly bow from 2.9s -> 3.8s, dip lower on whip crack!)
+      const baseBow = easeOut(clamp01((t - 2.95) / 0.85));
+      const shockDip = introState.whipCracked ? Math.sin(clamp01((t - 6.26) / 0.45) * Math.PI) * 0.25 : 0;
+      const bowRelease = t > 7.45 ? 1 - easeOut(clamp01((t - 7.45) / 0.65)) : 1;
+      const bowAmt = Math.min(1.18, (baseBow + shockDip) * bowRelease);
+      introState.bowers.forEach((b) => {
+        if (b.f && b.f._mixer) b.f._mixer.update(Math.min(rawDt, 0.05));
+        _applyBowPoseToEntity(b.f, bowAmt);
+      });
+
+      // 4. CINEMATIC TITLE CARD (flashes cleanly right after the whip slam!)
+      if (!introState.titleShown && t >= 6.32) {
+        introState.titleShown = true;
+        const cleanName = (n) => (n || '').replace(/\s*\([^)]*\)/g, '').trim();
+        const nmEl = document.getElementById('intro-title-name');
+        const subEl = document.getElementById('intro-title-sub');
+        const cardEl = document.getElementById('intro-title-card');
+        if (nmEl) nmEl.textContent = cleanName(DIALOGUES[player.type] && DIALOGUES[player.type].name) || (player.type === 'shahrokh' ? 'شاهرخ' : 'یاسین');
+        if (subEl) subEl.textContent = 'سلطان شهر وارد شد';
+        if (cardEl) cardEl.classList.add('show');
+      }
+
+      // 5. MULTI-SHOT GTA V CINEMATIC CAMERA
+      let targetFov = initFov;
+      const cp = introState._camPos, cl = introState._camLook;
+      if (t < 1.25) {
+        // Shot 1: Low wide push-in straight onto the golden double doors opening
+        const k = easeOut(t / 1.25);
+        cp.set(0, THREE.MathUtils.lerp(1.9, 1.65, k), THREE.MathUtils.lerp(7.6, 10.6, k));
+        cl.set(0, 2.25, 20.5);
+        targetFov = initFov - 4 * k;
+      } else if (t < 3.15) {
+        // Shot 2: Heroic 3/4 low tracking shot as boss strides out
+        const k = easeInOut((t - 1.25) / 1.9);
+        cp.set(THREE.MathUtils.lerp(2.7, 3.6, k), THREE.MathUtils.lerp(1.55, 1.95, k), THREE.MathUtils.lerp(11.4, 9.8, k));
+        cl.set(0, 1.55, THREE.MathUtils.lerp(19.2, 15.6, k));
+        targetFov = initFov - 3;
+      } else if (t < 4.75) {
+        // Shot 3: Dramatic sweeping arc revealing the bowing corridor
+        const k = easeInOut((t - 3.15) / 1.6);
+        cp.set(THREE.MathUtils.lerp(-6.8, -5.2, k), THREE.MathUtils.lerp(2.65, 2.1, k), THREE.MathUtils.lerp(10.6, 14.8, k));
+        cl.set(0.5, 1.35, 14.0);
+        targetFov = initFov + 3;
+      } else if (t < 6.12) {
+        // Shot 4: Tight dramatic badass angle on hero raising the coiled whip
+        const k = easeInOut((t - 4.75) / 1.37);
+        cp.set(THREE.MathUtils.lerp(2.9, 2.35, k), THREE.MathUtils.lerp(1.55, 1.45, k), THREE.MathUtils.lerp(12.2, 12.6, k));
+        cl.set(0.15, 1.95, 15.6);
+        targetFov = initFov - 9 * k;
+      } else if (t < 7.25) {
+        // Shot 5: Explosive whip-slam wide recoil angle
+        const k = easeOut(clamp01((t - 6.12) / 0.5));
+        cp.set(THREE.MathUtils.lerp(2.35, 4.4, k), THREE.MathUtils.lerp(1.45, 2.15, k), THREE.MathUtils.lerp(12.6, 8.6, k));
+        cl.set(0, 1.25, 13.8);
+        targetFov = initFov + (t < 6.45 ? 7 : 2);
+      } else {
+        // Shot 6: Seamless glide straight into standard GTA V over-the-shoulder camera
+        const k = easeInOut(clamp01((t - 7.25) / 0.85));
+        const endCamX = introState.gameplaySpawnPos.x + 0.48;
+        const endCamY = 2.42;
+        const endCamZ = introState.gameplaySpawnPos.z + 5.4;
+        cp.set(
+          THREE.MathUtils.lerp(4.4, endCamX, k),
+          THREE.MathUtils.lerp(2.15, endCamY, k),
+          THREE.MathUtils.lerp(8.6, endCamZ, k)
+        );
+        cl.set(
+          THREE.MathUtils.lerp(0, introState.gameplaySpawnPos.x + 0.31, k),
+          THREE.MathUtils.lerp(1.25, 1.54, k),
+          THREE.MathUtils.lerp(13.8, introState.gameplaySpawnPos.z - 1.6, k)
+        );
+        targetFov = initFov;
+      }
+
+      // Gently drop portal away during final transition
+      if (introState.portalGroup && t > 7.25) {
+        const dk = easeInOut(clamp01((t - 7.25) / 0.85));
+        introState.portalGroup.position.y = -dk * 6.0;
+      }
+
+      camera.position.lerp(cp, 1 - Math.exp(-9.5 * rawDt));
+      if (state.shakeTimer > 0) {
+        state.shakeTimer -= rawDt;
+        camera.position.x += (Math.random() - 0.5) * state.shakeIntensity;
+        camera.position.y += (Math.random() - 0.5) * state.shakeIntensity;
+      }
+      camLookTarget.lerp(cl, 1 - Math.exp(-10.5 * rawDt));
+      camera.lookAt(camLookTarget);
+      if (Math.abs(camera.fov - targetFov) > 0.1) {
+        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-7.5 * rawDt));
+        camera.updateProjectionMatrix();
+      }
+      return true;
+    }
+
+    function finishIntroCutscene(silent = false) {
+      if (!introState.active) return;
+      introState.active = false;
+      whipInst.visible = false;
+
+      // Remove temporary portal
+      if (introState.portalGroup) {
+        scene.remove(introState.portalGroup);
+        disposeObject3D(introState.portalGroup);
+        introState.portalGroup = null;
+        introState.leftDoor = null;
+        introState.rightDoor = null;
+        introState.backlightMat = null;
+      }
+
+      // Restore bowing rivals & clean up temporary extras
+      introState.bowers.forEach((b) => {
+        if (b.isTemp) {
+          if (b.f && b.f.root) { scene.remove(b.f.root); disposeObject3D(b.f.root); }
+        } else if (b.f) {
+          _applyBowPoseToEntity(b.f, 0);
+          if (b.origPos) { b.f.pos.copy(b.origPos); b.f.root.position.copy(b.origPos); }
+          b.f.yaw = b.origYaw;
+          b.f.root.rotation.set(0, b.origYaw, 0);
+        }
+      });
+      introState.bowers = [];
+      introState.tempExtras = [];
+
+      // Snap hero & ally cleanly onto gameplay spawn
+      if (player) {
+        player.pos.copy(introState.gameplaySpawnPos);
+        player.vel.set(0, 0, 0);
+        player.yaw = Math.PI;
+        player.root.position.copy(player.pos);
+        player.root.rotation.set(0, Math.PI, 0);
+      }
+      if (ally) {
+        ally.pos.copy(introState.allySpawnPos);
+        ally.vel.set(0, 0, 0);
+        ally.yaw = Math.PI;
+        ally.root.position.copy(ally.pos);
+        ally.root.rotation.set(0, Math.PI, 0);
+      }
+
+      // Reset FOV & camera yaw
+      camera.fov = initFov;
+      camera.updateProjectionMatrix();
+      state.cameraYaw = 0;
+
+      // Retract letterbox, hide flash & title card, reveal HUD & floating labels
+      const ui = document.getElementById('intro-cutscene-ui');
+      if (ui) ui.classList.remove('active');
+      const tc = document.getElementById('intro-title-card');
+      if (tc) tc.classList.remove('show');
+      const fl = document.getElementById('intro-flash');
+      if (fl) fl.style.opacity = '0';
+      if (state.screen === 'playing') {
+        const hudEl = document.getElementById('hud');
+        if (hudEl) hudEl.classList.remove('hidden');
+        fighters.forEach((ft) => { if (ft.labelEl) ft.labelEl.style.display = ''; });
+      }
+      if (!silent && player) {
+        triggerDialogue(player.type, 'start', true);
+      }
+    }
+
     function spawnWaveEnemies() {
       const pairs = state.selectedMode === 'survival' ? Math.min(1 + Math.floor((state.wave - 1) / 2), 3) : 1;
       for (let i = 0; i < pairs; i++) {
@@ -10619,8 +11318,9 @@
       document.getElementById('hud-player-name').textContent = cleanName(DIALOGUES[hType].name) || (hType === 'shahrokh' ? 'شاهرخ' : 'یاسین');
       document.getElementById('hud-ally-name').textContent = cleanName(DIALOGUES[aType].name) || (aType === 'shahrokh' ? 'شاهرخ' : 'یاسین');
 
-      triggerDialogue(hType, 'start', true);
-      setTimeout(() => { if (state.screen === 'playing') triggerDialogue('mahdi', 'scared', true); }, 2600);
+      if (state.screen === 'playing' && player) {
+        startIntroCutscene();
+      }
     }
 
     function showEndModal(victory) {
@@ -10770,8 +11470,11 @@
       if (player) showPopText(player.pos, ['دوربین نزدیک', 'دوربین شهر', 'دوربین سینمایی'][state.cameraMode], '#38bdf8');
     });
     document.getElementById('btn-start-game').addEventListener('click', startGame);
+    const introSkipBtnEl = document.getElementById('intro-skip-btn');
+    if (introSkipBtnEl) introSkipBtnEl.addEventListener('click', (e) => { e.stopPropagation(); finishIntroCutscene(false); });
     document.getElementById('btn-modal-primary').addEventListener('click', () => { if (state.screen === 'paused') togglePause(); else startGame(); });
     document.getElementById('btn-modal-lobby').addEventListener('click', () => {
+      finishIntroCutscene(true);
       closeTalkPanel(); talkPromptEl.style.display = 'none';
       state.screen = 'lobby';
       sfx.setEngine(0, false);
@@ -11289,6 +11992,19 @@
         }
         if (state.hitStop > 0) { state.hitStop -= dt; renderer.render(scene, camera); return; }
         const rawDt = dt;
+        if (introState.active) {
+          if (window._activeSkyDome) window._activeSkyDome.position.set(camera.position.x, 0, camera.position.z);
+          updateParticlePool(rawDt);
+          for (let i = activeEffects.length - 1; i >= 0; i--) {
+            const e = activeEffects[i]; e.age += rawDt; const tt = e.age / e.duration;
+            if (tt >= 1) { fxGroup.remove(e.mesh); if (e.mesh.material) e.mesh.material.dispose(); activeEffects.splice(i, 1); continue; }
+            const scR = 1 + tt * e.maxRadius; e.mesh.scale.set(scR, scR, 1); e.mesh.material.opacity = 1 - tt;
+          }
+          updateInstancedShadows();
+          updateIntroCutscene(rawDt);
+          renderer.render(scene, camera);
+          return;
+        }
         if (finisherState.active) {
           updateMortalFinisher(rawDt);
           dt = rawDt * 0.34;
