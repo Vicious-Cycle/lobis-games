@@ -536,12 +536,13 @@
     .icon-btn:active { transform: scale(0.9); }
 
     #minimap-wrap {
-      width: 124px;
-      height: 124px;
+      width: 140px;
+      height: 140px;
       border-radius: 10px;
       overflow: hidden;
-      border: 1.5px solid rgba(255, 210, 100, 0.58);
-      background: rgba(10, 16, 28, 0.90);
+      border: 2px solid rgba(250, 204, 21, 0.65);
+      background: rgba(10, 16, 28, 0.94);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62);
     }
     #minimap { width: 100%; height: 100%; display: block; }
 
@@ -1060,7 +1061,13 @@
       #quick-service-btn { bottom: 206px; font-size: 0.74rem; padding: 7px 14px; max-width: 92vw; }
       #combo-hud { top: 102px; right: 8px; padding: 4px 8px; }
       #dialogue-box { top: 112px; max-width: 92vw; font-size: 0.78rem; }
-      #minimap-wrap { width: 132px !important; height: 132px !important; transform: none !important; }
+      .hud-left-tools { gap: 4px; }
+      .hud-left-tools .icon-btn { width: 26px; height: 26px; border-radius: 7px; }
+      .hud-center { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 94px); right: 8px; left: auto; width: auto; max-width: 56vw; align-items: flex-end; z-index: 25; gap: 3px; }
+      .hud-center .mission-pill { font-size: 0.56rem; padding: 2px 8px; }
+      .hud-center .score-sub { font-size: 0.55rem; padding: 2px 7px; gap: 5px; }
+      #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 180px); max-width: 90vw; }
+      #minimap-wrap { width: 128px !important; height: 128px !important; transform: none !important; }
       #hud-mission { font-size: 0.56rem; padding: 2px 7px; }
       .score-strip { font-size: 0.58rem; gap: 4px; padding: 2px 6px; }
     }
@@ -1224,16 +1231,7 @@
     }
     .icon-btn:active { background: rgba(255,255,255,0.18); border-color: #facc15; transform: scale(0.92); }
 
-    /* GTA V Rectangular Radar Minimap */
-    #minimap-wrap {
-      width: 128px;
-      height: 128px;
-      border-radius: 8px;
-      border: 2px solid rgba(255, 255, 255, 0.42);
-      outline: 2px solid rgba(8, 10, 14, 0.90);
-      background: rgba(8, 11, 16, 0.94);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62);
-    }
+    /* (Unified radar minimap style lives in primary #minimap-wrap rule) */
 
     /* GTA Tactical Joystick */
     .joy-base {
@@ -1574,15 +1572,7 @@
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 3px;
     }
-    #minimap-wrap {
-      width: 148px;
-      height: 148px;
-      border-radius: 10px;
-      border: 2px solid rgba(250, 204, 21, 0.65);
-      outline: 1px solid rgba(255, 255, 255, 0.30);
-      background: rgba(12, 16, 20, 0.94);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.68);
-    }
+    /* (Unified radar minimap style lives in primary #minimap-wrap rule) */
     #dialogue-box {
       background: rgba(8, 12, 16, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.16);
@@ -13474,12 +13464,15 @@
       mmCtx.fillStyle = '#0c1016'; mmCtx.fillRect(0, 0, mmS, mmS);
       const refX = (state.activeCar ? state.activeCar.pos.x : (player ? player.pos.x : 0));
       const refZ = (state.activeCar ? state.activeCar.pos.z : (player ? player.pos.z : 0));
-      const camYaw = state.activeCar ? state.activeCar.yaw : (typeof state.cameraYaw === 'number' ? state.cameraYaw : 0);
+      // Unified forward-up radar yaw: matches camera forward (-sin(yaw), -cos(yaw)) for BOTH foot & car!
+      const radarYaw = state.activeCar
+        ? (state.activeCar.yaw + Math.PI)
+        : (typeof state.cameraYaw === 'number' ? state.cameraYaw : 0);
       const scale = 0.85;
 
       mmCtx.save();
       mmCtx.translate(mmC, mmCy);
-      mmCtx.rotate(camYaw - Math.PI);
+      mmCtx.rotate(radarYaw);
       const mx = (wx) => (wx - refX) * scale;
       const mz = (wz) => (wz - refZ) * scale;
 
@@ -13585,10 +13578,9 @@
       }
       mmCtx.restore();
 
-      // Rotating North (N) compass badge on outer radar ring
-      const nAng = camYaw - Math.PI * 0.5;
-      const nx = mmC + Math.cos(nAng) * 68;
-      const ny = mmC + Math.sin(nAng) * 68;
+      // Rotating North (N) compass badge on outer radar ring (world -Z transformed by radarYaw)
+      const nx = mmC + Math.sin(radarYaw) * 66;
+      const ny = mmCy - Math.cos(radarYaw) * 66;
       mmCtx.fillStyle = '#0f172a';
       mmCtx.fillRect(nx - 8, ny - 8, 16, 16);
       mmCtx.fillStyle = '#facc15';
@@ -14103,7 +14095,11 @@
           }
           for (const f of fighters) { if (!f.isPlayer) { updateAI(f, dt); updateFighterPhysics(f, dt, time); } }
         } else {
-          if (!carEntryAnim && mag > 0.08 && !player.dead && player.stunTimer <= 0) {
+          if (state.activeTalk) {
+            // DIALOGUE state lock: keep player grounded & steady while conversing
+            state.isSprinting = false;
+            player.vel.x *= 0.72; player.vel.z *= 0.72;
+          } else if (!carEntryAnim && mag > 0.08 && !player.dead && player.stunTimer <= 0) {
             const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag), sY = Math.sin(state.cameraYaw), cY = Math.cos(state.cameraYaw);
             const wx = nx * cY + ny * sY, wz = -nx * sY + ny * cY;
             const autoSprint = (mag > 0.68 || !!input.keys['ShiftLeft'] || !!input.keys['ShiftRight']);
