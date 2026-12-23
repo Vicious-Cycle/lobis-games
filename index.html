@@ -972,22 +972,45 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 26;
-      background: rgba(127, 29, 29, 0.92);
-      border: 1px solid rgba(251, 146, 60, 0.78);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(120, 53, 15, 0.92));
+      border: 1.5px solid rgba(250, 204, 21, 0.85);
       border-radius: 99px;
-      padding: 4px 12px;
-      font-size: 0.66rem;
-      font-weight: 800;
+      padding: 5px 14px;
+      font-size: 0.68rem;
+      font-weight: 900;
       color: #fef3c7;
       white-space: nowrap;
-      max-width: min(320px, 88vw);
+      max-width: min(350px, 90vw);
       overflow: hidden;
       text-overflow: ellipsis;
       display: none;
       pointer-events: none;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 12px rgba(250, 204, 21, 0.22);
     }
     #quest-hud.show { display: inline-block; }
+    .act-btn.locked { display: none !important; }
+    #mission-banner {
+      position: fixed;
+      top: 22%;
+      left: 50%;
+      transform: translate(-50%, -14px) scale(0.95);
+      z-index: 65;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1);
+      text-align: center;
+      padding: 12px 24px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(9, 13, 22, 0.94), rgba(30, 20, 10, 0.92));
+      border: 1.5px solid rgba(250, 204, 21, 0.8);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      min-width: 240px;
+      max-width: 88vw;
+    }
+    #mission-banner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    #mission-banner .mb-ch { font-size: 0.64rem; font-weight: 900; color: #facc15; letter-spacing: 0.5px; }
+    #mission-banner .mb-title { font-size: 1.05rem; font-weight: 900; color: #ffffff; margin-top: 2px; }
+    #mission-banner .mb-sub { font-size: 0.72rem; font-weight: 700; color: #fde68a; margin-top: 4px; }
     #dialogue-box { display: none !important; }
 
     .upg-list { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
@@ -1952,6 +1975,7 @@
       <div class="hud-center">
         <div class="mission-pill" id="hud-mission">نبرد آزاد — حریفان: ۲</div>
         <div id="quest-hud"></div>
+        <div id="mission-banner"><div class="mb-ch" id="mb-ch"></div><div class="mb-title" id="mb-title"></div><div class="mb-sub" id="mb-sub"></div></div>
         <div class="score-sub">
           <span class="score-item"><svg class="svg-ico svg-ico-sm" style="color:#facc15"><use href="#ico-trophy"/></svg><strong id="hud-score">0</strong></span>
           <span class="score-item" style="color:#4ade80;"><strong id="hud-coins">0</strong></span>
@@ -3076,9 +3100,433 @@
       });
     }
 
+    // ==================== SEQUENTIAL CAMPAIGN QUEST ENGINE ====================
+    const LS_CAMPAIGN = 'lobis_gta_campaign_v1';
+    const STORY_MISSIONS = [
+      {
+        id: 'm1_mahdi', chapter: 'فصل ۱ • مأموریت ۱/۱۰',
+        title: 'ردیابی مهدی فمبوی',
+        goal: 'برو پیش مهدی فمبوی و مشتش بزن یا باهاش روبه‌رو شو',
+        kind: 'fighter_hit', targetRivals: ['mahdi'], targetAmbients: [],
+        posMap: { mahdi: [0, -2] },
+        rewardCoins: 150, rewardXp: 80, unlock: 'whip', unlockLabel: 'شلاق باز شد!'
+      },
+      {
+        id: 'm2_seyed', chapter: 'فصل ۱ • مأموریت ۲/۱۰',
+        title: 'اعتراف‌گیری از سید',
+        goal: 'دنبال سید بدو و شلاقش بزن!',
+        kind: 'ambient_whip', targetRivals: [], targetAmbients: ['seyed'],
+        posMap: { seyed: [-3.5, -14] },
+        rewardCoins: 250, rewardXp: 100
+      },
+      {
+        id: 'm3_mohammad', chapter: 'فصل ۱ • مأموریت ۳/۱۰',
+        title: 'تنبیه محمدحسین',
+        goal: 'محمدحسین رو پیدا کن و حسابشو برس!',
+        kind: 'fighter_defeat', targetRivals: ['mohammadhossein'], targetAmbients: [],
+        posMap: { mohammadhossein: [4.2, -12] },
+        rewardCoins: 300, rewardXp: 120, unlock: 'cage', unlock2: 'car', unlockLabel: 'قفس و ماشین باز شد!'
+      },
+      {
+        id: 'm4_hamza', chapter: 'فصل ۲ • مأموریت ۴/۱۰',
+        title: 'قرار محرمانه با حمزه',
+        goal: 'برو پیش حمزه و دکمه «صحبت» رو بزن',
+        kind: 'ambient_talk', targetRivals: [], targetAmbients: ['hamza'],
+        posMap: { hamza: [-5.5, -7] },
+        rewardCoins: 200, rewardXp: 100
+      },
+      {
+        id: 'm5_farhad', chapter: 'فصل ۲ • مأموریت ۵/۱۰',
+        title: 'قطع کردن لایو فرهاد',
+        goal: 'فرهاد قدکوتاه رو بگیر و شلاق بزن!',
+        kind: 'ambient_whip', targetRivals: [], targetAmbients: ['farhad'],
+        posMap: { farhad: [7.0, -14] },
+        rewardCoins: 350, rewardXp: 140
+      },
+      {
+        id: 'm6_alireza', chapter: 'فصل ۲ • مأموریت ۶/۱۰',
+        title: 'افشای علیرضا هیدن',
+        goal: 'علیرضا هیدن رو شلاق بزن تا گوشیش بیفته!',
+        kind: 'ambient_whip', targetRivals: [], targetAmbients: ['alireza_hidden'],
+        posMap: { alireza_hidden: [-7.5, -16] },
+        rewardCoins: 450, rewardXp: 160, unlock: 'prison', unlockLabel: 'زندان باز شد!'
+      },
+      {
+        id: 'm7_girls', chapter: 'فصل ۳ • مأموریت ۷/۱۰',
+        title: 'ساکت کردن شیما و مبینا',
+        goal: 'شیما و مبینا رو هر دو شلاق بزن (۰/۲)',
+        kind: 'ambient_whip_multi', targetRivals: [], targetAmbients: ['shima', 'mobina'],
+        posMap: { shima: [-5.5, -11], mobina: [5.5, -11] },
+        rewardCoins: 400, rewardXp: 160
+      },
+      {
+        id: 'm8_sogand', chapter: 'فصل ۳ • مأموریت ۸/۱۰',
+        title: 'سرنخ پیش سوگند',
+        goal: 'برو پیش سوگند و صحبت کن',
+        kind: 'ambient_talk', targetRivals: [], targetAmbients: ['sogand'],
+        posMap: { sogand: [0, -8] },
+        rewardCoins: 300, rewardXp: 140
+      },
+      {
+        id: 'm9_sanaz', chapter: 'فصل ۳ • مأموریت ۹/۱۰',
+        title: 'راز احضار پیش ساناز',
+        goal: 'با ساناز صحبت کن تا احضار دووم باز شه',
+        kind: 'ambient_talk', targetRivals: [], targetAmbients: ['sanaz'],
+        posMap: { sanaz: [3.8, -8] },
+        rewardCoins: 350, rewardXp: 160, unlock: 'summon', unlock2: 'finisher', unlockLabel: 'احضار دکتر دووم و فینیشر باز شد!'
+      },
+      {
+        id: 'm10_doom', chapter: 'فصل ۴ • فینال ۱۰/۱۰',
+        title: 'ظهور دکتر دووم',
+        goal: 'دکتر دووم رو احضار کن یا دشمنا رو تموم کن!',
+        kind: 'doom_or_clear', targetRivals: ['mahdi', 'mohammadhossein'], targetAmbients: [],
+        posMap: { mahdi: [-4.5, -14], mohammadhossein: [4.5, -14] },
+        rewardCoins: 1000, rewardXp: 400, finishCampaign: true, unlockLabel: 'کمپین تمام شد! حالت آزاد باز شد!'
+      }
+    ];
+
+    function defaultCampaign() {
+      return {
+        idx: 0,
+        hits: {},
+        completed: {},
+        xp: 0,
+        level: 1,
+        freeRoam: false,
+        unlocks: { whip: false, cage: false, prison: false, summon: false, finisher: false, car: false }
+      };
+    }
+
+    let campaign = defaultCampaign();
+    let _bannerTimer = null;
+    let _waypointBeacon = null;
+    let _waypointRing = null;
+
+    function loadCampaign() {
+      try {
+        const raw = localStorage.getItem(LS_CAMPAIGN);
+        if (!raw) { campaign = defaultCampaign(); return; }
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') { campaign = defaultCampaign(); return; }
+        campaign = {
+          ...defaultCampaign(),
+          ...parsed,
+          hits: (parsed.hits && typeof parsed.hits === 'object') ? parsed.hits : {},
+          completed: (parsed.completed && typeof parsed.completed === 'object') ? parsed.completed : {},
+          unlocks: { ...defaultCampaign().unlocks, ...(parsed.unlocks || {}) }
+        };
+      } catch {
+        campaign = defaultCampaign();
+      }
+    }
+    loadCampaign();
+
+    function saveCampaign() {
+      try { localStorage.setItem(LS_CAMPAIGN, JSON.stringify(campaign)); } catch {}
+    }
+
+    function resetCampaign() {
+      campaign = defaultCampaign();
+      saveCampaign();
+      applyCampaignButtonLocks();
+    }
+
+    function isCampaignActive() {
+      return state.selectedMode === 'brawl' && !campaign.freeRoam && campaign.idx < STORY_MISSIONS.length;
+    }
+
+    function getActiveMission() {
+      if (!isCampaignActive()) return null;
+      return STORY_MISSIONS[campaign.idx] || null;
+    }
+
+    function isAbilityUnlocked(key) {
+      if (!isCampaignActive()) return true;
+      return !!(campaign.unlocks && campaign.unlocks[key]);
+    }
+
+    function applyCampaignButtonLocks() {
+      const map = [
+        ['btn-whip', 'whip'],
+        ['btn-cage', 'cage'],
+        ['btn-prison', 'prison'],
+        ['btn-combo', 'summon'],
+        ['btn-finisher', 'finisher'],
+        ['btn-car', 'car']
+      ];
+      for (const [id, key] of map) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if (isAbilityUnlocked(key)) el.classList.remove('locked');
+        else el.classList.add('locked');
+      }
+    }
+
+    function showMissionBanner(chText, titleText, subText, ms = 3200) {
+      const el = document.getElementById('mission-banner');
+      if (!el) return;
+      const c = document.getElementById('mb-ch');
+      const t = document.getElementById('mb-title');
+      const s = document.getElementById('mb-sub');
+      if (c) c.textContent = chText || '';
+      if (t) t.textContent = titleText || '';
+      if (s) s.textContent = subText || '';
+      el.classList.add('show');
+      if (_bannerTimer) clearTimeout(_bannerTimer);
+      _bannerTimer = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    function ensureWaypointBeacon() {
+      if (_waypointBeacon) return;
+      const beamGeo = new THREE.CylinderGeometry(0.28, 0.72, 16, 12, 1, true);
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+      _waypointBeacon = new THREE.Mesh(beamGeo, beamMat);
+      _waypointBeacon.visible = false;
+      scene.add(_waypointBeacon);
+
+      const ringGeo = new THREE.RingGeometry(0.95, 1.38, 24);
+      ringGeo.rotateX(-Math.PI * 0.5);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+      _waypointRing = new THREE.Mesh(ringGeo, ringMat);
+      _waypointRing.visible = false;
+      scene.add(_waypointRing);
+    }
+
+    function _safeMissionPos(x, z) {
+      let rx = THREE.MathUtils.clamp(x, -140, 145);
+      let rz = THREE.MathUtils.clamp(z, -24, 24);
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < obstacles.length; i++) {
+          const ob = obstacles[i];
+          if (!ob.halfW) continue;
+          if (Math.abs(rx - ob.x) < ob.halfW + 2.4 && Math.abs(rz - ob.z) < ob.halfD + 2.4) {
+            rz = Math.min(26, ob.z + ob.halfD + 3.2);
+          }
+        }
+      }
+      return [rx, rz];
+    }
+
+    function applyCampaignVisibility() {
+      const m = getActiveMission();
+      const free = !m;
+
+      // Ambient NPCs
+      if (ambientNpcs) {
+        const allowSet = new Set(m ? m.targetAmbients : []);
+        const ambKeyObj = {
+          sanaz: ambientNpcs.sanaz, dina: ambientNpcs.dina, zara: ambientNpcs.zara,
+          yashar: ambientNpcs.yashar, farhad: ambientNpcs.farhad, shima: ambientNpcs.shima,
+          mobina: ambientNpcs.mobina, seyed: ambientNpcs.seyed, hamza: ambientNpcs.hamza,
+          viana: ambientNpcs.viana, ramin: ambientNpcs.ramin, alireza_hidden: ambientNpcs.alirezaHidden,
+          mamal: ambientNpcs.mamal, ali: ambientNpcs.ali, khodakhast: ambientNpcs.khodakhast,
+          stranger_girl: ambientNpcs.strangerGirl, ghava: ambientNpcs.ghava,
+          reza_shirazi: ambientNpcs.rezaShirazi, sogand: ambientNpcs.sogand
+        };
+        if (ambientNpcs.whippables) {
+          for (let i = 0; i < ambientNpcs.whippables.length; i++) {
+            const w = ambientNpcs.whippables[i];
+            const show = free || allowSet.has(w.key);
+            if (w.obj && w.obj.root) w.obj.root.visible = show;
+            if (show && m && m.posMap && m.posMap[w.key] && w.obj && w.obj.root) {
+              const [sx, sz] = _safeMissionPos(m.posMap[w.key][0], m.posMap[w.key][1]);
+              w.obj.root.position.set(sx, 0, sz);
+              w._homeX = sx; w._homeZ = sz; w._fleeTimer = 0; w._returning = false;
+            }
+          }
+        }
+        // Hide extra non-mission ambient characters cleanly during campaign
+        const extras = [ambientNpcs.mahdiElev, ambientNpcs.mohammadehsan, ambientNpcs.delara, ambientNpcs.waliRig];
+        extras.forEach((n) => { if (n && n.root) n.root.visible = free; });
+        if (ambientNpcs.delaraBike) ambientNpcs.delaraBike.visible = free;
+        if (ambientNpcs.pride) ambientNpcs.pride.visible = free;
+        if (ambientNpcs.wallPeekers) ambientNpcs.wallPeekers.forEach((wp) => { if (wp && wp.root) wp.root.visible = free; });
+        if (ambientNpcs.bubbles && !free) {
+          ambientNpcs.bubbles.forEach((b) => { if (b && b.el) b.el.style.display = 'none'; });
+        }
+        void ambKeyObj;
+      }
+
+      // Rival fighters
+      const rivalAllow = new Set(m ? m.targetRivals : []);
+      for (let i = 0; i < fighters.length; i++) {
+        const f = fighters[i];
+        if (!f || f.team === 'heroes') continue;
+        const show = free || rivalAllow.has(f.type);
+        if (show) {
+          if (f.dead && !free) { f.dead = false; f.hp = f.maxHp; f.imprisoned = false; f.cagedTimer = 0; f.stunTimer = 0; }
+          if (f.root) f.root.visible = true;
+          if (f.labelEl) f.labelEl.style.display = '';
+          if (m && m.posMap && m.posMap[f.type]) {
+            const [sx, sz] = _safeMissionPos(m.posMap[f.type][0], m.posMap[f.type][1]);
+            f.pos.set(sx, 0, sz);
+            f.vel.set(0, 0, 0);
+            if (f.root) f.root.position.set(sx, 0, sz);
+          }
+        } else {
+          if (f.root) f.root.visible = false;
+          if (f.labelEl) f.labelEl.style.display = 'none';
+        }
+      }
+      applyCampaignButtonLocks();
+      updateQuestHud();
+    }
+
+    function getActiveMissionTargets() {
+      const m = getActiveMission();
+      if (!m) return [];
+      const out = [];
+      for (let i = 0; i < m.targetRivals.length; i++) {
+        const rType = m.targetRivals[i];
+        const f = fighters.find((ft) => ft && ft.team === 'rivals' && ft.type === rType && !ft.dead && !ft.imprisoned);
+        if (f && f.root && f.root.visible) out.push(f.pos);
+      }
+      if (ambientNpcs && ambientNpcs.whippables) {
+        for (let i = 0; i < m.targetAmbients.length; i++) {
+          const k = m.targetAmbients[i];
+          if (m.kind === 'ambient_whip_multi' && campaign.hits[k]) continue;
+          const w = ambientNpcs.whippables.find((x) => x.key === k);
+          if (w && w.obj && w.obj.root && w.obj.root.visible) out.push(w.obj.root.position);
+        }
+      }
+      return out;
+    }
+
+    function updateWaypointBeacon() {
+      if (typeof introState !== 'undefined' && introState.active) {
+        if (_waypointBeacon) _waypointBeacon.visible = false;
+        if (_waypointRing) _waypointRing.visible = false;
+        return;
+      }
+      const targets = getActiveMissionTargets();
+      if (!targets.length) {
+        if (_waypointBeacon) _waypointBeacon.visible = false;
+        if (_waypointRing) _waypointRing.visible = false;
+        return;
+      }
+      ensureWaypointBeacon();
+      const t = targets[0];
+      const pulse = 1 + Math.sin(clock.elapsedTime * 5.2) * 0.16;
+      _waypointBeacon.position.set(t.x, 8.0, t.z);
+      _waypointBeacon.visible = true;
+      _waypointRing.position.set(t.x, 0.16, t.z);
+      _waypointRing.scale.set(pulse, 1, pulse);
+      _waypointRing.visible = true;
+    }
+
+    function completeCurrentMission() {
+      const m = getActiveMission();
+      if (!m) return;
+      campaign.completed[m.id] = true;
+      campaign.hits = {};
+      state.score += m.rewardCoins;
+      addCoins(m.rewardCoins);
+      campaign.xp += m.rewardXp;
+      while (campaign.xp >= campaign.level * 180) {
+        campaign.xp -= campaign.level * 180;
+        campaign.level++;
+      }
+      if (m.unlock) campaign.unlocks[m.unlock] = true;
+      if (m.unlock2) campaign.unlocks[m.unlock2] = true;
+      if (m.finishCampaign) {
+        campaign.freeRoam = true;
+        campaign.idx = STORY_MISSIONS.length;
+        Object.keys(campaign.unlocks).forEach((k) => { campaign.unlocks[k] = true; });
+      } else {
+        campaign.idx++;
+      }
+      saveCampaign();
+      sfx.playVictory();
+      if (player) spawnParticles(player.pos, 0xfacc15, 22, 10);
+      addScreenShake(0.35, 0.18);
+
+      const sub = `+${m.rewardCoins} سکه • +${m.rewardXp} XP${m.unlockLabel ? ' • ' + m.unlockLabel : ''}`;
+      showMissionBanner('مأموریت انجام شد!', m.title, sub, 3200);
+
+      applyCampaignVisibility();
+      const next = getActiveMission();
+      if (next) {
+        setTimeout(() => {
+          if (state.screen === 'playing' && getActiveMission() && getActiveMission().id === next.id) {
+            showMissionBanner(next.chapter, next.title, next.goal, 3400);
+          }
+        }, 3350);
+      }
+    }
+
+    function onCampaignTalk(npcKey) {
+      const m = getActiveMission();
+      if (!m) return;
+      if (m.kind === 'ambient_talk' && m.targetAmbients.includes(npcKey)) {
+        if (npcKey === 'sogand' && sfx.playVoice) sfx.playVoice('sogand-wali');
+        if (npcKey === 'sanaz' && sfx.playVoice) sfx.playVoice('sanaz-1');
+        completeCurrentMission();
+      }
+    }
+
+    function onCampaignWhip(key, isFighter = false) {
+      const m = getActiveMission();
+      if (!m) return;
+      if (isFighter && (m.kind === 'fighter_hit' || m.kind === 'fighter_defeat') && m.targetRivals.includes(key)) {
+        if (m.kind === 'fighter_hit') completeCurrentMission();
+      } else if (!isFighter && m.kind === 'ambient_whip' && m.targetAmbients.includes(key)) {
+        completeCurrentMission();
+      } else if (!isFighter && m.kind === 'ambient_whip_multi' && m.targetAmbients.includes(key)) {
+        campaign.hits[key] = true;
+        saveCampaign();
+        const cnt = m.targetAmbients.filter((k) => campaign.hits[k]).length;
+        updateQuestHud();
+        if (cnt >= m.targetAmbients.length) completeCurrentMission();
+      }
+    }
+
+    function onCampaignFighterHit(type) {
+      const m = getActiveMission();
+      if (!m) return;
+      if (m.kind === 'fighter_hit' && m.targetRivals.includes(type)) {
+        completeCurrentMission();
+      }
+    }
+
+    function onCampaignFighterDefeat(type) {
+      const m = getActiveMission();
+      if (!m) return;
+      if (m.kind === 'fighter_defeat' && m.targetRivals.includes(type)) {
+        completeCurrentMission();
+      } else if (m.kind === 'doom_or_clear') {
+        const left = m.targetRivals.filter((rt) => fighters.some((f) => f && f.team === 'rivals' && f.type === rt && !f.dead && !f.imprisoned)).length;
+        if (left === 0) completeCurrentMission();
+      }
+    }
+
+    function onCampaignDoom() {
+      const m = getActiveMission();
+      if (!m) return;
+      if (m.kind === 'doom_or_clear') completeCurrentMission();
+    }
+
     function updateQuestHud() {
       const qEl = document.getElementById('quest-hud');
       if (!qEl) return;
+      if (typeof introState !== 'undefined' && introState.active) { qEl.classList.remove('show'); return; }
+      const m = getActiveMission();
+      if (m) {
+        let label = `${m.chapter.replace(' • مأموریت ', ' ')}: ${m.title}`;
+        if (m.kind === 'ambient_whip_multi') {
+          const cnt = m.targetAmbients.filter((k) => campaign.hits[k]).length;
+          label = `شیما و مبینا (${cnt}/${m.targetAmbients.length})`;
+        } else {
+          label = m.goal;
+        }
+        const targets = getActiveMissionTargets();
+        if (targets.length && player) {
+          const dist = Math.round(player.pos.distanceTo(targets[0]));
+          label += ` • ${dist} متر`;
+        }
+        qEl.textContent = label;
+        qEl.classList.add('show');
+        return;
+      }
       const q = state.activeQuest;
       if (!q) { qEl.classList.remove('show'); qEl.textContent = ''; return; }
       qEl.textContent = q.label;
@@ -3432,11 +3880,8 @@
       mergedGeo.setIndex(vOff > 65535 ? new THREE.Uint32BufferAttribute(idxList, 1) : new THREE.Uint16BufferAttribute(idxList, 1));
       mergedGeo.computeBoundingSphere();
 
-      const mergedMat = new THREE.MeshStandardMaterial({
+      const mergedMat = new THREE.MeshLambertMaterial({
         vertexColors: true,
-        roughness: 0.72,
-        metalness: 0.04,
-        envMapIntensity: 0.28,
         skinning: true
       });
       const mergedMesh = new THREE.SkinnedMesh(mergedGeo, mergedMat);
@@ -3551,12 +3996,9 @@
       atlasTex.anisotropy = Math.min(8, _maxAniso || 4);
       atlasTex.needsUpdate = true;
 
-      const mergedMat = new THREE.MeshStandardMaterial({
+      const mergedMat = new THREE.MeshLambertMaterial({
         map: atlasTex,
         vertexColors: true,
-        roughness: 0.56,
-        metalness: 0.08,
-        envMapIntensity: 0.25,
         skinning: true
       });
       const mergedMesh = new THREE.SkinnedMesh(mergedGeo, mergedMat);
@@ -5004,7 +5446,6 @@
           }
         }
         cityHolder.add(cityClone);
-        try { mergeStaticCityToOneDrawCall(cityClone); } catch (e) {}
       };
 
       if (window._cyberCityScene) {
@@ -9551,9 +9992,10 @@
           showPopText(target.pos, 'ضعیف شد! زندانیش کن', '#c084fc');
         } else {
           target.dead = true; target.vel.y = 11; target.vel.x += push.x * 14; target.vel.z += push.z * 14;
-          if (target.team === 'rivals') { state.score += 200; addCoins(80); showPopText(target.pos, 'ضربه فنی! +80', '#fb923c'); }
+          if (target.team === 'rivals') { state.score += 200; addCoins(80); showPopText(target.pos, 'ضربه فنی! +80', '#fb923c'); onCampaignFighterDefeat(target.type); }
         }
       }
+      if (attacker.isPlayer && target.team === 'rivals' && dmg > 0) onCampaignFighterHit(target.type);
     }
 
     function doPunch(f) {
@@ -9587,6 +10029,7 @@
           t.stunTimer = Math.max(t.stunTimer, 1.8);
           const dmg = f.isPlayer ? Math.round(42 * getPowerMult()) : 12;
           damageTarget(f, t, dmg, 13, 8.5, `ضربه شلاق -${dmg}`, '#fbbf24');
+          if (f.isPlayer) onCampaignWhip(t.type, true);
           if (Math.random() < 0.78) setTimeout(() => triggerDialogue(t.type, 'whipped'), 320);
         }
       }
@@ -9615,6 +10058,7 @@
             showPopText(rp, `${sc} +25`, '#fbbf24');
             sfx.playPunch(true, f.isPlayer ? null : f.pos);
             addScreenShake(0.28, 0.14);
+            if (f.isPlayer) onCampaignWhip(w.key, false);
 
             // Check active Villain Side Quests!
             const q = state.activeQuest;
@@ -10050,6 +10494,7 @@
       // If Doctor Doom is already standing beside us in idle, just re-open command menu!
       if (doomState.active && doomState.mode === 'idle') {
         openDoomCommandMenu();
+        if (f.isPlayer) onCampaignDoom();
         return;
       }
       if (doomState.active) {
@@ -10061,6 +10506,7 @@
         showPopText(f.pos, 'در حال آماده‌سازی دکتر دوم...', '#34d399');
         return;
       }
+      if (f.isPlayer) onCampaignDoom();
       f.cooldowns.combo = 10.0; // Exact 10s cooldown!
       state.specialsUsed++;
 
@@ -10717,6 +11163,7 @@
         talkChoicesEl.appendChild(b);
       });
       talkPanelEl.classList.remove('hidden');
+      onCampaignTalk(npcInfo.key);
 
       _tapPop.set(npcInfo.pos.x, npcInfo.pos.y + npcInfo.h * 0.85, npcInfo.pos.z);
       spawnParticles(_tapPop, (chatCfg && chatCfg.silentType) ? 0x22c55e : 0x38bdf8, 8, 4.0);
@@ -10844,11 +11291,11 @@
       }
       if ((k === 'ShiftLeft' || k === 'ShiftRight') && state.activeCar) { triggerCarNitro(); return; }
       if (k === 'Space' || k === 'KeyJ') { e.preventDefault(); doPunch(player); }
-      if (k === 'Digit1' || k === 'KeyK') doWhip(player);
-      if (k === 'Digit2' || k === 'KeyL') doCage(player);
-      if (k === 'Digit3' || k === 'KeyU') doPrison(player);
+      if ((k === 'Digit1' || k === 'KeyK') && isAbilityUnlocked('whip')) doWhip(player);
+      if ((k === 'Digit2' || k === 'KeyL') && isAbilityUnlocked('cage')) doCage(player);
+      if ((k === 'Digit3' || k === 'KeyU') && isAbilityUnlocked('prison')) doPrison(player);
       if (k === 'ShiftLeft' || k === 'ShiftRight') doDash(player);
-      if (k === 'Digit4' || k === 'KeyE') doAllyCombo(player);
+      if ((k === 'Digit4' || k === 'KeyE') && isAbilityUnlocked('summon')) doAllyCombo(player);
       if (k === 'KeyH' && state.activeCar) {
         sfx.playHorn();
         showPopText(state.activeCar.pos, 'بوووق!', '#facc15');
@@ -12338,6 +12785,11 @@
       if (!silent && player) {
         triggerDialogue(player.type, 'start', true);
       }
+      applyCampaignVisibility();
+      const firstM = getActiveMission();
+      if (firstM) {
+        showMissionBanner(firstM.chapter, firstM.title, firstM.goal, 3800);
+      }
     }
 
     function spawnWaveEnemies() {
@@ -12497,6 +12949,7 @@
     });
     document.getElementById('btn-reset-stats').addEventListener('click', () => {
       localStorage.removeItem(LS_BEST);
+      resetCampaign();
       refreshMenuProfileAndSummary();
     });
 
@@ -12662,8 +13115,8 @@
         mmCtx.beginPath(); mmCtx.arc(mx(f.pos.x), mz(f.pos.z), 3.0, 0, Math.PI * 2); mmCtx.fill();
       }
       // GTA V Dashed Waypoint Route Line + Pulsing Target Ring
-      const qTargets = [];
-      if (state.activeQuest && ambientNpcs) {
+      const qTargets = getActiveMissionTargets();
+      if (!qTargets.length && state.activeQuest && ambientNpcs) {
         const q = state.activeQuest;
         if (q.id === 'hamza_seyed') {
           if (q.stage === 'chase_seyed' && ambientNpcs.seyed) qTargets.push(ambientNpcs.seyed.root.position);
@@ -13023,9 +13476,15 @@
       if (state.showDebugStats) document.getElementById('hud-dc').textContent = renderer.info.render.calls;
 
       const activeRivals = fighters.filter(f => f.team === 'rivals' && !f.dead && !f.imprisoned).length;
-      document.getElementById('hud-mission').textContent = state.selectedMode === 'brawl'
-        ? `نبرد آزاد — حریفان: ${activeRivals}`
-        : state.selectedMode === 'capture' ? `شکار و زندان — فراری‌ها: ${activeRivals}` : `موج بقا #${state.wave} — حریفان: ${activeRivals}`;
+      const cm = getActiveMission();
+      document.getElementById('hud-mission').textContent = cm
+        ? `${cm.chapter} • سطح ${campaign.level}`
+        : state.selectedMode === 'brawl'
+          ? `حالت آزاد — حریفان: ${activeRivals}`
+          : state.selectedMode === 'capture' ? `شکار و زندان — فراری‌ها: ${activeRivals}` : `موج بقا #${state.wave} — حریفان: ${activeRivals}`;
+      updateQuestHud();
+      updateWaypointBeacon();
+      applyCampaignButtonLocks();
 
       const cdMap = [['btn-punch', 'punch'], ['btn-whip', 'whip'], ['btn-cage', 'cage'], ['btn-prison', 'prison'], ['btn-dash', 'dash'], ['btn-combo', 'combo']];
       for (const [id, key] of cdMap) {
@@ -13571,7 +14030,7 @@
 
         const remainingRivals = fighters.filter(f => f.team === 'rivals' && !f.dead && !f.imprisoned).length;
         if (player.dead) showEndModal(false);
-        else if (remainingRivals === 0) {
+        else if (remainingRivals === 0 && !isCampaignActive()) {
           if (state.selectedMode === 'survival') {
             state.wave++; player.hp = Math.min(player.maxHp, player.hp + 60); if (ally && !ally.dead) ally.hp = Math.min(ally.maxHp, ally.hp + 60);
             showPopText(player.pos, `موج #${state.wave}!`, '#facc15'); triggerDialogue(player.type, 'start', true); spawnWaveEnemies();
