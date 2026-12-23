@@ -11098,7 +11098,7 @@
 
     // ==================== GAME FLOW ====================
     // ==================== GTA-STYLE CINEMATIC OPENING CUTSCENE (DUO + 3-CAST VOICE + WHIPS + FLEE) ====================
-    const INTRO_DURATION = 20.15;
+    const INTRO_DURATION = 21.5;
     const introState = {
       active: false,
       elapsed: 0,
@@ -11886,15 +11886,15 @@
         _playIntroVoice('mahdi');
       }
 
-      // Synced minimal cinema subtitles for Mahdi's speech (3.10s – 15.0s)
+      // Synced cinema subtitles for Mahdi's FULL speech (3.10s -> 15.85s with buffer!)
       const subEl = document.getElementById('intro-subtitle');
       if (subEl) {
         const subLines = [
           { from: 3.10, to: 6.10, speaker: 'مهدی فمبوی:', text: 'سلام خوبی؟ من مهدی فمبویم...' },
-          { from: 6.10, to: 9.00, speaker: 'مهدی فمبوی:', text: 'خوش اومدی به شهر رفقای بامرام!' },
-          { from: 9.00, to: 10.65, speaker: 'مهدی فمبوی:', text: 'این سیدـه...' },
-          { from: 10.65, to: 12.25, speaker: 'مهدی فمبوی:', text: 'اینم محمدحسین خوشگل!' },
-          { from: 12.25, to: 15.00, speaker: 'مهدی فمبوی:', text: 'اگه خواستی کارشو بکنی به خودم بگو...' },
+          { from: 6.10, to: 8.95, speaker: 'مهدی فمبوی:', text: 'خوش اومدی به شهر رفقای بامرام!' },
+          { from: 8.95, to: 10.75, speaker: 'مهدی فمبوی:', text: 'این سیدـه...' },
+          { from: 10.75, to: 12.75, speaker: 'مهدی فمبوی:', text: 'اینم محمدحسین خوشگل!' },
+          { from: 12.75, to: 15.95, speaker: 'مهدی فمبوی:', text: 'اگه خواستی کارشو بکنی به خودم بگو...' },
         ];
         const idx = subLines.findIndex((s) => t >= s.from && t < s.to);
         if (idx !== introState.lastSubIdx) {
@@ -11951,20 +11951,20 @@
           introState.lastStepIdx = stepIdx;
           try { if (sfx.playFootstep) sfx.playFootstep(false, stepIdx % 2 === 0 ? -1 : 1, null); } catch (e) {}
         }
-      } else if (t < 15.05) {
+      } else if (t < 16.35) {
         player.pos.copy(introState.heroStand);
         heroMode = 'look_around';
         heroK = ((t - 3.05) % 5.2) / 5.2;
-      } else if (t < 16.55) {
+      } else if (t < 17.85) {
         player.pos.copy(introState.heroStand);
-        if (t < 15.38) {
-          heroMode = 'whip_grab'; heroK = clamp01((t - 15.05) / 0.33);
-        } else if (t < 15.82) {
-          heroMode = 'whip_raise'; heroK = clamp01((t - 15.38) / 0.44);
+        if (t < 16.68) {
+          heroMode = 'whip_grab'; heroK = clamp01((t - 16.35) / 0.33);
+        } else if (t < 17.12) {
+          heroMode = 'whip_raise'; heroK = clamp01((t - 16.68) / 0.44);
           if (!introState.whip1Drawn) { introState.whip1Drawn = true; try { sfx.playDash(null); } catch (e) {} }
         } else {
-          heroMode = 'whip_slam'; heroK = clamp01((t - 15.82) / 0.73);
-          if (!introState.whip1Cracked && t >= 15.92) {
+          heroMode = 'whip_slam'; heroK = clamp01((t - 17.12) / 0.73);
+          if (!introState.whip1Cracked && t >= 17.22) {
             introState.whip1Cracked = true;
             introState.impactFlash = 0.72;
             state.hitStop = 0.05;
@@ -11978,11 +11978,11 @@
             if (introState.scorchMat) introState.scorchMat.opacity = 0.85;
           }
         }
-      } else if (t < 18.85) {
+      } else if (t < 20.15) {
         player.pos.copy(introState.heroStand);
         heroMode = 'stand_proud';
       } else {
-        const rk = easeInOut(clamp01((t - 18.85) / 1.25));
+        const rk = easeInOut(clamp01((t - 20.15) / 1.30));
         player.pos.lerpVectors(introState.heroStand, introState.gameplaySpawnPos, rk);
         heroMode = rk < 0.88 ? 'walk' : 'stand_proud';
         whipInst.visible = false;
@@ -12000,23 +12000,23 @@
           ally.pos.x += Math.sin(awk * Math.PI) * 0.18;
           allyMode = 'walk';
           allyK = awk;
-        } else if (t < 15.05) {
+        } else if (t < 16.35) {
           ally.pos.copy(introState.allyStand);
           allyMode = 'look_around';
           allyK = ((t - 2.15) % 4.1) / 4.1;
-        } else if (t < 16.55) {
+        } else if (t < 17.85) {
           ally.pos.copy(introState.allyStand);
           allyMode = 'stand_proud';
-        } else if (t < 18.85) {
+        } else if (t < 20.15) {
           ally.pos.copy(introState.allyStand);
-          if (t < 16.86) {
-            allyMode = 'whip_grab'; allyK = clamp01((t - 16.55) / 0.31);
-          } else if (t < 17.24) {
-            allyMode = 'whip_raise'; allyK = clamp01((t - 16.86) / 0.38);
+          if (t < 18.16) {
+            allyMode = 'whip_grab'; allyK = clamp01((t - 17.85) / 0.31);
+          } else if (t < 18.54) {
+            allyMode = 'whip_raise'; allyK = clamp01((t - 18.16) / 0.38);
             if (!introState.whip2Drawn) { introState.whip2Drawn = true; try { sfx.playDash(null); } catch (e) {} }
           } else {
-            allyMode = 'whip_slam'; allyK = clamp01((t - 17.24) / 1.61);
-            if (!introState.whip2Cracked && t >= 17.34) {
+            allyMode = 'whip_slam'; allyK = clamp01((t - 18.54) / 1.61);
+            if (!introState.whip2Cracked && t >= 18.64) {
               introState.whip2Cracked = true;
               introState.impactFlash = 0.84;
               state.hitStop = 0.055;
@@ -12029,13 +12029,13 @@
               spawnParticles(p2, 0xf87171, 16, 8.5);
               if (introState.scorchMat2) introState.scorchMat2.opacity = 0.88;
             }
-            if (!introState.fleeVoicePlayed && t >= 17.38) {
+            if (!introState.fleeVoicePlayed && t >= 18.68) {
               introState.fleeVoicePlayed = true;
               _playIntroVoice('flee');
             }
           }
         } else {
-          const ark = easeInOut(clamp01((t - 18.85) / 1.25));
+          const ark = easeInOut(clamp01((t - 20.15) / 1.30));
           ally.pos.lerpVectors(introState.allyStand, introState.allySpawnPos, ark);
           allyMode = ark < 0.88 ? 'walk' : 'stand_proud';
         }
@@ -12058,51 +12058,67 @@
       }
 
       // Render active whip
-      if (t >= 15.35 && t < 15.82) {
-        _renderIntroWhip(player, 'raise', clamp01((t - 15.35) / 0.47), t, -1.1, 11.45);
-      } else if (t >= 15.82 && t < 16.48) {
-        _renderIntroWhip(player, 'slam', clamp01((t - 15.82) / 0.66), t, -1.1, 11.45);
-      } else if (ally && t >= 16.84 && t < 17.24) {
-        _renderIntroWhip(ally, 'raise', clamp01((t - 16.84) / 0.40), t, 1.1, 11.45);
-      } else if (ally && t >= 17.24 && t < 18.02) {
-        _renderIntroWhip(ally, 'slam', clamp01((t - 17.24) / 0.78), t, 1.1, 11.45);
+      if (t >= 16.65 && t < 17.12) {
+        _renderIntroWhip(player, 'raise', clamp01((t - 16.65) / 0.47), t, -1.1, 11.45);
+      } else if (t >= 17.12 && t < 17.78) {
+        _renderIntroWhip(player, 'slam', clamp01((t - 17.12) / 0.66), t, -1.1, 11.45);
+      } else if (ally && t >= 18.14 && t < 18.54) {
+        _renderIntroWhip(ally, 'raise', clamp01((t - 18.14) / 0.40), t, 1.1, 11.45);
+      } else if (ally && t >= 18.54 && t < 19.32) {
+        _renderIntroWhip(ally, 'slam', clamp01((t - 18.54) / 0.78), t, 1.1, 11.45);
       } else {
         whipInst.visible = false;
       }
 
-      // 3. TRIO (Mahdi Femboy, Seyed, MohammadHossein): Talk/react -> Hands-on-head -> FLEE!
+      // 3. TRIO (Mahdi Femboy, Seyed, MohammadHossein): Mahdi turns & points directly at each one!
       introState.runners.forEach((r) => {
         if (r.f && r.f._mixer) r.f._mixer.update(Math.min(rawDt, 0.05));
         const obj = r.f && r.f.root;
         if (!obj) return;
         const d = r.delay || 0;
         const tremor = Math.sin(t * 28 + r.phase);
-        if (t < 15.92 + d) {
+        if (t < 17.22 + d) {
           obj.position.copy(r.startPos);
-          obj.rotation.y = Math.atan2(0 - r.startPos.x, 15.5 - r.startPos.z);
-          if (r.role === 'mahdi' && t >= 3.10 && t < 15.00) {
-            // Expressive talking gesture while Mahdi speaks!
-            const nod = Math.sin(t * 6.2) * 0.09;
-            const wave = Math.sin(t * 3.8) * 0.25;
+          let targetYaw = Math.atan2(0 - r.startPos.x, 15.5 - r.startPos.z);
+          if (r.role === 'mahdi' && t >= 3.10 && t < 16.10) {
+            const nod = Math.sin(t * 6.0) * 0.08;
+            let pointAmt = 0.0;
+            if (t >= 8.95 && t < 10.75) {
+              // Smoothly turn whole body & point right arm STRAIGHT toward Seyed (-2.75, 11.15)!
+              const sy = Math.atan2(-2.75 - r.startPos.x, 11.15 - r.startPos.z);
+              const pk = easeInOut(clamp01((t - 8.95) / 0.38)) * (1 - easeInOut(clamp01((t - 10.35) / 0.40)));
+              targetYaw = lerpAngle(targetYaw, sy, pk);
+              pointAmt = pk;
+            } else if (t >= 10.75 && t < 12.75) {
+              // Smoothly turn whole body & point right arm STRAIGHT toward MohammadHossein (+2.75, 11.15)!
+              const my = Math.atan2(2.75 - r.startPos.x, 11.15 - r.startPos.z);
+              const pk = easeInOut(clamp01((t - 10.75) / 0.38)) * (1 - easeInOut(clamp01((t - 12.35) / 0.40)));
+              targetYaw = lerpAngle(targetYaw, my, pk);
+              pointAmt = pk;
+            }
+            obj.rotation.y = lerpAngle(obj.rotation.y, targetYaw, 1 - Math.exp(-8.5 * rawDt));
             if (r.f.rigBones) {
               if (r.f.rigBones.Head) r.f.rigBones.Head.rotation.x = nod;
-              if (r.f.rigBones.Spine1) r.f.rigBones.Spine1.rotation.y = wave * 0.35;
-              if (r.f.rigBones.RightArm) r.f.rigBones.RightArm.rotation.x = -0.85 + Math.sin(t * 5.2) * 0.30;
+              if (r.f.rigBones.Spine1) r.f.rigBones.Spine1.rotation.x = 0.05;
+              if (r.f.rigBones.RightArm) r.f.rigBones.RightArm.rotation.x = -0.68 - 0.72 * pointAmt + Math.sin(t * 5.0) * 0.14;
             } else if (r.f.bones) {
-              r.f.bones.torso.rotation.x = 0.05 + nod * 0.5;
-              if (r.f.bones.head) r.f.bones.head.rotation.x = nod * 1.4;
-              if (r.f.bones.rightArm) r.f.bones.rightArm.rotation.x = -0.95 + Math.sin(t * 5.2) * 0.35;
+              r.f.bones.torso.rotation.x = 0.05 + nod * 0.4;
+              if (r.f.bones.head) r.f.bones.head.rotation.x = nod * 1.2;
+              if (r.f.bones.rightArm) r.f.bones.rightArm.rotation.x = -0.75 - 0.78 * pointAmt + Math.sin(t * 5.0) * 0.16;
             }
-          } else if (r.role === 'seyed' && t >= 9.00 && t < 10.65) {
-            if (r.f.rigBones && r.f.rigBones.Head) r.f.rigBones.Head.rotation.y = Math.sin(t * 4.5) * 0.22;
-            else if (r.f.bones && r.f.bones.head) r.f.bones.head.rotation.y = Math.sin(t * 4.5) * 0.22;
-          } else if (r.role === 'mh' && t >= 10.65 && t < 12.25) {
-            if (r.f.rigBones && r.f.rigBones.RightArm) r.f.rigBones.RightArm.rotation.x = -1.6 + Math.sin(t * 9.0) * 0.28;
-            else if (r.f.bones && r.f.bones.rightArm) r.f.bones.rightArm.rotation.x = -1.6 + Math.sin(t * 9.0) * 0.28;
+          } else {
+            obj.rotation.y = lerpAngle(obj.rotation.y, targetYaw, 1 - Math.exp(-7.0 * rawDt));
+            if (r.role === 'seyed' && t >= 8.95 && t < 10.75) {
+              if (r.f.rigBones && r.f.rigBones.Head) r.f.rigBones.Head.rotation.y = Math.sin(t * 4.5) * 0.22;
+              else if (r.f.bones && r.f.bones.head) r.f.bones.head.rotation.y = Math.sin(t * 4.5) * 0.22;
+            } else if (r.role === 'mh' && t >= 10.75 && t < 12.75) {
+              if (r.f.rigBones && r.f.rigBones.RightArm) r.f.rigBones.RightArm.rotation.x = -1.55 + Math.sin(t * 8.5) * 0.26;
+              else if (r.f.bones && r.f.bones.rightArm) r.f.bones.rightArm.rotation.x = -1.55 + Math.sin(t * 8.5) * 0.26;
+            }
           }
-        } else if (t < 17.34 + d) {
+        } else if (t < 18.64 + d) {
           // Whip #1 crack! Throw both hands over head & stumble backward in terror!
-          const backK = easeOut(clamp01((t - (15.92 + d)) / 0.85));
+          const backK = easeOut(clamp01((t - (17.22 + d)) / 0.85));
           const px = r.startPos.x + r.fleeDir.x * backK * 1.35;
           const pz = r.startPos.z + r.fleeDir.z * backK * 1.15;
           obj.position.set(px, 0, pz);
@@ -12110,7 +12126,7 @@
           _applyPanicFleePose(r.f, 'cover', r.phase, tremor);
         } else {
           // Whip #2 crack! Spin around & SPRINT AWAY with hands over heads!
-          const runT = t - (17.34 + d);
+          const runT = t - (18.64 + d);
           const dist = Math.min(28.0, runT * 10.5 + runT * runT * 1.9);
           const px = r.startPos.x + r.fleeDir.x * (1.35 + dist);
           const pz = r.startPos.z + r.fleeDir.z * (1.15 + dist);
@@ -12121,7 +12137,7 @@
       });
 
       // 4. AAA DUO TITLE CARD (wipes in right after whip #2 crack!)
-      if (!introState.titleShown && t >= 17.46) {
+      if (!introState.titleShown && t >= 18.76) {
         introState.titleShown = true;
         const isYasin = (player.type === 'yasin');
         const kEl = document.getElementById('intro-title-kicker');
@@ -12149,57 +12165,56 @@
         cp.set(THREE.MathUtils.lerp(2.2, 0.35, k) + driftX, THREE.MathUtils.lerp(1.55, 1.85, k) + driftY, THREE.MathUtils.lerp(11.4, 9.2, k));
         cl.set(0, 1.65, THREE.MathUtils.lerp(20.0, 15.5, k));
         targetFov = initFov - 2;
-      } else if (t < 9.00) {
+      } else if (t < 8.95) {
         // Close-medium on Mahdi Femboy greeting the bosses
-        const k = easeInOut((t - 3.10) / 5.90);
-        cp.set(THREE.MathUtils.lerp(1.85, -1.65, k) + driftX, 1.78 + driftY, THREE.MathUtils.lerp(14.0, 13.6, k));
+        const k = easeInOut((t - 3.10) / 5.85);
+        cp.set(THREE.MathUtils.lerp(1.85, -1.55, k) + driftX, 1.78 + driftY, THREE.MathUtils.lerp(14.0, 13.7, k));
         cl.set(0.0, 1.55, 10.55);
         targetFov = initFov - 6;
-      } else if (t < 10.65) {
-        // Pan onto Seyed (left)
-        cp.set(-2.15 + driftX, 1.72 + driftY, 14.15);
-        cl.set(-2.75, 1.55, 11.15);
-        targetFov = initFov - 7;
-      } else if (t < 12.25) {
-        // Pan onto MohammadHossein (right)
-        cp.set(2.15 + driftX, 1.72 + driftY, 14.15);
-        cl.set(2.75, 1.55, 11.15);
-        targetFov = initFov - 7;
-      } else if (t < 15.05) {
-        // Pull back to dramatic wide showing the duo facing all 3!
-        const k = easeInOut((t - 12.25) / 2.80);
-        cp.set(THREE.MathUtils.lerp(3.2, -3.6, k), THREE.MathUtils.lerp(2.1, 2.3, k) + driftY, THREE.MathUtils.lerp(18.6, 17.8, k));
-        cl.set(0.0, 1.50, 11.2);
-        targetFov = initFov + 3;
-      } else if (t < 16.55) {
-        // Shot 4: Player whip wind-up & slam
-        if (t < 15.92) {
-          const k = easeInOut((t - 15.05) / 0.87);
+      } else if (t < 10.75) {
+        // Smooth pan framing Mahdi pointing + Seyed (left)
+        const k = easeInOut((t - 8.95) / 0.55);
+        cp.set(THREE.MathUtils.lerp(-1.55, -2.05, k) + driftX, 1.74 + driftY, 14.75);
+        cl.set(THREE.MathUtils.lerp(0.0, -1.55, k), 1.52, 10.90);
+        targetFov = initFov - 5;
+      } else if (t < 12.75) {
+        // Smooth pan framing Mahdi pointing + MohammadHossein (right)
+        const k = easeInOut((t - 10.75) / 0.65);
+        cp.set(THREE.MathUtils.lerp(-2.05, 2.05, k) + driftX, 1.74 + driftY, 14.75);
+        cl.set(THREE.MathUtils.lerp(-1.55, 1.55, k), 1.52, 10.90);
+        targetFov = initFov - 5;
+      } else if (t < 16.35) {
+        // Pull back to dramatic wide while Mahdi finishes his FULL last line!
+        const k = easeInOut((t - 12.75) / 3.60);
+        cp.set(THREE.MathUtils.lerp(2.6, -3.2, k), THREE.MathUtils.lerp(2.05, 2.25, k) + driftY, THREE.MathUtils.lerp(17.8, 17.2, k));
+        cl.set(0.0, 1.52, 11.1);
+        targetFov = initFov + 2;
+      } else if (t < 17.85) {
+        if (t < 17.22) {
+          const k = easeInOut((t - 16.35) / 0.87);
           cp.set(THREE.MathUtils.lerp(-4.0, -3.4, k), THREE.MathUtils.lerp(1.65, 1.48, k) + driftY * 0.5, THREE.MathUtils.lerp(11.8, 12.1, k));
           cl.set(-1.1, 1.82, 15.1);
           targetFov = initFov - 8 * k;
         } else {
-          const rk = easeOut(clamp01((t - 15.92) / 0.48));
+          const rk = easeOut(clamp01((t - 17.22) / 0.48));
           cp.set(THREE.MathUtils.lerp(-3.4, -5.0, rk), THREE.MathUtils.lerp(1.48, 2.25, rk), THREE.MathUtils.lerp(12.1, 8.4, rk));
           cl.set(-0.5, 1.40, 12.8);
           targetFov = initFov + 6;
         }
-      } else if (t < 18.85) {
-        // Shot 5: Ally whip wind-up & slam + wide view of trio fleeing in terror!
-        if (t < 17.34) {
-          const k = easeInOut((t - 16.55) / 0.79);
+      } else if (t < 20.15) {
+        if (t < 18.64) {
+          const k = easeInOut((t - 17.85) / 0.79);
           cp.set(THREE.MathUtils.lerp(3.8, 3.2, k), THREE.MathUtils.lerp(1.68, 1.48, k) + driftY * 0.5, THREE.MathUtils.lerp(11.8, 12.1, k));
           cl.set(1.1, 1.82, 15.1);
           targetFov = initFov - 8 * k;
         } else {
-          const rk = easeOut(clamp01((t - 17.34) / 0.55));
+          const rk = easeOut(clamp01((t - 18.64) / 0.55));
           cp.set(THREE.MathUtils.lerp(3.2, 0.2, rk), THREE.MathUtils.lerp(1.48, 3.35, rk), THREE.MathUtils.lerp(12.1, 6.8, rk));
           cl.set(0, 1.40, 12.8);
           targetFov = initFov + 8;
         }
       } else {
-        // Shot 6: Seamless glide to standard GTA V over-the-shoulder camera
-        const k = easeInOut(clamp01((t - 18.85) / 1.25));
+        const k = easeInOut(clamp01((t - 20.15) / 1.30));
         const endCamX = introState.gameplaySpawnPos.x + 0.48;
         const endCamY = 2.42;
         const endCamZ = introState.gameplaySpawnPos.z + 5.4;
@@ -12216,8 +12231,8 @@
         targetFov = initFov;
       }
 
-      if (introState.portalGroup && t > 18.85) {
-        const dk = easeInOut(clamp01((t - 18.85) / 1.25));
+      if (introState.portalGroup && t > 20.15) {
+        const dk = easeInOut(clamp01((t - 20.15) / 1.30));
         introState.portalGroup.position.y = -dk * 7.5;
       }
 
