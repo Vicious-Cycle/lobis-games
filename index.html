@@ -3020,6 +3020,41 @@
       fpsAccum: 0
     };
 
+    // ==================== UNIFIED PHASE STATE MACHINE, MIXER GUARD & SOFT ERROR LOG ====================
+    const _softErrSeen = new Set();
+    function logSoftError(tag, err) {
+      try {
+        if (!state.showDebugStats && _softErrSeen.has(tag)) return;
+        _softErrSeen.add(tag);
+        if (state.showDebugStats) console.warn('[lobis:' + tag + ']', err);
+      } catch (_) {}
+    }
+
+    function getGamePhase() {
+      if (state.screen === 'lobby') return 'LOBBY';
+      if (state.screen === 'ended' || state.screen === 'paused') return state.screen.toUpperCase();
+      if (typeof introState !== 'undefined' && introState && introState.active) return 'CUTSCENE';
+      if (typeof finisherState !== 'undefined' && finisherState && finisherState.active) return 'FINISHER';
+      if (state.activeTalk) return 'DIALOGUE';
+      if (state.activeCar) return 'DRIVING';
+      return 'PLAYING';
+    }
+
+    function stepMixer(entity, mixer, dt, animTag) {
+      if (!mixer) return;
+      const safeDt = (typeof dt === 'number' && isFinite(dt) && dt > 0) ? Math.min(dt, 0.05) : 0;
+      if (safeDt <= 0) return;
+      if (entity) {
+        if (animTag && entity._lastAnimTag !== animTag) {
+          entity._lastAnimTag = animTag;
+          entity._animPhaseFrames = 0;
+        } else {
+          entity._animPhaseFrames = (entity._animPhaseFrames || 0) + 1;
+        }
+      }
+      mixer.update(safeDt);
+    }
+
     // ==================== PROGRESSION (COINS, UPGRADES) & VILLAIN SIDE QUESTS ====================
     const LS_COINS = 'lobis_gta_coins_v1';
     const LS_UPG = 'lobis_gta_upgrades_v1';
@@ -3033,7 +3068,7 @@
     function addCoins(amount) {
       if (!amount || amount <= 0) return;
       state.coins += Math.round(amount);
-      try { localStorage.setItem(LS_COINS, String(state.coins)); } catch {}
+      try { localStorage.setItem(LS_COINS, String(state.coins)); } catch (_err) { logSoftError('cn28', _err); }
       const hc = document.getElementById('hud-coins');
       if (hc) hc.textContent = state.coins;
     }
@@ -3080,7 +3115,7 @@
             try {
               localStorage.setItem(LS_COINS, String(state.coins));
               localStorage.setItem(LS_UPG, JSON.stringify(state.upgrades));
-            } catch {}
+            } catch (_err) { logSoftError('cn29', _err); }
             sfx.playCoinBling();
             renderUpgradesDrawer();
             refreshMenuProfileAndSummary();
@@ -3114,7 +3149,7 @@
           { kind: 'ambient_whip', targetRivals: [], targetAmbients: ['seyed'], goal: 'فرار کرد! یه بار دیگه شلاقش بزن تا اعتراف کنه!' }
         ],
         posMap: { seyed: [-3.5, -14] },
-        rewardCoins: 250, rewardXp: 100
+        rewardCoins: 220, rewardXp: 100
       },
       {
         id: 'm3_mohammad', chapter: 'فصل ۱ • مأموریت ۳/۱۰',
@@ -3136,7 +3171,7 @@
           { kind: 'ambient_whip', targetRivals: [], targetAmbients: ['seyed'], goal: 'حمزه آدرس داد! برو سید رو شلاق بزن!' }
         ],
         posMap: { hamza: [-5.5, -7], seyed: [4.5, -16] },
-        rewardCoins: 280, rewardXp: 120
+        rewardCoins: 340, rewardXp: 135
       },
       {
         id: 'm5_farhad', chapter: 'فصل ۲ • مأموریت ۵/۱۰',
@@ -3147,7 +3182,7 @@
           { kind: 'ambient_whip', targetRivals: [], targetAmbients: ['farhad'], goal: 'یک شلاق دیگه بزن تا لایوش قطع شه!' }
         ],
         posMap: { farhad: [7.0, -14] },
-        rewardCoins: 350, rewardXp: 140
+        rewardCoins: 390, rewardXp: 150
       },
       {
         id: 'm6_alireza', chapter: 'فصل ۲ • مأموریت ۶/۱۰',
@@ -3158,37 +3193,49 @@
           { kind: 'ambient_whip', targetRivals: [], targetAmbients: ['alireza_hidden'], goal: 'شلاقش بزن تا گوشیش بیفته!' }
         ],
         posMap: { alireza_hidden: [-7.5, -16] },
-        rewardCoins: 450, rewardXp: 160, unlock: 'prison', unlockLabel: 'زندان باز شد!'
+        rewardCoins: 450, rewardXp: 170, unlock: 'prison', unlockLabel: 'زندان باز شد!'
       },
       {
         id: 'm7_girls', chapter: 'فصل ۳ • مأموریت ۷/۱۰',
         title: 'ساکت کردن شیما و مبینا',
         goal: 'شیما و مبینا رو هر دو شلاق بزن (۰/۲)',
-        kind: 'ambient_whip_multi', targetRivals: [], targetAmbients: ['shima', 'mobina'],
+        stages: [
+          { kind: 'approach_ambient', targetRivals: [], targetAmbients: ['shima'], radius: 6.5, goal: 'برو سراغ شیما و مبینا!' },
+          { kind: 'ambient_whip_multi', targetRivals: [], targetAmbients: ['shima', 'mobina'], goal: 'شیما و مبینا رو هر دو شلاق بزن (۰/۲)' }
+        ],
         posMap: { shima: [-5.5, -11], mobina: [5.5, -11] },
-        rewardCoins: 400, rewardXp: 160
+        rewardCoins: 500, rewardXp: 190
       },
       {
         id: 'm8_sogand', chapter: 'فصل ۳ • مأموریت ۸/۱۰',
         title: 'سرنخ پیش سوگند',
         goal: 'برو پیش سوگند و صحبت کن',
-        kind: 'ambient_talk', targetRivals: [], targetAmbients: ['sogand'],
+        stages: [
+          { kind: 'approach_ambient', targetRivals: [], targetAmbients: ['sogand'], radius: 6.0, goal: 'نزدیک سوگند شو و وارد دایره قرمز شو' },
+          { kind: 'ambient_talk', targetRivals: [], targetAmbients: ['sogand'], goal: 'با سوگند صحبت کن و سرنخ بگیر' }
+        ],
         posMap: { sogand: [0, -8] },
-        rewardCoins: 300, rewardXp: 140
+        rewardCoins: 540, rewardXp: 210
       },
       {
         id: 'm9_sanaz', chapter: 'فصل ۳ • مأموریت ۹/۱۰',
         title: 'راز احضار پیش ساناز',
         goal: 'با ساناز صحبت کن تا احضار دووم باز شه',
-        kind: 'ambient_talk', targetRivals: [], targetAmbients: ['sanaz'],
+        stages: [
+          { kind: 'approach_ambient', targetRivals: [], targetAmbients: ['sanaz'], radius: 6.0, goal: 'برو سراغ ساناز در دایره قرمز' },
+          { kind: 'ambient_talk', targetRivals: [], targetAmbients: ['sanaz'], goal: 'با ساناز صحبت کن تا احضار دووم باز شه' }
+        ],
         posMap: { sanaz: [3.8, -8] },
-        rewardCoins: 350, rewardXp: 160, unlock: 'summon', unlock2: 'finisher', unlockLabel: 'احضار دکتر دووم و فینیشر باز شد!'
+        rewardCoins: 620, rewardXp: 240, unlock: 'summon', unlock2: 'finisher', unlockLabel: 'احضار دکتر دووم و فینیشر باز شد!'
       },
       {
         id: 'm10_doom', chapter: 'فصل ۴ • فینال ۱۰/۱۰',
         title: 'ظهور دکتر دووم',
         goal: 'دکتر دووم رو احضار کن یا دشمنا رو تموم کن!',
-        kind: 'doom_or_clear', targetRivals: ['mahdi', 'mohammadhossein'], targetAmbients: [],
+        stages: [
+          { kind: 'approach_rival', targetRivals: ['mahdi'], targetAmbients: [], radius: 7.0, goal: 'وارد نبرد نهایی با تیم حریف شو!' },
+          { kind: 'doom_or_clear', targetRivals: ['mahdi', 'mohammadhossein'], targetAmbients: [], goal: 'دکتر دووم رو احضار کن یا دشمنا رو تموم کن!' }
+        ],
         posMap: { mahdi: [-4.5, -14], mohammadhossein: [4.5, -14] },
         rewardCoins: 1000, rewardXp: 400, finishCampaign: true, unlockLabel: 'کمپین تمام شد! حالت آزاد باز شد!'
       }
@@ -3234,7 +3281,7 @@
     loadCampaign();
 
     function saveCampaign() {
-      try { localStorage.setItem(LS_CAMPAIGN, JSON.stringify(campaign)); } catch {}
+      try { localStorage.setItem(LS_CAMPAIGN, JSON.stringify(campaign)); } catch (_err) { logSoftError('cn30', _err); }
     }
 
     function resetCampaign() {
@@ -3291,6 +3338,27 @@
       const modalEl = document.getElementById('modal-screen');
       if (modalEl) modalEl.classList.add('hidden');
       closeTalkPanel();
+      if (typeof finisherState !== 'undefined' && finisherState && finisherState.active) {
+        finisherState.active = false;
+        finisherState.timer = 0;
+      }
+      if (typeof introState !== 'undefined' && introState && introState.active && typeof finishIntroCutscene === 'function') {
+        finishIntroCutscene(true);
+      }
+      if (state.activeCar && typeof toggleEnterExitCar === 'function') {
+        toggleEnterExitCar();
+      }
+      state.hitStop = 0;
+      state.shakeTimer = 0;
+      if (Array.isArray(fighters)) {
+        for (let fi = 0; fi < fighters.length; fi++) {
+          const rf = fighters[fi];
+          if (!rf || rf.team === 'heroes') continue;
+          rf.dead = false;
+          rf.hp = rf.maxHp;
+          rf.staggerTimer = 0;
+        }
+      }
       if (player) {
         player.dead = false;
         player.hp = player.maxHp;
@@ -6497,7 +6565,7 @@
             poseCyberpunkCarEntry(player, 'exit_seat', smooth);
           } else {
             setFighterAnim(player, 'walk', 0.08, 1.0);
-            if (player.mixer) player.mixer.update(dt);
+            stepMixer(player, player.mixer, dt, player._animName || 'active');
             applyCarPoseBones(player, { duck: (1 - smooth) * 0.65 });
           }
         } else {
@@ -6516,7 +6584,7 @@
             poseCyberpunkCarEntry(player, 'close_door', k);
           } else {
             setFighterAnim(player, 'idle', 0.08, 1.0);
-            if (player.mixer) player.mixer.update(dt);
+            stepMixer(player, player.mixer, dt, player._animName || 'active');
           }
           if (k > 0.85 && !a.doorClosed) { a.doorClosed = true; sfx.playDoorClose(); }
         }
@@ -6551,7 +6619,7 @@
           poseCyberpunkCarEntry(player, 'walk', k);
         } else {
           setFighterAnim(player, 'walk', 0.08, 1.25);
-          if (player.mixer) player.mixer.update(dt);
+          stepMixer(player, player.mixer, dt, player._animName || 'active');
         }
       } else if (t < 0.50) {
         // Stage 2: Reach arm to open driver door
@@ -6568,7 +6636,7 @@
           poseCyberpunkCarEntry(player, 'open_door', k);
         } else {
           setFighterAnim(player, 'idle', 0.08, 1.0);
-          if (player.mixer) player.mixer.update(dt);
+          stepMixer(player, player.mixer, dt, player._animName || 'active');
         }
       } else if (t < 0.80) {
         // Stage 3: Duck head, bend knees & step cleanly into cabin seat
@@ -6592,7 +6660,7 @@
             poseCyberpunkCarEntry(player, 'enter_seat', smooth);
           } else {
             setFighterAnim(player, 'walk', 0.08, 0.9);
-            if (player.mixer) player.mixer.update(dt);
+            stepMixer(player, player.mixer, dt, player._animName || 'active');
             applyCarPoseBones(player, { duck: Math.sin(k * Math.PI) * 0.85 });
           }
         } else {
@@ -7331,7 +7399,7 @@
             const parsed = {};
             ['walk', 'run', 'punch', 'finisher', 'enterCar', 'exitCar'].forEach((k) => {
               if (data[k]) {
-                try { parsed[k] = THREE.AnimationClip.parse(data[k]); } catch {}
+                try { parsed[k] = THREE.AnimationClip.parse(data[k]); } catch (_err) { logSoftError('cn31', _err); }
               }
             });
             window._cyberAnims = parsed;
@@ -7383,7 +7451,7 @@
         f.cyberActions = actions;
         f.cyberActiveAnim = null;
         f._lastAttackAnim = 0;
-      } catch {}
+      } catch (_err) { logSoftError('cn32', _err); }
     }
 
     function attachMaleGlbToNpc(npcObj, shirtHex, pantsHex, hairHex, skinHex = 0xd2a17e, animName = 'walk', scaleVec = null, extraType = null) {
@@ -7550,7 +7618,7 @@
         npcObj._clips = slot.clips;
         npcObj._curAction = act;
         npcObj._curAnim = animName;
-      } catch {}
+      } catch (_err) { logSoftError('cn33', _err); }
     }
 
     function setNpcAnim(npcObj, animName, speed = 1.0) {
@@ -7600,7 +7668,7 @@
         npcObj._clips = slot.clips;
         npcObj._curAction = act;
         npcObj._curAnim = animName;
-      } catch {}
+      } catch (_err) { logSoftError('cn34', _err); }
     }
 
     function getCyberYellowTexture(srcTex) {
@@ -11495,6 +11563,8 @@
     }
 
     function openTalkPanel(npcInfo) {
+      const _phase = getGamePhase();
+      if (_phase === 'LOBBY' || _phase === 'CUTSCENE' || _phase === 'FINISHER' || _phase === 'ENDED') return false;
       if (!npcInfo) return false;
       const bank = DIALOGUES[npcInfo.key];
       if (!bank) return false;
@@ -11750,7 +11820,9 @@
       return best;
     }
     function triggerMortalFinisher() {
+      if (getGamePhase() === 'CUTSCENE' || getGamePhase() === 'LOBBY' || getGamePhase() === 'ENDED') return;
       if (finisherState.active || state.activeCar || !player || player.dead || state.finisherCd > 0) return;
+      if (state.activeTalk) closeTalkPanel();
       const tgt = findFinisherTarget(9.5);
       if (!tgt) { showPopText(player.pos, 'کسی نزدیک نیست برای فینیشر!', '#fb7185'); return; }
       if (tgt.type === 'fighter' && tgt.obj && (tgt.obj.team === 'heroes' || tgt.obj.type === 'shahrokh' || tgt.obj.type === 'yasin')) return;
@@ -11995,14 +12067,14 @@
         el.volume = kind === 'mahdi' ? 1.0 : 0.96;
         const p = el.play();
         if (p && typeof p.catch === 'function') p.catch(() => {});
-      } catch (e) {}
+      } catch (e) { logSoftError('c15', e); }
     }
 
     function _stopIntroVoices() {
       ['audioMahdi', 'audioFlee'].forEach((k) => {
         const el = introState[k];
         if (!el) return;
-        try { el.pause(); el.currentTime = 0; } catch (e) {}
+        try { el.pause(); el.currentTime = 0; } catch (e) { logSoftError('c16', e); }
         introState[k] = null;
       });
     }
@@ -12545,7 +12617,7 @@
         introState.audioMahdi.preload = 'auto';
         introState.audioFlee = new Audio('assets/voices/intro-flee.mp3?v=20261223v1');
         introState.audioFlee.preload = 'auto';
-      } catch (e) {}
+      } catch (e) { logSoftError('c17', e); }
 
       // Hide HUD & floating overhead tags for clean cinematic framing
       const hudEl = document.getElementById('hud');
@@ -12634,7 +12706,7 @@
         scene.add(keyLight, rimLight);
         introState.introKeyLight = keyLight;
         introState.introRimLight = rimLight;
-      } catch (e) {}
+      } catch (e) { logSoftError('c18', e); }
 
       // Set opening camera cleanly on frame 0
       camera.position.set(0, 1.9, 7.6);
@@ -12762,7 +12834,7 @@
       if (introState.rightDoor) introState.rightDoor.rotation.y = doorK * 2.02 - rattle;
       if (!introState.doorOpened && t >= 0.42) {
         introState.doorOpened = true;
-        try { sfx.playDoorOpen(); } catch (e) {}
+        try { sfx.playDoorOpen(); } catch (e) { logSoftError('c19', e); }
       }
       if (!introState.doorWidePlayed && t >= 0.96) {
         introState.doorWidePlayed = true;
@@ -12796,7 +12868,7 @@
         const stepIdx = Math.floor((t - 1.12) * 2.85);
         if (stepIdx !== introState.lastStepIdx) {
           introState.lastStepIdx = stepIdx;
-          try { if (sfx.playFootstep) sfx.playFootstep(false, stepIdx % 2 === 0 ? -1 : 1, null); } catch (e) {}
+          try { if (sfx.playFootstep) sfx.playFootstep(false, stepIdx % 2 === 0 ? -1 : 1, null); } catch (e) { logSoftError('c20', e); }
         }
       } else if (t < 16.35) {
         player.pos.copy(introState.heroStand);
@@ -12808,7 +12880,7 @@
           heroMode = 'whip_grab'; heroK = clamp01((t - 16.35) / 0.33);
         } else if (t < 17.12) {
           heroMode = 'whip_raise'; heroK = clamp01((t - 16.68) / 0.44);
-          if (!introState.whip1Drawn) { introState.whip1Drawn = true; try { sfx.playDash(null); } catch (e) {} }
+          if (!introState.whip1Drawn) { introState.whip1Drawn = true; try { sfx.playDash(null); } catch (e) { logSoftError('c21', e); } }
         } else {
           heroMode = 'whip_slam'; heroK = clamp01((t - 17.12) / 0.73);
           if (!introState.whip1Cracked && t >= 17.22) {
@@ -12816,7 +12888,7 @@
             introState.impactFlash = 0.72;
             state.hitStop = 0.05;
             addScreenShake(0.62, 0.30);
-            try { sfx.playWhipWhoosh(null); sfx.playFinisherGong(); } catch (e) {}
+            try { sfx.playWhipWhoosh(null); sfx.playFinisherGong(); } catch (e) { logSoftError('c22', e); }
             const p1 = new THREE.Vector3(-1.1, 0.12, 11.45);
             spawnShockwave(p1, 0xfde047, 9.8, 0.52);
             spawnShockwave(p1, 0xf97316, 6.4, 0.40);
@@ -12860,7 +12932,7 @@
             allyMode = 'whip_grab'; allyK = clamp01((t - 17.85) / 0.31);
           } else if (t < 18.54) {
             allyMode = 'whip_raise'; allyK = clamp01((t - 18.16) / 0.38);
-            if (!introState.whip2Drawn) { introState.whip2Drawn = true; try { sfx.playDash(null); } catch (e) {} }
+            if (!introState.whip2Drawn) { introState.whip2Drawn = true; try { sfx.playDash(null); } catch (e) { logSoftError('c23', e); } }
           } else {
             allyMode = 'whip_slam'; allyK = clamp01((t - 18.54) / 1.61);
             if (!introState.whip2Cracked && t >= 18.64) {
@@ -12868,7 +12940,7 @@
               introState.impactFlash = 0.84;
               state.hitStop = 0.055;
               addScreenShake(0.76, 0.36);
-              try { sfx.playWhipWhoosh(null); sfx.playFinisherGong(); } catch (e) {}
+              try { sfx.playWhipWhoosh(null); sfx.playFinisherGong(); } catch (e) { logSoftError('c24', e); }
               const p2 = new THREE.Vector3(1.1, 0.12, 11.45);
               spawnShockwave(p2, 0xfef08a, 11.5, 0.58);
               spawnShockwave(p2, 0xef4444, 7.6, 0.46);
@@ -12919,7 +12991,7 @@
 
       // 3. TRIO (Mahdi Femboy, Seyed, MohammadHossein): Mahdi turns & points directly at each one!
       introState.runners.forEach((r) => {
-        if (r.f && r.f._mixer) r.f._mixer.update(Math.min(rawDt, 0.05));
+        if (r.f) stepMixer(r.f, r.f._mixer, rawDt, 'intro_trio');
         const obj = r.f && r.f.root;
         if (!obj) return;
         const d = r.delay || 0;
@@ -13126,8 +13198,8 @@
       }
       if (introState.introKeyLight) { scene.remove(introState.introKeyLight); introState.introKeyLight = null; }
       if (introState.introRimLight) { scene.remove(introState.introRimLight); introState.introRimLight = null; }
-      if (introState.marbleTex) { try { introState.marbleTex.dispose(); } catch (e) {} introState.marbleTex = null; }
-      if (introState.haloTex) { try { introState.haloTex.dispose(); } catch (e) {} introState.haloTex = null; }
+      if (introState.marbleTex) { try { introState.marbleTex.dispose(); } catch (e) { logSoftError('c25', e); } introState.marbleTex = null; }
+      if (introState.haloTex) { try { introState.haloTex.dispose(); } catch (e) { logSoftError('c26', e); } introState.haloTex = null; }
 
       // Restore runners cleanly, then enforce campaign visibility so NO future NPC stays spawned!
       introState.runners.forEach((r) => {
@@ -13200,7 +13272,7 @@
     }
 
     function startGame() {
-      try { sfx.init(); sfx.startBGM(); } catch (e) {}
+      try { sfx.init(); sfx.startBGM(); } catch (e) { logSoftError('c27', e); }
       const lobbyEl = document.getElementById('lobby-screen');
       if (lobbyEl) {
         lobbyEl.classList.add('hidden');
@@ -13417,7 +13489,7 @@
     applyBgmUI();
     document.getElementById('btn-bgm-lobby').addEventListener('click', () => {
       sfx.bgmEnabled = !sfx.bgmEnabled;
-      try { localStorage.setItem('lobis_gta_bgm_v1', sfx.bgmEnabled ? '1' : '0'); } catch {}
+      try { localStorage.setItem('lobis_gta_bgm_v1', sfx.bgmEnabled ? '1' : '0'); } catch (_err) { logSoftError('cn35', _err); }
       applyBgmUI();
     });
     document.getElementById('btn-mute').addEventListener('click', toggleMuteUI);
@@ -13731,7 +13803,7 @@
             setFighterAnim(f, 'idle', 0.24, 1.0);
           }
         }
-        f.mixer.update(dt);
+        stepMixer(f, f.mixer, dt, f._animName || 'fighter');
         // Crisp Emissive Hit Flash on rigged mesh (much punchier than scale alone!)
         const wantFlash = f.hitFlash > 0;
         if (wantFlash !== !!f._emissiveFlashed) {
@@ -14051,12 +14123,17 @@
             }
           }
         }
-        const dashBtn = document.getElementById('btn-dash');
-        if (dashBtn) {
+        if (!window._hudDashBtn) {
+          window._hudDashBtn = document.getElementById('btn-dash');
+          window._hudDashLbl = window._hudDashBtn ? window._hudDashBtn.querySelector('.lbl') : null;
+        }
+        if (window._hudDashBtn) {
           const isDrive = !!state.activeCar;
-          dashBtn.classList.toggle('nitro-mode', isDrive);
-          const dl = dashBtn.querySelector('.lbl');
-          if (dl) dl.textContent = isDrive ? 'نیترو' : 'داش';
+          if (window._hudDashWasDrive !== isDrive) {
+            window._hudDashWasDrive = isDrive;
+            window._hudDashBtn.classList.toggle('nitro-mode', isDrive);
+            if (window._hudDashLbl) window._hudDashLbl.textContent = isDrive ? 'نیترو' : 'داش';
+          }
         }
         const finBtn = document.getElementById('btn-finisher');
         if (finBtn) {
@@ -14184,7 +14261,7 @@
             [ambientNpcs.viana, ambientNpcs.sanaz, ambientNpcs.delara, ambientNpcs.zara, ambientNpcs.dina, ambientNpcs.strangerGirl, ambientNpcs.sogand].filter(Boolean).forEach((n) => {
               const isVisible = (n === ambientNpcs.delara && ambientNpcs.delaraBike) ? ambientNpcs.delaraBike.visible : n.root.visible;
               if (isVisible && n._mixer) {
-                n._mixer.update(Math.min(dt, 0.05));
+                stepMixer(n, n._mixer, dt, 'ambient_female');
               }
             });
             // Post-mixer seated cycling pose & smooth pedaling animation for Delara on bicycle!
@@ -14238,11 +14315,11 @@
             for (let mi = 0; mi < maleList.length; mi++) {
               const m = maleList[mi];
               if (!m || !m.root || !m.root.visible) continue;
-              if (m._mixer) m._mixer.update(Math.min(dt, 0.05));
+              stepMixer(m, m._mixer, dt, 'ambient_male');
             }
             ambientNpcs.wallPeekers.forEach((wp) => {
               if (!wp.mesh || !wp.mesh.root || !wp.mesh.root.visible) return;
-              if (wp.mesh._mixer) wp.mesh._mixer.update(Math.min(dt, 0.05));
+              stepMixer(wp.mesh, wp.mesh._mixer, dt, 'wall_peeker');
             });
             // Post-mixer alternating picnic chill animation for Yashar & Ali (absolute angles — ZERO accumulation/jitter!)
             const yW2 = ambientNpcs.whippables && ambientNpcs.whippables.find(w => w.key === 'yashar');
