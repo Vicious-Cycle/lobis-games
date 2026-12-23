@@ -6518,19 +6518,26 @@
         ctx.drawImage(img, 0, 0, w, h);
         const id = ctx.getImageData(0, 0, w, h);
         const d = id.data;
-        // Neutralize pink/reddish lipstick pixels into natural warm masculine skin tone!
+        // Neutralize pink/reddish lipstick pixels & boost natural facial contrast (crisp eyes, brows & jawline!)
         for (let i = 0; i < d.length; i += 4) {
-          const r = d[i], g = d[i + 1], b = d[i + 2];
+          let r = d[i], g = d[i + 1], b = d[i + 2];
           const redExcess = r - Math.max(g, b);
           if (r > 105 && redExcess > 24 && r > g * 1.24) {
             const blend = Math.min(0.88, (redExcess - 22) / 55);
             const targetR = r * 0.88 + g * 0.12;
             const targetG = g * 0.70 + r * 0.30;
             const targetB = b * 0.65 + r * 0.25;
-            d[i]     = Math.round(r * (1 - blend) + targetR * blend);
-            d[i + 1] = Math.round(g * (1 - blend) + targetG * blend);
-            d[i + 2] = Math.round(b * (1 - blend) + targetB * blend);
+            r = r * (1 - blend) + targetR * blend;
+            g = g * (1 - blend) + targetG * blend;
+            b = b * (1 - blend) + targetB * blend;
           }
+          // Gentle S-curve contrast around mid-tones so eyes/brows/nose shadows pop cleanly up close
+          r = (r - 128) * 1.14 + 124;
+          g = (g - 128) * 1.12 + 122;
+          b = (b - 128) * 1.10 + 120;
+          d[i]     = Math.max(0, Math.min(255, Math.round(r)));
+          d[i + 1] = Math.max(0, Math.min(255, Math.round(g)));
+          d[i + 2] = Math.max(0, Math.min(255, Math.round(b)));
         }
         ctx.putImageData(id, 0, 0);
         const nTex = new THREE.CanvasTexture(cv);
@@ -6622,15 +6629,17 @@
               child.visible = false;
               return;
             }
-            // Brighten head skin naturally & strip pink/red lipstick tint from face texture!
+            // Natural warm masculine skin with crisp roughness & subtle detail (zero flat white emissive wash!)
             if (n === 'object_78' || gn.includes('head') || n.includes('head')) {
               const natMap = getNaturalFaceTexture(mat.map);
               if (natMap) mat.map = natMap;
-              mat.color = new THREE.Color(0xf7e3d0);
+              mat.color = new THREE.Color(0xedd2bc);
               if (mat.emissive) {
-                mat.emissive = new THREE.Color(0x382f28);
-                mat.emissiveIntensity = 0.10;
+                mat.emissive = new THREE.Color(0x231914);
+                mat.emissiveIntensity = 0.02;
               }
+              if ('roughness' in mat) mat.roughness = 0.64;
+              if ('metalness' in mat) mat.metalness = 0.02;
             }
             // Object_68=Arm, Object_70=Body, Object_74=Hood (skinned meshes in cyberpunk-hero.glb)
             const isOutfit = n === 'object_68' || n === 'object_70' || n === 'object_74' ||
@@ -10713,12 +10722,14 @@
       audioFlee: null,
       runners: [], // { f, role, startPos, fleeDir, origPos, origYaw, origVis, isAmbient, delay, phase }
       tempExtras: [],
-      heroStart: new THREE.Vector3(-1.08, 0, 22.8),
-      heroDoor: new THREE.Vector3(-1.08, 0, 20.6),
-      heroStand: new THREE.Vector3(-1.22, 0, 15.5),
-      allyStart: new THREE.Vector3(1.08, 0, 22.8),
-      allyDoor: new THREE.Vector3(1.08, 0, 20.6),
-      allyStand: new THREE.Vector3(1.22, 0, 15.5),
+      heroStart: new THREE.Vector3(-1.12, 0.04, 22.45),
+      heroDoor: new THREE.Vector3(-1.12, 0.12, 20.55),
+      heroStand: new THREE.Vector3(-1.28, 0.04, 15.5),
+      allyStart: new THREE.Vector3(1.02, 0.04, 23.30),
+      allyDoor: new THREE.Vector3(1.02, 0.12, 20.75),
+      allyStand: new THREE.Vector3(1.38, 0.04, 15.85),
+      introKeyLight: null,
+      introRimLight: null,
       gameplaySpawnPos: new THREE.Vector3(-2.5, 0, 16.0),
       allySpawnPos: new THREE.Vector3(2.5, 0, 16.0),
       _camPos: new THREE.Vector3(),
@@ -10815,11 +10826,11 @@
       });
 
       // ---- 1. EXTERIOR ARCHITECTURAL FACADE ----
-      // Stepped dark granite threshold base
-      const step1 = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.16, 1.8), stoneTrimMat);
-      step1.position.set(0, 0.08, 0.55);
-      const step2 = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.08, 1.1), stoneMat);
-      step2.position.set(0, 0.18, 0.18);
+      // Low crisp granite threshold base (exact surface height matches _getIntroFloorY so boots NEVER sink!)
+      const step1 = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.06, 1.8), stoneTrimMat);
+      step1.position.set(0, 0.03, 0.55);
+      const step2 = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.06, 1.1), stoneMat);
+      step2.position.set(0, 0.09, 0.18);
 
       // Flanking heavy fluted pilasters with plinths & brass capitals
       [-2.58, 2.58].forEach((px) => {
@@ -11150,7 +11161,7 @@
           poseCyberBone(bm.spine2, 0, 1, 0, -s * 0.11, false);
           poseCyberBone(bm.spine2, 0, 0, 1, s * 0.035, false);
           poseCyberBone(bm.head, 1, 0, 0, -0.06, false);
-          if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z - Math.abs(s) * 1.25 + Math.abs(c) * 0.45;
+          if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z + Math.abs(c) * 0.55;
         } else if (mode === 'look_around') {
           const br = Math.sin(phase * 0.9) * 0.035;
           const scan = Math.sin(k * Math.PI * 2.0 + (f.isPlayer ? 0 : Math.PI * 0.85));
@@ -11215,7 +11226,7 @@
           poseCyberBone(bm.rLeg, 1, 0, 0, 0.28 * snap, false);
           poseCyberBone(bm.lKnee, 1, 0, 0, 0.36 * snap, false);
           poseCyberBone(bm.rKnee, 1, 0, 0, 0.22 * snap, false);
-          if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z - 2.4 * snap;
+          if (bm.hips) bm.hips.bone.position.z = bm.hips.restP.z - 0.85 * snap;
         }
         return;
       }
@@ -11361,6 +11372,17 @@
       addTrioMember(seyedNpc, 'seyed', -2.75, 11.15, -0.78, -0.62, 0.06, true);
       addTrioMember(mhF,      'mh',     2.75, 11.15,  0.78, -0.62, 0.10, false);
 
+      // 2-point cinematic cutscene lighting so hero & trio faces look crisp and 3D up close!
+      try {
+        const keyLight = new THREE.PointLight(0xffe9cc, 1.35, 22, 1.4);
+        keyLight.position.set(-2.4, 3.9, 12.2);
+        const rimLight = new THREE.PointLight(0x93c5fd, 0.72, 20, 1.5);
+        rimLight.position.set(3.2, 3.6, 18.8);
+        scene.add(keyLight, rimLight);
+        introState.introKeyLight = keyLight;
+        introState.introRimLight = rimLight;
+      } catch (e) {}
+
       // Set opening camera cleanly on frame 0
       camera.position.set(0, 1.9, 7.6);
       camera.lookAt(0, 2.35, 20.5);
@@ -11495,39 +11517,40 @@
         addScreenShake(0.16, 0.16);
       }
 
-      // 2. DUO HERO CHOREOGRAPHY
+      // 2. NATURAL STAGGERED DUO CHOREOGRAPHY (never locked/robotic, exact ground height!)
+      const _getIntroFloorY = (z) => {
+        if (z > 20.85) return 0.04; // marble lobby floor
+        if (z > 19.75) return THREE.MathUtils.lerp(0.06, 0.12, Math.min(1, (z - 19.75) / 0.35)); // upper granite step
+        if (z > 19.05) return THREE.MathUtils.lerp(0.04, 0.06, Math.min(1, (z - 19.05) / 0.35)); // lower granite step
+        if (z > 12.60) return 0.038; // crimson VIP carpet top
+        return 0.0; // asphalt
+      };
       let heroMode = 'stand_proud', heroK = 0;
       let allyMode = 'stand_proud', allyK = 0;
 
-      if (t < 1.15) {
-        const pk = easeInOut(clamp01(t / 1.15));
+      // Player walks out slightly FIRST with a heavier boss stride
+      if (t < 1.12) {
+        const pk = easeInOut(clamp01(t / 1.12));
         player.pos.lerpVectors(introState.heroStart, introState.heroDoor, pk);
-        if (ally) ally.pos.lerpVectors(introState.allyStart, introState.allyDoor, pk);
-        heroMode = (t >= 0.30 && t < 1.05) ? 'push_door' : 'stand_proud';
-        allyMode = (t >= 0.30 && t < 1.05) ? 'push_door' : 'stand_proud';
-        heroK = allyK = clamp01((t - 0.30) / 0.75);
+        heroMode = (t >= 0.28 && t < 1.02) ? 'push_door' : 'stand_proud';
+        heroK = clamp01((t - 0.28) / 0.74);
       } else if (t < 3.05) {
-        const wk = easeInOut(clamp01((t - 1.15) / 1.9));
+        const wk = easeInOut(clamp01((t - 1.12) / 1.93));
         player.pos.lerpVectors(introState.heroDoor, introState.heroStand, wk);
-        if (ally) ally.pos.lerpVectors(introState.allyDoor, introState.allyStand, wk);
-        heroMode = allyMode = 'walk';
-        heroK = allyK = wk;
-        const stepIdx = Math.floor((t - 1.15) * 3.1);
+        player.pos.x += Math.sin(wk * Math.PI) * -0.14; // natural subtle curve
+        heroMode = 'walk';
+        heroK = wk;
+        const stepIdx = Math.floor((t - 1.12) * 2.85);
         if (stepIdx !== introState.lastStepIdx) {
           introState.lastStepIdx = stepIdx;
           try { if (sfx.playFootstep) sfx.playFootstep(false, stepIdx % 2 === 0 ? -1 : 1, null); } catch (e) {}
         }
       } else if (t < 15.05) {
-        // Both bosses watch & look around coldly while Mahdi introduces the trio!
         player.pos.copy(introState.heroStand);
-        if (ally) ally.pos.copy(introState.allyStand);
-        heroMode = allyMode = 'look_around';
-        heroK = allyK = ((t - 3.05) % 4.5) / 4.5;
+        heroMode = 'look_around';
+        heroK = ((t - 3.05) % 5.2) / 5.2;
       } else if (t < 16.55) {
-        // TURN 1: PLAYER grabs, raises, and slams whip on ground!
         player.pos.copy(introState.heroStand);
-        if (ally) ally.pos.copy(introState.allyStand);
-        allyMode = 'stand_proud';
         if (t < 15.38) {
           heroMode = 'whip_grab'; heroK = clamp01((t - 15.05) / 0.33);
         } else if (t < 15.82) {
@@ -11550,52 +11573,82 @@
           }
         }
       } else if (t < 18.85) {
-        // TURN 2: ALLY grabs, raises, and slams whip -> PLAY FLEE VOICE!
         player.pos.copy(introState.heroStand);
-        if (ally) ally.pos.copy(introState.allyStand);
         heroMode = 'stand_proud';
-        if (t < 16.86) {
-          allyMode = 'whip_grab'; allyK = clamp01((t - 16.55) / 0.31);
-        } else if (t < 17.24) {
-          allyMode = 'whip_raise'; allyK = clamp01((t - 16.86) / 0.38);
-          if (!introState.whip2Drawn) { introState.whip2Drawn = true; try { sfx.playDash(null); } catch (e) {} }
-        } else {
-          allyMode = 'whip_slam'; allyK = clamp01((t - 17.24) / 1.61);
-          if (!introState.whip2Cracked && t >= 17.34) {
-            introState.whip2Cracked = true;
-            introState.impactFlash = 0.84;
-            state.hitStop = 0.055;
-            addScreenShake(0.76, 0.36);
-            try { sfx.playWhipWhoosh(null); sfx.playFinisherGong(); } catch (e) {}
-            const p2 = new THREE.Vector3(1.1, 0.12, 11.45);
-            spawnShockwave(p2, 0xfef08a, 11.5, 0.58);
-            spawnShockwave(p2, 0xef4444, 7.6, 0.46);
-            spawnParticles(p2, 0xffb703, 32, 13.8);
-            spawnParticles(p2, 0xf87171, 16, 8.5);
-            if (introState.scorchMat2) introState.scorchMat2.opacity = 0.88;
-          }
-          if (!introState.fleeVoicePlayed && t >= 17.38) {
-            introState.fleeVoicePlayed = true;
-            _playIntroVoice('flee');
-          }
-        }
       } else {
         const rk = easeInOut(clamp01((t - 18.85) / 1.25));
         player.pos.lerpVectors(introState.heroStand, introState.gameplaySpawnPos, rk);
-        if (ally) ally.pos.lerpVectors(introState.allyStand, introState.allySpawnPos, rk);
-        heroMode = allyMode = rk < 0.88 ? 'walk' : 'stand_proud';
+        heroMode = rk < 0.88 ? 'walk' : 'stand_proud';
         whipInst.visible = false;
       }
 
-      player.root.position.copy(player.pos);
+      // Ally (Yasin) trails naturally ~0.42s behind with a slightly different cadence & curve!
+      if (ally) {
+        if (t < 1.50) {
+          const apk = easeInOut(clamp01((t - 0.18) / 1.32));
+          ally.pos.lerpVectors(introState.allyStart, introState.allyDoor, apk);
+          allyMode = 'stand_proud';
+        } else if (t < 3.45) {
+          const awk = easeInOut(clamp01((t - 1.50) / 1.95));
+          ally.pos.lerpVectors(introState.allyDoor, introState.allyStand, awk);
+          ally.pos.x += Math.sin(awk * Math.PI) * 0.18;
+          allyMode = 'walk';
+          allyK = awk;
+        } else if (t < 15.05) {
+          ally.pos.copy(introState.allyStand);
+          allyMode = 'look_around';
+          allyK = ((t - 2.15) % 4.1) / 4.1;
+        } else if (t < 16.55) {
+          ally.pos.copy(introState.allyStand);
+          allyMode = 'stand_proud';
+        } else if (t < 18.85) {
+          ally.pos.copy(introState.allyStand);
+          if (t < 16.86) {
+            allyMode = 'whip_grab'; allyK = clamp01((t - 16.55) / 0.31);
+          } else if (t < 17.24) {
+            allyMode = 'whip_raise'; allyK = clamp01((t - 16.86) / 0.38);
+            if (!introState.whip2Drawn) { introState.whip2Drawn = true; try { sfx.playDash(null); } catch (e) {} }
+          } else {
+            allyMode = 'whip_slam'; allyK = clamp01((t - 17.24) / 1.61);
+            if (!introState.whip2Cracked && t >= 17.34) {
+              introState.whip2Cracked = true;
+              introState.impactFlash = 0.84;
+              state.hitStop = 0.055;
+              addScreenShake(0.76, 0.36);
+              try { sfx.playWhipWhoosh(null); sfx.playFinisherGong(); } catch (e) {}
+              const p2 = new THREE.Vector3(1.1, 0.12, 11.45);
+              spawnShockwave(p2, 0xfef08a, 11.5, 0.58);
+              spawnShockwave(p2, 0xef4444, 7.6, 0.46);
+              spawnParticles(p2, 0xffb703, 32, 13.8);
+              spawnParticles(p2, 0xf87171, 16, 8.5);
+              if (introState.scorchMat2) introState.scorchMat2.opacity = 0.88;
+            }
+            if (!introState.fleeVoicePlayed && t >= 17.38) {
+              introState.fleeVoicePlayed = true;
+              _playIntroVoice('flee');
+            }
+          }
+        } else {
+          const ark = easeInOut(clamp01((t - 18.85) / 1.25));
+          ally.pos.lerpVectors(introState.allyStand, introState.allySpawnPos, ark);
+          allyMode = ark < 0.88 ? 'walk' : 'stand_proud';
+        }
+      }
+
+      // Lock boots exactly on the granite steps / VIP carpet / asphalt (ZERO sinking!)
+      const pyBase = _getIntroFloorY(player.pos.z);
+      player.pos.y = pyBase;
+      player.root.position.set(player.pos.x, pyBase, player.pos.z);
       player.root.rotation.set(0, Math.PI, 0);
       player.yaw = Math.PI;
-      _applyHeroIntroPose(player, heroMode, heroK, t * 5.0);
+      _applyHeroIntroPose(player, heroMode, heroK, t * 4.65);
       if (ally) {
-        ally.root.position.copy(ally.pos);
+        const ayBase = _getIntroFloorY(ally.pos.z);
+        ally.pos.y = ayBase;
+        ally.root.position.set(ally.pos.x, ayBase, ally.pos.z);
         ally.root.rotation.set(0, Math.PI, 0);
         ally.yaw = Math.PI;
-        _applyHeroIntroPose(ally, allyMode, allyK, t * 5.0 + 0.55);
+        _applyHeroIntroPose(ally, allyMode, allyK, t * 5.35 + 1.95);
       }
 
       // Render active whip
@@ -11655,7 +11708,7 @@
           const dist = Math.min(28.0, runT * 10.5 + runT * runT * 1.9);
           const px = r.startPos.x + r.fleeDir.x * (1.35 + dist);
           const pz = r.startPos.z + r.fleeDir.z * (1.15 + dist);
-          obj.position.set(px, Math.abs(Math.sin(runT * 14.5 + r.phase)) * 0.14, pz);
+          obj.position.set(px, 0.0, pz);
           obj.rotation.y = Math.atan2(r.fleeDir.x, r.fleeDir.z);
           _applyPanicFleePose(r.f, 'flee', runT * 14.0 + r.phase, tremor);
         }
@@ -11802,6 +11855,8 @@
         introState.scorchMesh2 = null;
         introState.scorchMat2 = null;
       }
+      if (introState.introKeyLight) { scene.remove(introState.introKeyLight); introState.introKeyLight = null; }
+      if (introState.introRimLight) { scene.remove(introState.introRimLight); introState.introRimLight = null; }
       if (introState.marbleTex) { try { introState.marbleTex.dispose(); } catch (e) {} introState.marbleTex = null; }
       if (introState.haloTex) { try { introState.haloTex.dispose(); } catch (e) {} introState.haloTex = null; }
 
