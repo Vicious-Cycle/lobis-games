@@ -376,6 +376,7 @@
     function animate() {
       requestAnimationFrame(animate);
       let dt = Math.min(clock.getDelta(), 0.033); const time = clock.elapsedTime;
+      try {
 
       if (state.screen === 'lobby') {
         const ang = time * 0.14;
@@ -803,7 +804,7 @@
             desiredLook.set(d.pos.x, 1.95, d.pos.z);
             camLerp = 6.0; lookLerp = 7.8;
           }
-        } else if (state.activeTalk && state.activeTalk.pos) {
+        } else if (state.activeTalk && state.activeTalk.pos && isFinite(state.activeTalk.pos.x) && isFinite(state.activeTalk.pos.z)) {
           // Cinematic over-the-shoulder dialogue camera framing both player and speaker!
           const tp = state.activeTalk.pos;
           const dxT = tp.x - player.pos.x;
@@ -812,16 +813,16 @@
           const fx = dxT / dT, fz = dzT / dT;
           const rx = -fz, rz = fx;
           const sway = Math.sin(time * 0.7) * 0.25;
-          const backD = isPortrait ? 3.8 : 3.2;
-          const sideD = isPortrait ? 1.85 : 2.15;
+          const backD = isPortrait ? 4.4 : 3.6;
+          const sideD = isPortrait ? 1.95 : 2.25;
           targetCam.set(
             player.pos.x - fx * backD + rx * (sideD + sway),
-            player.pos.y + 1.95,
+            player.pos.y + 2.05,
             player.pos.z - fz * backD + rz * (sideD + sway)
           );
           desiredLook.set(
             player.pos.x * 0.38 + tp.x * 0.62,
-            1.62,
+            1.65,
             player.pos.z * 0.38 + tp.z * 0.62
           );
           camLerp = 5.5;
@@ -894,6 +895,7 @@
         state.hudAccum += dt;
         if (state.hudAccum >= 0.05) { state.hudAccum = 0; updateHUD(); }
       }
+      } catch (err) { logSoftError('anim_loop', err); }
       renderer.render(scene, camera);
     }
 
