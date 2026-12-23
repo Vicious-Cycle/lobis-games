@@ -1,0 +1,531 @@
+    /* ==================== v4.38 PRO GTA-STYLE HUD & MENU THEME (ZERO-BLUR) ==================== */
+    #lobby-screen.screen-overlay {
+      background:
+        linear-gradient(180deg, rgba(5, 7, 11, 0.86) 0%, rgba(5, 7, 11, 0.18) 32%, rgba(5, 7, 11, 0.25) 62%, rgba(5, 7, 11, 0.94) 100%),
+        radial-gradient(circle at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.62) 100%);
+    }
+    .profile-pill {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-right: 3px solid #22c55e;
+      padding: 6px 12px;
+    }
+    .profile-avatar {
+      border-radius: 4px;
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .profile-best { color: #4ade80; }
+    .ver-badge {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #facc15;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+    }
+    .gta-kicker {
+      border-radius: 3px;
+      background: #111827;
+      color: #facc15;
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      padding: 3px 12px;
+      letter-spacing: 0.18em;
+      font-size: 0.64rem;
+    }
+    .gta-title {
+      font-size: clamp(2.2rem, 9.4vw, 3.4rem);
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 52%, #e2e8f0 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 3px 0 #000000) drop-shadow(0 8px 22px rgba(0,0,0,0.88));
+    }
+    .gta-sub {
+      color: #cbd5e1;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+      letter-spacing: 0.02em;
+    }
+    .quick-summary {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 2px solid rgba(250, 204, 21, 0.55);
+      padding: 8px 12px;
+    }
+    .gta-play-btn {
+      border-radius: 5px;
+      background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 100%);
+      color: #090b10;
+      border: 1px solid #ffffff;
+      border-bottom: 3px solid #22c55e;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      letter-spacing: 0.02em;
+      padding: 14px 22px;
+    }
+    .gta-play-btn:active { transform: scale(0.98); background: #22c55e; color: #fff; }
+    .gta-nav-row {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .gta-nav-btn {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-top: 2px solid rgba(255, 255, 255, 0.22);
+      padding: 10px 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+    .gta-nav-btn:active {
+      transform: scale(0.96);
+      background: rgba(34, 197, 94, 0.22);
+      border-color: #22c55e;
+    }
+    .drawer-sheet, .modal-box, .lobby-card {
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(180deg, rgba(11, 14, 20, 0.98), rgba(6, 8, 12, 0.99));
+      border-top: 2px solid #facc15;
+    }
+    .modal-box, .lobby-card { border-radius: 6px; border: 1px solid rgba(255,255,255,0.16); border-top: 3px solid #facc15; }
+
+    /* GTA V Angular Top HUD */
+    .hud-bars {
+      background: rgba(8, 10, 14, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-right: 3px solid #22c55e;
+      border-radius: 4px;
+      padding: 6px 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+    .bar-head { font-size: 0.61rem; font-weight: 800; letter-spacing: 0.01em; color: #f1f5f9; }
+    .bar-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+    }
+    .bar-fill { border-radius: 2px; }
+    .fill-player { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    .fill-energy { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .fill-ally   { background: linear-gradient(90deg, #d97706, #facc15); }
+
+    .mission-pill {
+      background: rgba(8, 10, 14, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: 2px solid #facc15;
+      border-radius: 4px;
+      padding: 4px 11px;
+      color: #f8fafc;
+      letter-spacing: 0.01em;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+    }
+    .score-sub {
+      background: rgba(8, 10, 14, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      padding: 3px 9px;
+      font-weight: 800;
+    }
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(8, 10, 14, 0.84);
+      color: #f8fafc;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+    }
+    .icon-btn:active { background: rgba(255,255,255,0.18); border-color: #facc15; transform: scale(0.92); }
+
+    /* (Unified radar minimap style lives in primary #minimap-wrap rule) */
+
+    /* GTA Tactical Joystick */
+    .joy-base {
+      background: radial-gradient(circle, rgba(8, 10, 14, 0.42) 0%, rgba(8, 10, 14, 0.72) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.32), 0 6px 18px rgba(0, 0, 0, 0.48);
+    }
+    .joy-knob {
+      width: 40px;
+      height: 40px;
+      background: radial-gradient(circle at 35% 30%, #334155, #0f172a);
+      border: 2px solid rgba(250, 204, 21, 0.88);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+
+    /* GTA V / Mobile Tactical Action Buttons (Smoked Dark + Crisp Accent Ring) */
+    .act-btn {
+      background: rgba(10, 12, 16, 0.76) !important;
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px rgba(0, 0, 0, 0.58);
+      color: #f8fafc;
+      transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .act-btn .lbl {
+      font-size: 0.56rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: rgba(241, 245, 249, 0.92);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    }
+    .act-btn:active {
+      transform: scale(0.91);
+      background: rgba(255, 255, 255, 0.16) !important;
+    }
+    #btn-punch {
+      width: 68px; height: 68px;
+      background: radial-gradient(circle at 50% 35%, rgba(234, 88, 12, 0.42), rgba(10, 12, 16, 0.86)) !important;
+      border: 2.5px solid #f59e0b;
+      color: #fde68a;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 0 16px rgba(245, 158, 11, 0.35), 0 6px 18px rgba(0,0,0,0.62);
+    }
+    #btn-whip {
+      border-color: rgba(251, 146, 60, 0.72);
+      color: #fdba74;
+    }
+    #btn-cage {
+      border-color: rgba(56, 189, 248, 0.72);
+      color: #7dd3fc;
+    }
+    #btn-prison {
+      border-color: rgba(192, 132, 252, 0.72);
+      color: #d8b4fe;
+    }
+    #btn-dash {
+      border-color: rgba(45, 212, 191, 0.78);
+      color: #5eead4;
+    }
+    #btn-dash.nitro-mode {
+      background: radial-gradient(circle at 50% 35%, rgba(14, 165, 233, 0.48), rgba(10, 12, 16, 0.88)) !important;
+      border-color: #38bdf8 !important;
+      color: #e0f2fe !important;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.58);
+    }
+    #btn-combo {
+      border-color: rgba(52, 211, 153, 0.84);
+      color: #6ee7b7;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.28), 0 6px 16px rgba(0,0,0,0.55);
+    }
+    #btn-car {
+      border-color: rgba(56, 189, 248, 0.78);
+      color: #7dd3fc;
+    }
+    #btn-car.driving {
+      background: radial-gradient(circle at 50% 35%, rgba(225, 29, 72, 0.45), rgba(10, 12, 16, 0.88)) !important;
+      border-color: #fb7185 !important;
+      color: #ffe4e6 !important;
+    }
+    #btn-talk {
+      border-color: rgba(74, 222, 128, 0.78);
+      color: #86efac;
+    }
+    #btn-talk.ready {
+      background: radial-gradient(circle at 50% 35%, rgba(22, 163, 74, 0.45), rgba(10, 12, 16, 0.86)) !important;
+      border-color: #4ade80;
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.52), 0 6px 16px rgba(0, 0, 0, 0.55);
+    }
+    #btn-finisher {
+      background: radial-gradient(circle at 50% 35%, rgba(220, 38, 38, 0.46), rgba(10, 12, 16, 0.88)) !important;
+      border: 2px solid #ef4444;
+      color: #fecaca;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.48), 0 6px 16px rgba(0,0,0,0.6);
+    }
+    #speedometer {
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.88);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-left: 3px solid #38bdf8;
+      color: #f8fafc;
+    }
+    #quick-service-btn {
+      border-radius: 5px;
+      background: rgba(8, 10, 14, 0.90);
+      border: 1.5px solid #22c55e;
+      border-right: 4px solid #22c55e;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+    #quick-service-btn.therapy-mode {
+      background: rgba(8, 10, 14, 0.90);
+      border-color: #38bdf8;
+      border-right: 4px solid #38bdf8;
+    }
+    #talk-panel {
+      border-radius: 6px;
+      background: rgba(8, 10, 14, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-top: 3px solid #22c55e;
+    }
+    .talk-choice-btn {
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-right: 3px solid #38bdf8;
+    }
+    .talk-choice-btn:hover, .talk-choice-btn:active {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    /* v4.39 GTA V Direct Opening Character Switcher & Full GTA Menus */
+    .gta-char-label {
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #facc15;
+      text-align: right;
+      padding-right: 4px;
+      margin-bottom: -4px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+    }
+    .gta-char-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .gta-char-card {
+      background: rgba(8, 10, 14, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-top: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 5px;
+      padding: 9px 10px;
+      text-align: right;
+      color: #f8fafc;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .gta-char-card:active { transform: scale(0.97); }
+    .gta-char-card.selected[data-hero="shahrokh"] {
+      background: linear-gradient(160deg, rgba(245, 158, 11, 0.20), rgba(8, 10, 14, 0.94));
+      border-color: #f59e0b;
+      border-top: 3px solid #facc15;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.26);
+    }
+    .gta-char-card.selected[data-hero="yasin"] {
+      background: linear-gradient(160deg, rgba(34, 197, 94, 0.20), rgba(8, 10, 14, 0.94));
+      border-color: #22c55e;
+      border-top: 3px solid #4ade80;
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.26);
+    }
+    .gta-char-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .gta-char-badge {
+      width: 30px; height: 30px; border-radius: 4px;
+      display: grid; place-items: center;
+      font-weight: 900; font-size: 0.92rem; color: #090b10; flex-shrink: 0;
+    }
+    .gta-char-badge.shahrokh { background: linear-gradient(135deg, #fde047, #f59e0b); }
+    .gta-char-badge.yasin { background: linear-gradient(135deg, #86efac, #22c55e); }
+    .gta-char-name { font-size: 0.88rem; font-weight: 900; line-height: 1.15; }
+    .gta-char-role { font-size: 0.60rem; color: #94a3b8; font-weight: 700; margin-top: 1px; }
+    .gta-stat-bars { display: flex; flex-direction: column; gap: 4px; }
+    .gta-stat-row {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.58rem; font-weight: 800; color: #cbd5e1;
+    }
+    .gta-stat-row span { width: 32px; flex-shrink: 0; }
+    .gta-stat-trk {
+      flex: 1; height: 4px; background: rgba(255,255,255,0.12);
+      border-radius: 2px; overflow: hidden;
+    }
+    .gta-stat-trk i { display: block; height: 100%; border-radius: 2px; }
+
+    /* Full GTA Pause / Settings / Upgrades / Guide styling */
+    .setting-row, .guide-item, .upg-card, .stat-tile {
+      border-radius: 4px !important;
+      background: rgba(255, 255, 255, 0.04) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      border-right: 2px solid rgba(250, 204, 21, 0.45) !important;
+    }
+    .small-toggle, .pill-btn, .btn-sec, .upg-buy-btn {
+      border-radius: 4px !important;
+    }
+    .pill-btn.selected {
+      border-color: #22c55e !important;
+      background: rgba(34, 197, 94, 0.18) !important;
+    }
+    .drawer-close {
+      border-radius: 4px !important;
+      background: rgba(255,255,255,0.08) !important;
+      border: 1px solid rgba(255,255,255,0.22) !important;
+    }
+    .wallet-bar {
+      border-radius: 4px !important;
+      background: rgba(34, 197, 94, 0.12) !important;
+      border: 1px solid rgba(34, 197, 94, 0.45) !important;
+      color: #86efac !important;
+    }
+    .start-btn {
+      border-radius: 5px !important;
+      background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 100%) !important;
+      color: #090b10 !important;
+      border-bottom: 3px solid #22c55e !important;
+    }
+
+    /* GTA Mobile Dedicated Sprint Toggle Button (beside Joystick) */
+    #btn-sprint {
+      position: absolute;
+      left: 132px;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      width: 54px;
+      height: 54px;
+      z-index: 12;
+      pointer-events: auto;
+      border-color: rgba(255, 255, 255, 0.36);
+      color: #e2e8f0;
+    }
+    #btn-sprint.active {
+      background: radial-gradient(circle at 50% 35%, rgba(34, 197, 94, 0.55), rgba(10, 12, 16, 0.90)) !important;
+      border: 2.5px solid #4ade80 !important;
+      color: #dcfce7 !important;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.60), 0 6px 16px rgba(0, 0, 0, 0.55) !important;
+    }
+    @media (max-width: 420px) {
+      #btn-sprint { left: 118px; bottom: max(20px, env(safe-area-inset-bottom)); width: 50px; height: 50px; }
+    }
+    /* ==================== GTA V AUTHENTIC HUD, MENU & MOBILE CONTROLS ==================== */
+    .screen-overlay {
+      background: linear-gradient(180deg, rgba(6, 9, 13, 0.72) 0%, rgba(4, 6, 9, 0.90) 100%);
+    }
+    .lobby-card {
+      background: rgba(8, 12, 16, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top: 3px solid #5ec269;
+      border-radius: 4px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+    }
+    .game-title {
+      background: none;
+      -webkit-background-clip: initial;
+      background-clip: initial;
+      color: #f8fafc;
+      letter-spacing: -0.3px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+    .hero-card {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 3px;
+    }
+    .hero-card.selected[data-hero="shahrokh"] {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .hero-card.selected[data-hero="yasin"] {
+      border-color: #5ec269;
+      background: rgba(94, 194, 105, 0.12);
+    }
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 3px;
+    }
+    .pill-btn.selected {
+      border-color: #5ec269;
+      background: rgba(94, 194, 105, 0.16);
+    }
+    .start-btn {
+      background: #43b558;
+      color: #051308;
+      border-radius: 3px;
+      font-weight: 900;
+      box-shadow: 0 4px 18px rgba(67, 181, 88, 0.35);
+      letter-spacing: 0.2px;
+    }
+    .hud-bars {
+      background: rgba(8, 12, 16, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 3px;
+      padding: 5px 7px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+    .bar-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 1px;
+    }
+    .bar-fill { border-radius: 1px; }
+    .fill-player { background: #43b558; }
+    .fill-energy { background: #3b82c4; }
+    .fill-ally   { background: #d9a520; }
+    .mission-pill {
+      background: rgba(8, 12, 16, 0.80);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-right: 3px solid #d9a520;
+      border-radius: 2px;
+      color: #f8fafc;
+      padding: 3px 9px;
+      font-size: 0.63rem;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+    .score-sub {
+      background: rgba(8, 12, 16, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      padding: 3px 8px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+    #hud-coins {
+      color: #5ec269 !important;
+      font-weight: 900;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    }
+    .icon-btn {
+      background: rgba(8, 12, 16, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 3px;
+    }
+    /* (Unified radar minimap style lives in primary #minimap-wrap rule) */
+    #dialogue-box {
+      background: rgba(8, 12, 16, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-right: 3px solid #d9a520;
+      border-radius: 3px;
+    }
+    .npc-bubble {
+      background: rgba(8, 12, 16, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 3px;
+    }
+    .float-tag {
+      background: rgba(8, 12, 16, 0.80);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 2px;
+    }
+    .joy-base {
+      background: rgba(8, 12, 16, 0.44);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+    }
+    .joy-knob {
+      background: rgba(240, 244, 248, 0.78);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+    }
+    .act-btn {
+      background: rgba(10, 14, 18, 0.68) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.28) !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.52) !important;
+    }
+    #btn-punch    { border-color: rgba(217, 165, 32, 0.85) !important; background: rgba(24, 18, 8, 0.78) !important; }
+    #btn-whip     { border-color: rgba(245, 158, 11, 0.62) !important; }
+    #btn-cage     { border-color: rgba(59, 130, 196, 0.62) !important; }
+    #btn-prison   { border-color: rgba(168, 130, 210, 0.62) !important; }
+    #btn-dash     { border-color: rgba(67, 181, 88, 0.72) !important; }
+    #btn-combo    { border-color: rgba(67, 181, 88, 0.72) !important; }
+    #btn-car      { border-color: rgba(80, 180, 216, 0.72) !important; }
+    #btn-car.driving { border-color: rgba(220, 60, 60, 0.85) !important; background: rgba(34, 10, 10, 0.78) !important; }
+    #btn-talk     { border-color: rgba(94, 194, 105, 0.72) !important; }
+    #btn-finisher { border-color: rgba(220, 60, 60, 0.82) !important; }
+    #btn-sprint   { background: rgba(10, 14, 18, 0.70) !important; border: 1.5px solid rgba(94, 194, 105, 0.75) !important; }
+    #speedometer  {
+      background: rgba(8, 12, 16, 0.82) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      border-right: 3px solid #5ec269 !important;
+      border-radius: 2px !important;
+    }
+

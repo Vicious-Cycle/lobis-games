@@ -1,0 +1,415 @@
+    :root {
+      --bg-dark: #0b0f19;
+      --panel-bg: rgba(12, 18, 32, 0.86);
+      --panel-border: rgba(255, 200, 90, 0.32);
+      --gold: #f5b942;
+      --gold-bright: #ffd97d;
+      --ahvaz: #e85d3f;
+      --jiroft: #1fb87e;
+      --shiraz: #b45ce8;
+      --babol: #3aa0f5;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Vazirmatn', Tahoma, system-ui, sans-serif;
+      touch-action: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .svg-ico {
+      width: 17px;
+      height: 17px;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .svg-ico-sm { width: 13px; height: 13px; }
+    .svg-ico-lg { width: 24px; height: 24px; }
+
+    /* ==================== AAA GTA-STYLE GAMING MAIN MENU ==================== */
+    #lobby-screen.screen-overlay.hidden { display: none !important; pointer-events: none; }
+    #lobby-screen.screen-overlay {
+      background: linear-gradient(180deg, rgba(6, 10, 20, 0.72) 0%, rgba(6, 10, 20, 0.14) 34%, rgba(6, 10, 20, 0.22) 60%, rgba(5, 8, 16, 0.90) 100%);
+      padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .gta-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    .profile-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(10, 15, 28, 0.76);
+      border: 1px solid rgba(255, 210, 110, 0.35);
+      cursor: pointer;
+    }
+    .profile-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, #f59e0b, #dc2626);
+      display: grid; place-items: center; font-size: 0.85rem; font-weight: 900; color: #fff;
+    }
+    .profile-meta { display: flex; flex-direction: column; line-height: 1.15; text-align: right; }
+    .profile-name { font-size: 0.76rem; font-weight: 800; color: #f8fafc; }
+    .profile-best { font-size: 0.62rem; color: #fcd34d; font-weight: 700; }
+
+    .ver-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #38bdf8;
+      background: rgba(10, 15, 28, 0.74);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      direction: ltr;
+    }
+
+    .gta-hero-logo {
+      text-align: center;
+      margin-top: 10px;
+      text-shadow: 0 6px 26px rgba(0, 0, 0, 0.78);
+    }
+    .gta-kicker {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #0b0f19;
+      background: linear-gradient(90deg, #facc15, #fb923c);
+      padding: 2px 12px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      direction: ltr;
+    }
+    .gta-title {
+      margin: 0;
+      font-size: clamp(2.1rem, 9vw, 3.2rem);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #ffffff 0%, #fde68a 58%, #f97316 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.65));
+    }
+    .gta-sub {
+      margin: 6px 0 0;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .gta-bottom-dock {
+      width: 100%;
+      max-width: 440px;
+      margin-inline: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quick-summary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      padding: 7px 12px;
+      border-radius: 12px;
+      background: rgba(10, 15, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .qs-sep { color: var(--gold); opacity: 0.7; }
+
+    .gta-play-btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 22px;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #0b0f19;
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #ea580c 100%);
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255,255,255,0.65);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .gta-play-btn:active { transform: scale(0.97); filter: brightness(1.06); }
+
+    .gta-nav-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .gta-nav-btn {
+      background: rgba(12, 18, 34, 0.80);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 13px;
+      padding: 10px 6px;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .gta-nav-btn:active { transform: scale(0.96); border-color: var(--gold); }
+
+    /* Slide-up Gaming Drawers (Loadout / Settings / Guide) */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(4, 7, 14, 0.72);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    .drawer-backdrop.hidden { display: none; pointer-events: none; }
+    .drawer-sheet {
+      width: min(560px, 100%);
+      max-height: 86vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(16, 24, 44, 0.98), rgba(9, 14, 26, 0.99));
+      border-top: 2px solid var(--panel-border);
+      border-left: 1px solid rgba(255,255,255,0.08);
+      border-right: 1px solid rgba(255,255,255,0.08);
+      border-radius: 24px 24px 0 0;
+      padding: 14px 16px max(18px, env(safe-area-inset-bottom));
+      box-shadow: 0 -16px 50px rgba(0, 0, 0, 0.65);
+    }
+    .drawer-handle {
+      width: 44px; height: 4px; border-radius: 99px;
+      background: rgba(255,255,255,0.22); margin: 0 auto 10px;
+    }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .drawer-head h3 { margin: 0; font-size: 1rem; font-weight: 900; color: var(--gold-bright); }
+    .drawer-close {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08); color: #fff; font-weight: 900; cursor: pointer;
+    }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; border-radius: 13px;
+      background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09);
+      margin-bottom: 8px;
+    }
+    .setting-label { display: flex; flex-direction: column; }
+    .setting-label strong { font-size: 0.84rem; }
+    .setting-label small { font-size: 0.68rem; color: var(--text-muted); }
+    .setting-row input[type="range"] { width: 120px; accent-color: #f59e0b; }
+    .setting-row input[type="text"] {
+      width: 132px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; border-radius: 9px; padding: 6px 9px; font-family: inherit; font-size: 0.8rem;
+    }
+    .guide-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .guide-item {
+      background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 12px; padding: 9px 10px; font-size: 0.74rem; color: #e2e8f0;
+    }
+    .guide-item strong { display: block; color: var(--gold-bright); margin-bottom: 2px; font-size: 0.78rem; }
+
+    /* ==================== OVERLAY SCREENS ==================== */
+    .screen-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: radial-gradient(circle at 50% 25%, rgba(16, 24, 44, 0.72), rgba(7, 10, 19, 0.92));
+      overflow-y: auto;
+    }
+
+    .screen-overlay.hidden { display: none; pointer-events: none; }
+
+    .lobby-card {
+      width: 100%;
+      max-width: 760px;
+      background: linear-gradient(160deg, rgba(18, 26, 46, 0.96), rgba(10, 15, 27, 0.98));
+      border: 1.5px solid var(--panel-border);
+      border-radius: 22px;
+      padding: 16px 18px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.7);
+      max-height: 94vh;
+      overflow-y: auto;
+    }
+
+    .game-title {
+      text-align: center;
+      margin: 0 0 4px 0;
+      font-size: clamp(1.25rem, 3.5vw, 1.95rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, #ff9d42, #ffe285, #38e8a8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .game-subtitle {
+      text-align: center;
+      margin: 0 0 12px 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .section-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      margin: 10px 0 6px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .hero-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+      text-align: right;
+    }
+
+    .hero-card.selected[data-hero="shahrokh"] {
+      border-color: var(--ahvaz);
+      background: linear-gradient(145deg, rgba(232, 93, 63, 0.24), rgba(18, 26, 46, 0.92));
+    }
+
+    .hero-card.selected[data-hero="yasin"] {
+      border-color: var(--jiroft);
+      background: linear-gradient(145deg, rgba(31, 184, 126, 0.24), rgba(18, 26, 46, 0.92));
+    }
+
+    .hero-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .hero-name { font-size: 1rem; font-weight: 900; }
+    .hero-city {
+      font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .hero-desc { font-size: 0.73rem; color: #cbd5e1; line-height: 1.45; margin: 0 0 5px 0; }
+    .hero-ally-note { font-size: 0.7rem; color: var(--gold-bright); font-weight: 600; display: flex; align-items: center; gap: 4px; }
+
+    .option-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      text-align: center;
+    }
+    .pill-btn .pill-head { display: inline-flex; align-items: center; gap: 4px; }
+    .pill-btn small { font-size: 0.63rem; font-weight: 400; color: var(--text-muted); }
+    .pill-btn.selected { border-color: var(--gold); background: rgba(245, 185, 66, 0.18); }
+    .pill-btn.selected small { color: #fde68a; }
+
+    .rivals-strip {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 7px 10px;
+      border-radius: 11px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.72rem; color: #cbd5e1; align-items: center; justify-content: space-between;
+    }
+    .rival-chip { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .lobby-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+    .mini-controls { display: flex; gap: 6px; align-items: center; }
+    .small-toggle {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); color: var(--text-main);
+      border-radius: 10px; padding: 7px 10px; font-family: inherit; font-size: 0.72rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .start-btn {
+      flex: 1; min-width: 170px; background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; border: none;
+      border-radius: 13px; padding: 12px 20px; font-family: inherit; font-size: 1rem; font-weight: 900;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      box-shadow: 0 8px 24px rgba(234, 88, 12, 0.42);
+    }
+    .start-btn:active { transform: scale(0.97); }
+
