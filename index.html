@@ -2068,10 +2068,10 @@
     </div>
     <div id="intro-subtitle"></div>
     <div id="intro-title-card">
-      <div id="intro-title-kicker">فرمانده بی‌رقیب خیابان‌ها</div>
-      <div id="intro-title-name">شاهرخ</div>
+      <div id="intro-title-kicker">به شهر رفقای دوست‌داشتنی</div>
+      <div id="intro-title-name">خوش اومدی</div>
       <div id="intro-title-rule"></div>
-      <div id="intro-title-sub">حکمران شهر وارد شد · قدرت، ابهت و شلاق</div>
+      <div id="intro-title-sub">با شاهرخ و یاسین · داستانت تازه شروع شده</div>
     </div>
     <button type="button" id="intro-skip-btn">رد کردن کات‌سین ⏭</button>
   </div>
@@ -3100,14 +3100,17 @@
       });
     }
 
-    // ==================== SEQUENTIAL CAMPAIGN QUEST ENGINE ====================
+    // ==================== SEQUENTIAL MULTI-STAGE CAMPAIGN QUEST ENGINE ====================
     const LS_CAMPAIGN = 'lobis_gta_campaign_v1';
     const STORY_MISSIONS = [
       {
         id: 'm1_mahdi', chapter: 'فصل ۱ • مأموریت ۱/۱۰',
         title: 'ردیابی مهدی فمبوی',
-        goal: 'برو پیش مهدی فمبوی و مشتش بزن یا باهاش روبه‌رو شو',
-        kind: 'fighter_hit', targetRivals: ['mahdi'], targetAmbients: [],
+        goal: 'نزدیک مهدی فمبوی شو و مشتش بزن!',
+        stages: [
+          { kind: 'approach_rival', targetRivals: ['mahdi'], targetAmbients: [], radius: 6.5, goal: 'برو سراغ مهدی فمبوی و روبه‌روش بایست!' },
+          { kind: 'fighter_hit', targetRivals: ['mahdi'], targetAmbients: [], goal: 'حالا اولین مشت رو به مهدی بزن!' }
+        ],
         posMap: { mahdi: [0, -2] },
         rewardCoins: 150, rewardXp: 80, unlock: 'whip', unlockLabel: 'شلاق باز شد!'
       },
@@ -3115,7 +3118,10 @@
         id: 'm2_seyed', chapter: 'فصل ۱ • مأموریت ۲/۱۰',
         title: 'اعتراف‌گیری از سید',
         goal: 'دنبال سید بدو و شلاقش بزن!',
-        kind: 'ambient_whip', targetRivals: [], targetAmbients: ['seyed'],
+        stages: [
+          { kind: 'ambient_whip', targetRivals: [], targetAmbients: ['seyed'], goal: 'دنبال سید بدو و اولین شلاق رو بزن!' },
+          { kind: 'ambient_whip', targetRivals: [], targetAmbients: ['seyed'], goal: 'فرار کرد! یه بار دیگه شلاقش بزن تا اعتراف کنه!' }
+        ],
         posMap: { seyed: [-3.5, -14] },
         rewardCoins: 250, rewardXp: 100
       },
@@ -3123,31 +3129,43 @@
         id: 'm3_mohammad', chapter: 'فصل ۱ • مأموریت ۳/۱۰',
         title: 'تنبیه محمدحسین',
         goal: 'محمدحسین رو پیدا کن و حسابشو برس!',
-        kind: 'fighter_defeat', targetRivals: ['mohammadhossein'], targetAmbients: [],
+        stages: [
+          { kind: 'fighter_hit', targetRivals: ['mohammadhossein'], targetAmbients: [], goal: 'محمدحسین رو پیدا کن و درگیری رو شروع کن!' },
+          { kind: 'fighter_defeat', targetRivals: ['mohammadhossein'], targetAmbients: [], goal: 'ضربه فنی‌ش کن تا تسلیم شه!' }
+        ],
         posMap: { mohammadhossein: [4.2, -12] },
         rewardCoins: 300, rewardXp: 120, unlock: 'cage', unlock2: 'car', unlockLabel: 'قفس و ماشین باز شد!'
       },
       {
         id: 'm4_hamza', chapter: 'فصل ۲ • مأموریت ۴/۱۰',
         title: 'قرار محرمانه با حمزه',
-        goal: 'برو پیش حمزه و دکمه «صحبت» رو بزن',
-        kind: 'ambient_talk', targetRivals: [], targetAmbients: ['hamza'],
-        posMap: { hamza: [-5.5, -7] },
-        rewardCoins: 200, rewardXp: 100
+        goal: 'برو پیش حمزه و صحبت کن',
+        stages: [
+          { kind: 'ambient_talk', targetRivals: [], targetAmbients: ['hamza'], goal: 'برو پیش حمزه و دکمه «صحبت» رو بزن' },
+          { kind: 'ambient_whip', targetRivals: [], targetAmbients: ['seyed'], goal: 'حمزه آدرس داد! برو سید رو شلاق بزن!' }
+        ],
+        posMap: { hamza: [-5.5, -7], seyed: [4.5, -16] },
+        rewardCoins: 280, rewardXp: 120
       },
       {
         id: 'm5_farhad', chapter: 'فصل ۲ • مأموریت ۵/۱۰',
         title: 'قطع کردن لایو فرهاد',
-        goal: 'فرهاد قدکوتاه رو بگیر و شلاق بزن!',
-        kind: 'ambient_whip', targetRivals: [], targetAmbients: ['farhad'],
+        goal: 'فرهاد قدکوتاه رو بگیر و ۲ بار شلاق بزن!',
+        stages: [
+          { kind: 'ambient_whip', targetRivals: [], targetAmbients: ['farhad'], goal: 'فرهاد قدکوتاه رو بگیر و شلاق اول رو بزن!' },
+          { kind: 'ambient_whip', targetRivals: [], targetAmbients: ['farhad'], goal: 'یک شلاق دیگه بزن تا لایوش قطع شه!' }
+        ],
         posMap: { farhad: [7.0, -14] },
         rewardCoins: 350, rewardXp: 140
       },
       {
         id: 'm6_alireza', chapter: 'فصل ۲ • مأموریت ۶/۱۰',
         title: 'افشای علیرضا هیدن',
-        goal: 'علیرضا هیدن رو شلاق بزن تا گوشیش بیفته!',
-        kind: 'ambient_whip', targetRivals: [], targetAmbients: ['alireza_hidden'],
+        goal: 'علیرضا هیدن رو بگیر و شلاق بزن!',
+        stages: [
+          { kind: 'approach_ambient', targetRivals: [], targetAmbients: ['alireza_hidden'], radius: 6.5, goal: 'مخفیگاه علیرضا هیدن رو پیدا کن!' },
+          { kind: 'ambient_whip', targetRivals: [], targetAmbients: ['alireza_hidden'], goal: 'شلاقش بزن تا گوشیش بیفته!' }
+        ],
         posMap: { alireza_hidden: [-7.5, -16] },
         rewardCoins: 450, rewardXp: 160, unlock: 'prison', unlockLabel: 'زندان باز شد!'
       },
@@ -3188,6 +3206,7 @@
     function defaultCampaign() {
       return {
         idx: 0,
+        stage: 0,
         hits: {},
         completed: {},
         xp: 0,
@@ -3238,6 +3257,69 @@
     function getActiveMission() {
       if (!isCampaignActive()) return null;
       return STORY_MISSIONS[campaign.idx] || null;
+    }
+
+    function getActiveStage() {
+      const m = getActiveMission();
+      if (!m) return null;
+      if (Array.isArray(m.stages) && m.stages.length > 0) {
+        const sIdx = Math.max(0, Math.min(m.stages.length - 1, campaign.stage || 0));
+        const st = m.stages[sIdx];
+        return {
+          ...m,
+          kind: st.kind,
+          goal: st.goal || m.goal,
+          targetRivals: st.targetRivals || m.targetRivals || [],
+          targetAmbients: st.targetAmbients || m.targetAmbients || [],
+          radius: st.radius || 6.0,
+          _stageIdx: sIdx,
+          _stageCount: m.stages.length
+        };
+      }
+      return { ...m, _stageIdx: 0, _stageCount: 1 };
+    }
+
+    function advanceMissionStage() {
+      const m = getActiveMission();
+      if (!m) return;
+      if (Array.isArray(m.stages) && (campaign.stage || 0) < m.stages.length - 1) {
+        campaign.stage = (campaign.stage || 0) + 1;
+        saveCampaign();
+        if (player) spawnParticles(player.pos, 0x38bdf8, 12, 6);
+        const st = getActiveStage();
+        showMissionBanner(`مرحله ${st._stageIdx + 1}/${st._stageCount}`, m.title, st.goal, 2600);
+        applyCampaignVisibility();
+        return;
+      }
+      completeCurrentMission();
+    }
+
+    function retryCurrentMission() {
+      const modalEl = document.getElementById('modal-screen');
+      if (modalEl) modalEl.classList.add('hidden');
+      closeTalkPanel();
+      if (player) {
+        player.dead = false;
+        player.hp = player.maxHp;
+        player.energy = player.maxEnergy;
+        player.pos.set(-2.5, 0, 10);
+        player.vel.set(0, 0, 0);
+        if (player.root) player.root.position.copy(player.pos);
+      }
+      if (ally) {
+        ally.dead = false;
+        ally.hp = ally.maxHp;
+        ally.pos.set(2.5, 0, 10);
+        ally.vel.set(0, 0, 0);
+        if (ally.root) ally.root.position.copy(ally.pos);
+      }
+      campaign.stage = 0;
+      campaign.hits = {};
+      saveCampaign();
+      state.screen = 'playing';
+      applyCampaignVisibility();
+      const st = getActiveStage();
+      if (st) showMissionBanner(st.chapter, `تلاش دوباره: ${st.title}`, st.goal, 3000);
     }
 
     function isAbilityUnlocked(key) {
@@ -3307,22 +3389,75 @@
       return [rx, rz];
     }
 
+    function ensureMissionNpcRigs() {
+      if (!ambientNpcs) return;
+      if (_rigAssets.female.loaded) {
+        const fSpecs = [
+          [ambientNpcs.viana, 0xec4899, 0x334155, 0x2b1810, 'walk'],
+          [ambientNpcs.sanaz, 0xbe185d, 0x0f172a, 0x1c1917, 'idle'],
+          [ambientNpcs.delara, 0x0d9488, 0x1e293b, 0x3b1f14, 'idle'],
+          [ambientNpcs.zara, 0x7c3aed, 0x1e1b4b, 0x18181b, 'idle'],
+          [ambientNpcs.dina, 0xf43f5e, 0x334155, 0x1c1917, 'idle'],
+          [ambientNpcs.strangerGirl, 0xa855f7, 0x1e1b4b, 0x27150e, 'idle'],
+          [ambientNpcs.sogand, 0xec4899, 0x1e293b, 0x3b1f14, 'walk']
+        ];
+        for (let i = 0; i < fSpecs.length; i++) {
+          const [npc, c1, c2, c3, anim] = fSpecs[i];
+          if (!npc || npc._glbDone) continue;
+          const vis = (npc === ambientNpcs.delara && ambientNpcs.delaraBike) ? ambientNpcs.delaraBike.visible : (npc.root && npc.root.visible);
+          if (!vis) continue;
+          attachFemaleGlbToNpc(npc, c1, c2, c3, anim);
+          if (npc === ambientNpcs.sanaz && ambientNpcs.cigGrp) {
+            ambientNpcs.cigGrp.scale.setScalar(0.95);
+            ambientNpcs.cigGrp.position.set(0.0, 2.46, 0.28);
+          }
+          if (npc === ambientNpcs.delara) {
+            ambientNpcs.delara.root.position.set(0, 0.28, -0.32);
+            ambientNpcs.delara.root.rotation.set(0, Math.PI, 0);
+            ambientNpcs.delara.root.scale.set(0.86, 0.86, 0.86);
+          }
+        }
+      }
+      if (_rigAssets.base.loaded) {
+        const mSpecs = [
+          [ambientNpcs.ramin, 0xf97316, 0x1e293b, 0x181412, 0xd2a17e, 'run'],
+          [ambientNpcs.mahdiElev, 0xf59e0b, 0x1e293b, 0x181412, 0xd2a17e, 'idle'],
+          [ambientNpcs.yashar, 0x0f766e, 0x1e293b, 0x181412, 0xd2a17e, 'idle'],
+          [ambientNpcs.mohammadehsan, 0x3b3532, 0x211b18, 0x120f0d, 0x211b18, 'idle', [2.15, 1.58, 2.05], 'gorilla'],
+          [ambientNpcs.farhad, 0x06b6d4, 0x0f172a, 0x181412, 0xd2a17e, 'idle'],
+          [ambientNpcs.shima, 0x6b3f1d, 0x563216, 0x3f230e, 0x6b3f1d, 'idle', [1.18, 0.94, 1.18], 'monkey'],
+          [ambientNpcs.mobina, 0x8d7b68, 0x574b40, 0x2f2620, 0x7d6b58, 'idle', [1.15, 0.96, 1.18], 'hyena'],
+          [ambientNpcs.seyed, 0xef4444, 0x1e293b, 0x181412, 0xd2a17e, 'walk'],
+          [ambientNpcs.hamza, 0x1e293b, 0x0f172a, 0x0b0b0b, 0x2e1f18, 'idle', null, 'darkskin'],
+          [ambientNpcs.alirezaHidden, 0x0f172a, 0x020617, 0x020617, 0x1e293b, 'idle', null, 'hidden'],
+          [ambientNpcs.mamal, 0x1e293b, 0x0f172a, 0x09090b, 0x1e1512, 'idle', null, 'mamal'],
+          [ambientNpcs.ali, 0x374151, 0x111827, 0x181412, 0xcca07e, 'idle'],
+          [ambientNpcs.khodakhast, 0x4d7c0f, 0x1e293b, 0x1c1917, 0xd2a17e, 'walk'],
+          [ambientNpcs.ghava, 0x0d9488, 0x334155, 0x292524, 0xd2a17e, 'walk'],
+          [ambientNpcs.rezaShirazi, 0xbe123c, 0x1e293b, 0x181310, 0xd2a17e, 'idle']
+        ];
+        for (let i = 0; i < mSpecs.length; i++) {
+          const sp = mSpecs[i];
+          const npc = sp[0];
+          if (!npc || npc._glbDone || !npc.root || !npc.root.visible) continue;
+          attachMaleGlbToNpc(npc, sp[1], sp[2], sp[3], sp[4], sp[5], sp[6] || null, sp[7] || null);
+        }
+        const wpCols = [0xca8a04, 0x0284c7, 0x4d7c0f];
+        ambientNpcs.wallPeekers.forEach((wp, wi) => {
+          if (wp && wp.mesh && !wp.mesh._glbDone && wp.mesh.root && wp.mesh.root.visible) {
+            attachMaleGlbToNpc(wp.mesh, wpCols[wi % wpCols.length], 0x1e293b, 0x1c1917, 0xd2a17e, 'idle');
+          }
+        });
+      }
+    }
+
     function applyCampaignVisibility() {
-      const m = getActiveMission();
+      const m = getActiveStage();
       const free = !m;
 
       // Ambient NPCs
       if (ambientNpcs) {
         const allowSet = new Set(m ? m.targetAmbients : []);
-        const ambKeyObj = {
-          sanaz: ambientNpcs.sanaz, dina: ambientNpcs.dina, zara: ambientNpcs.zara,
-          yashar: ambientNpcs.yashar, farhad: ambientNpcs.farhad, shima: ambientNpcs.shima,
-          mobina: ambientNpcs.mobina, seyed: ambientNpcs.seyed, hamza: ambientNpcs.hamza,
-          viana: ambientNpcs.viana, ramin: ambientNpcs.ramin, alireza_hidden: ambientNpcs.alirezaHidden,
-          mamal: ambientNpcs.mamal, ali: ambientNpcs.ali, khodakhast: ambientNpcs.khodakhast,
-          stranger_girl: ambientNpcs.strangerGirl, ghava: ambientNpcs.ghava,
-          reza_shirazi: ambientNpcs.rezaShirazi, sogand: ambientNpcs.sogand
-        };
         if (ambientNpcs.whippables) {
           for (let i = 0; i < ambientNpcs.whippables.length; i++) {
             const w = ambientNpcs.whippables[i];
@@ -3335,7 +3470,6 @@
             }
           }
         }
-        // Hide extra non-mission ambient characters cleanly during campaign
         const extras = [ambientNpcs.mahdiElev, ambientNpcs.mohammadehsan, ambientNpcs.delara, ambientNpcs.waliRig];
         extras.forEach((n) => { if (n && n.root) n.root.visible = free; });
         if (ambientNpcs.delaraBike) ambientNpcs.delaraBike.visible = free;
@@ -3344,7 +3478,6 @@
         if (ambientNpcs.bubbles && !free) {
           ambientNpcs.bubbles.forEach((b) => { if (b && b.el) b.el.style.display = 'none'; });
         }
-        void ambKeyObj;
       }
 
       // Rival fighters
@@ -3368,12 +3501,13 @@
           if (f.labelEl) f.labelEl.style.display = 'none';
         }
       }
+      ensureMissionNpcRigs();
       applyCampaignButtonLocks();
       updateQuestHud();
     }
 
     function getActiveMissionTargets() {
-      const m = getActiveMission();
+      const m = getActiveStage();
       if (!m) return [];
       const out = [];
       for (let i = 0; i < m.targetRivals.length; i++) {
@@ -3418,6 +3552,7 @@
       const m = getActiveMission();
       if (!m) return;
       campaign.completed[m.id] = true;
+      campaign.stage = 0;
       campaign.hits = {};
       state.score += m.rewardCoins;
       addCoins(m.rewardCoins);
@@ -3455,68 +3590,81 @@
     }
 
     function onCampaignTalk(npcKey) {
-      const m = getActiveMission();
+      const m = getActiveStage();
       if (!m) return;
       if (m.kind === 'ambient_talk' && m.targetAmbients.includes(npcKey)) {
         if (npcKey === 'sogand' && sfx.playVoice) sfx.playVoice('sogand-wali');
         if (npcKey === 'sanaz' && sfx.playVoice) sfx.playVoice('sanaz-1');
-        completeCurrentMission();
+        advanceMissionStage();
       }
     }
 
     function onCampaignWhip(key, isFighter = false) {
-      const m = getActiveMission();
+      const m = getActiveStage();
       if (!m) return;
       if (isFighter && (m.kind === 'fighter_hit' || m.kind === 'fighter_defeat') && m.targetRivals.includes(key)) {
-        if (m.kind === 'fighter_hit') completeCurrentMission();
+        if (m.kind === 'fighter_hit') advanceMissionStage();
       } else if (!isFighter && m.kind === 'ambient_whip' && m.targetAmbients.includes(key)) {
-        completeCurrentMission();
+        advanceMissionStage();
       } else if (!isFighter && m.kind === 'ambient_whip_multi' && m.targetAmbients.includes(key)) {
         campaign.hits[key] = true;
         saveCampaign();
         const cnt = m.targetAmbients.filter((k) => campaign.hits[k]).length;
         updateQuestHud();
-        if (cnt >= m.targetAmbients.length) completeCurrentMission();
+        if (cnt >= m.targetAmbients.length) advanceMissionStage();
       }
     }
 
     function onCampaignFighterHit(type) {
-      const m = getActiveMission();
+      const m = getActiveStage();
       if (!m) return;
       if (m.kind === 'fighter_hit' && m.targetRivals.includes(type)) {
-        completeCurrentMission();
+        advanceMissionStage();
       }
     }
 
     function onCampaignFighterDefeat(type) {
-      const m = getActiveMission();
+      const m = getActiveStage();
       if (!m) return;
       if (m.kind === 'fighter_defeat' && m.targetRivals.includes(type)) {
-        completeCurrentMission();
+        advanceMissionStage();
       } else if (m.kind === 'doom_or_clear') {
         const left = m.targetRivals.filter((rt) => fighters.some((f) => f && f.team === 'rivals' && f.type === rt && !f.dead && !f.imprisoned)).length;
-        if (left === 0) completeCurrentMission();
+        if (left === 0) advanceMissionStage();
       }
     }
 
     function onCampaignDoom() {
-      const m = getActiveMission();
+      const m = getActiveStage();
       if (!m) return;
-      if (m.kind === 'doom_or_clear') completeCurrentMission();
+      if (m.kind === 'doom_or_clear') advanceMissionStage();
+    }
+
+    function checkCampaignApproach() {
+      if (!player || state.screen !== 'playing') return;
+      if (typeof introState !== 'undefined' && introState.active) return;
+      const m = getActiveStage();
+      if (!m) return;
+      if (m.kind !== 'approach_rival' && m.kind !== 'approach_ambient') return;
+      const targets = getActiveMissionTargets();
+      if (!targets.length) return;
+      if (player.pos.distanceTo(targets[0]) <= (m.radius || 6.5)) {
+        advanceMissionStage();
+      }
     }
 
     function updateQuestHud() {
       const qEl = document.getElementById('quest-hud');
       if (!qEl) return;
       if (typeof introState !== 'undefined' && introState.active) { qEl.classList.remove('show'); return; }
-      const m = getActiveMission();
+      const m = getActiveStage();
       if (m) {
-        let label = `${m.chapter.replace(' • مأموریت ', ' ')}: ${m.title}`;
+        let label = '';
         if (m.kind === 'ambient_whip_multi') {
           const cnt = m.targetAmbients.filter((k) => campaign.hits[k]).length;
           label = `شیما و مبینا (${cnt}/${m.targetAmbients.length})`;
         } else {
-          label = m.goal;
+          label = m._stageCount > 1 ? `[${m._stageIdx + 1}/${m._stageCount}] ${m.goal}` : m.goal;
         }
         const targets = getActiveMissionTargets();
         if (targets.length && player) {
@@ -8986,7 +9134,9 @@
       _placedBubbleRects.length = 0;
       const a = ambientNpcs;
 
-      // 1. Viana roaming verified obstacle-free boulevard loop (BAD_SEGMENTS: 0) + wall-slide & stuck safeguard!
+      // 1. Viana roaming verified obstacle-free boulevard loop (skipped when hidden in campaign!)
+      const _vVis = a.viana && a.viana.root && a.viana.root.visible;
+      if (_vVis) {
       const vWaypoints = [
         [0, 62], [52, 62], [52, 10], [10, 10], [10, -80], [-38, -80], [-92, -80], [-92, 10], [-92, 62]
       ];
@@ -9026,7 +9176,10 @@
         smoothYaw(a.viana.root, Math.atan2(vx, vz), dt, 7.5);
       }
       setNpcAnim(a.viana, 'walk', 1.15);
+      }
 
+      const _rVis = a.ramin && a.ramin.root && a.ramin.root.visible;
+      if (_rVis) {
       a.raminTimer -= dt;
       a.raminKneeling = false;
       if (a.raminMode === 'chase') {
@@ -9128,9 +9281,12 @@
 
       positionNpcBubble(a.vianaBubble, a.viana.root.position, 2.8,
         getRotatingDlgLine('viana', 'idle', 'عمراً بهم برسی!', 5.5, time),
-        player.pos.distanceTo(a.viana.root.position) < 15);
+        _vVis && player.pos.distanceTo(a.viana.root.position) < 15);
+      } else {
+        positionNpcBubble(a.vianaBubble, a.viana.root.position, 2.8, '', false);
+      }
 
-      if (a.strangerGirl) {
+      if (a.strangerGirl && a.strangerGirl.root && a.strangerGirl.root.visible) {
         const dSg = player.pos.distanceTo(a.strangerGirl.root.position);
         const sgLine = a.raminKneeling
           ? getRotatingDlgLine('stranger_girl', 'annoyed', 'ایییش! برو بابا ادمینی گپتو نمی‌خوام!', 5.5, time)
@@ -9139,7 +9295,7 @@
       }
 
       // 1A. GHAVA (Therapist) calmly patrols his sidewalk & faces player when close
-      if (a.ghava) {
+      if (a.ghava && a.ghava.root && a.ghava.root.visible) {
         const gW = a.whippables && a.whippables.find(w => w.key === 'ghava');
         if (!gW || (gW._fleeTimer <= 0 && !gW._returning)) {
           const dP = player.pos.distanceTo(a.ghava.root.position);
@@ -9164,7 +9320,7 @@
         );
       }
       // 1A2. REZA SHIRAZI standing beside his Sharbat kiosk
-      if (a.rezaShirazi) {
+      if (a.rezaShirazi && a.rezaShirazi.root && a.rezaShirazi.root.visible) {
         const dRs = player.pos.distanceTo(a.rezaShirazi.root.position);
         if (dRs < 12) {
           a.rezaShirazi.root.rotation.set(0, Math.atan2(player.pos.x - a.rezaShirazi.root.position.x, player.pos.z - a.rezaShirazi.root.position.z), 0);
@@ -9179,7 +9335,7 @@
       }
 
       // 1A3. SOGAND walking her cute 3D dog WALI on a leash!
-      if (a.sogand && a.waliRig) {
+      if (a.sogand && a.sogand.root && a.sogand.root.visible && a.waliRig) {
         const sW = a.whippables && a.whippables.find(w => w.key === 'sogand');
         if (!sW || (sW._fleeTimer <= 0 && !sW._returning)) {
           const sz = a.sogand.root.position.z + a.sogandDir * 1.85 * dt;
@@ -9228,7 +9384,7 @@
       }
 
       // 1B. KHODAKHAST strolling along the sidewalk calling for Mahdi Femboy (slow, easy-to-read 9s bubble!)
-      if (a.khodakhast) {
+      if (a.khodakhast && a.khodakhast.root && a.khodakhast.root.visible) {
         const kW = a.whippables && a.whippables.find(w => w.key === 'khodakhast');
         if (!kW || (kW._fleeTimer <= 0 && !kW._returning)) {
           const kz = a.khodakhast.root.position.z + a.khodaDir * 2.6 * dt;
@@ -9249,22 +9405,25 @@
         );
       }
 
-      // 2. Wall Peekers
-      a.peekTimer -= dt;
-      if (a.peekTimer <= 0) {
-        a.peekIndex = (a.peekIndex + 1) % a.wallPeekers.length;
-        a.peekTimer = 6.2;
-        if (state.dialogueCooldown <= 0) triggerDialogue(a.wallPeekers[a.peekIndex].key, 'peek', false);
+      // 2. Wall Peekers (skip when hidden during campaign)
+      if (!isCampaignActive()) {
+        a.peekTimer -= dt;
+        if (a.peekTimer <= 0) {
+          a.peekIndex = (a.peekIndex + 1) % a.wallPeekers.length;
+          a.peekTimer = 6.2;
+          if (state.dialogueCooldown <= 0) triggerDialogue(a.wallPeekers[a.peekIndex].key, 'peek', false);
+        }
+        a.wallPeekers.forEach((wp, idx) => {
+          const isUp = idx === a.peekIndex && a.peekTimer > 1.2;
+          wp.mesh.root.position.y = THREE.MathUtils.lerp(wp.mesh.root.position.y, isUp ? 3.2 : 1.0, dt * 6);
+          wp.mesh.bones.leftArm.rotation.x = isUp ? -2.2 + Math.sin(time * 8) * 0.2 : 0;
+          wp.mesh.bones.rightArm.rotation.x = isUp ? -2.2 - Math.sin(time * 8) * 0.2 : 0;
+          positionNpcBubble(wp.bubble, wp.mesh.root.position, 3.0, getRotatingDlgLine(wp.key, 'peek', wp.line, 5.2, time), isUp && player.pos.distanceTo(wp.mesh.root.position) < 18);
+        });
       }
-      a.wallPeekers.forEach((wp, idx) => {
-        const isUp = idx === a.peekIndex && a.peekTimer > 1.2;
-        wp.mesh.root.position.y = THREE.MathUtils.lerp(wp.mesh.root.position.y, isUp ? 3.2 : 1.0, dt * 6);
-        wp.mesh.bones.leftArm.rotation.x = isUp ? -2.2 + Math.sin(time * 8) * 0.2 : 0;
-        wp.mesh.bones.rightArm.rotation.x = isUp ? -2.2 - Math.sin(time * 8) * 0.2 : 0;
-        positionNpcBubble(wp.bubble, wp.mesh.root.position, 3.0, getRotatingDlgLine(wp.key, 'peek', wp.line, 5.2, time), isUp && player.pos.distanceTo(wp.mesh.root.position) < 18);
-      });
 
       // 3. Sanaz smoking with real 3D cigarette + smoke from actual ember tip
+      if (a.sanaz && a.sanaz.root && a.sanaz.root.visible) {
       const sanazW = a.whippables && a.whippables.find(w => w.key === 'sanaz');
       if (!sanazW || (sanazW._fleeTimer <= 0 && !sanazW._returning)) {
       a.sanazPhase = (a.sanazPhase + dt) % 9.5;
@@ -9326,9 +9485,10 @@
           ? getRotatingDlgLine('sanaz', 'fall', 'آخ! خوردم زمین!', 4.0, time)
           : getRotatingDlgLine('sanaz', 'idle', 'ولی فندک دادنش...', 5.2, time),
         dSn < 15);
+      }
 
       // 3B. DINA + HAY PICKUP QUEST (pickup یونجه -> give to Dina -> company reward!)
-      if (a.hayPickup && a.dina) {
+      if (a.hayPickup && a.dina && a.dina.root && a.dina.root.visible) {
         if (a.hayState === 'ground') {
           a.hayPickup.visible = true;
           a.hayPickup.rotation.y = time * 2.2;
@@ -9355,7 +9515,7 @@
           }
         }
       }
-      if (a.dina && a.hayGrp) {
+      if (a.dina && a.dina.root && a.dina.root.visible && a.hayGrp) {
         a.hayGrp.position.set(0, 2.46 + Math.sin(time * 6) * 0.05, 0.28);
         a.hayGrp.rotation.x = Math.sin(time * 6) * 0.14;
         if (a.dinaThanked) a.dina.root.position.y = Math.abs(Math.sin(time * 3.8)) * 0.16;
@@ -9370,6 +9530,7 @@
         a.whippables.forEach((w) => {
           if (w.customAi) return;
           const r = w.obj.root;
+          if (!r || !r.visible) return;
           if (w._fleeTimer > 0) {
             w._fleeTimer -= dt;
             w._returning = false;
@@ -9434,7 +9595,7 @@
       }
 
       // 3C. MAHDI ELEVATOR (turns to player when close & asks for 2 toman; turns back when leaving!)
-      if (a.mahdiElev) {
+      if (a.mahdiElev && a.mahdiElev.root && a.mahdiElev.root.visible) {
         const mx = a.mahdiElev.root.position.x;
         const mz = a.mahdiElev.root.position.z;
         const dMahdi = Math.hypot(player.pos.x - mx, player.pos.z - mz);
@@ -9463,7 +9624,7 @@
       }
 
       // 3D. MOHAMMADEHSAN (rigged 3D gorilla mechanic fixing car!)
-      if (a.gorillaGrp) {
+      if (a.gorillaGrp && a.mohammadehsan && a.mohammadehsan.root && a.mohammadehsan.root.visible) {
         a.fixSteamCd -= dt;
         if (a.fixSteamCd <= 0 && player.pos.distanceTo(a.gorillaGrp.position) < 38) {
           a.fixSteamCd = 0.7;
@@ -9473,7 +9634,7 @@
       }
 
       // 3E. YASHAR & ALI (taking turns puffing & chilling by the picnic stove / پیک‌نیک!)
-      if (a.yashar && a.picnicGrp) {
+      if (a.yashar && a.yashar.root && a.yashar.root.visible && a.picnicGrp) {
         const yW = a.whippables && a.whippables.find(w => w.key === 'yashar');
         const aW = a.whippables && a.whippables.find(w => w.key === 'ali');
         const yChill = !yW || (yW._fleeTimer <= 0 && !yW._returning);
@@ -9503,7 +9664,7 @@
       }
 
       // 3F. FARHAD (half-height singer/blogger singing into the giant 3x microphone!)
-      if (a.farhad) {
+      if (a.farhad && a.farhad.root && a.farhad.root.visible) {
         const dFarhad = player.pos.distanceTo(a.farhad.root.position);
         a.farhad.root.position.y = 0;
         a.farhadNoteCd -= dt;
@@ -9517,7 +9678,7 @@
       }
 
       // 3G. SHIMA MONKEY (random funny monkey actions!)
-      if (a.shima) {
+      if (a.shima && a.shima.root && a.shima.root.visible) {
         a.shimaActT -= dt;
         if (a.shimaActT <= 0) {
           const acts = ['jump', 'spin', 'hop'];
@@ -9541,7 +9702,7 @@
       }
 
       // 3H. MOBINA HYENA (random funny hyena actions!)
-      if (a.mobina) {
+      if (a.mobina && a.mobina.root && a.mobina.root.visible) {
         a.mobinaActT -= dt;
         if (a.mobinaActT <= 0) {
           const acts = ['laugh', 'prowl', 'hop'];
@@ -9568,7 +9729,7 @@
       }
 
       // 3I. SEYED (single owner AI: wanders looking for dad Hamza; screams & glides smoothly away when player approaches or whips!)
-      if (a.seyed) {
+      if (a.seyed && a.seyed.root && a.seyed.root.visible) {
         const sx = a.seyed.root.position.x;
         const sz = a.seyed.root.position.z;
         const dxS = sx - player.pos.x;
@@ -9644,7 +9805,7 @@
       }
 
       // 3J. HAMZA (hiding normally; during hamza_seyed quest runs WITH player to chase Seyed, then flees after Seyed is whipped!)
-      if (a.hamza) {
+      if (a.hamza && a.hamza.root && a.hamza.root.visible) {
         const q = state.activeQuest;
         if (q && q.id === 'hamza_seyed' && q.stage === 'chase_seyed' && a.seyed) {
           // Hamza runs alongside player toward Seyed!
@@ -9686,7 +9847,7 @@
       }
 
       // 3J2. ALIREZA HIDDEN (cautiously scanning CCTV & ducking behind cover; silent encrypted text only!)
-      if (a.alirezaHidden) {
+      if (a.alirezaHidden && a.alirezaHidden.root && a.alirezaHidden.root.visible) {
         if (a.cctvCam) a.cctvCam.rotation.y = Math.sin(time * 0.9) * 0.65;
         if (a.cctvLed) a.cctvLed.visible = Math.floor(time * 2.5) % 2 === 0;
         const dAli = player.pos.distanceTo(a.alirezaHidden.root.position);
@@ -9700,7 +9861,7 @@
       }
 
       // 3J2b. MAMAL (ممل — Flutter dev with briefcase in Ahvaz heat!)
-      if (a.mamal) {
+      if (a.mamal && a.mamal.root && a.mamal.root.visible) {
         const dMamal = player.pos.distanceTo(a.mamal.root.position);
         positionNpcBubble(a.mamalBubble, a.mamal.root.position, 2.95,
           getRotatingDlgLine('mamal', 'idle', 'اهواز پختیم چطور بریم کرج؟!', 5.2, time),
@@ -12594,17 +12755,16 @@
         }
       });
 
-      // 4. AAA DUO TITLE CARD (wipes in right after whip #2 crack!)
+      // 4. WELCOME TITLE CARD (wipes in right after whip #2 crack!)
       if (!introState.titleShown && t >= 18.76) {
         introState.titleShown = true;
-        const isYasin = (player.type === 'yasin');
         const kEl = document.getElementById('intro-title-kicker');
         const nmEl = document.getElementById('intro-title-name');
         const subTitleEl = document.getElementById('intro-title-sub');
         const cardEl = document.getElementById('intro-title-card');
-        if (kEl) kEl.textContent = 'دوتایی بی‌رقیب خیابان‌ها';
-        if (nmEl) nmEl.textContent = isYasin ? 'یاسین × شاهرخ' : 'شاهرخ × یاسین';
-        if (subTitleEl) subTitleEl.textContent = 'شهر دستشونه · همه از ترس فرار کردن';
+        if (kEl) kEl.textContent = 'به شهر رفقای دوست‌داشتنی';
+        if (nmEl) nmEl.textContent = 'خوش اومدی';
+        if (subTitleEl) subTitleEl.textContent = 'با شاهرخ و یاسین · داستانت تازه شروع شده';
         if (cardEl) cardEl.classList.add('show');
       }
 
@@ -12892,10 +13052,18 @@
       if (state.score > prevBest) localStorage.setItem('lobis_gta_best_v1', String(state.score));
       refreshMenuProfileAndSummary();
       if (victory) sfx.playVictory();
-      document.getElementById('modal-title').textContent = victory ? 'پیروزی مقتدرانه در شهر رفقای دوست‌داشتنی!' : 'نبرد به پایان رسید!';
-      document.getElementById('modal-desc').textContent = victory ? 'شاهرخ و یاسین در شهر جهان‌باز بر مهدی و محمدحسین پیروز شدند!' : 'دوباره وارد شهر شو!';
-      updateModalStats();
-      document.getElementById('btn-modal-primary').textContent = 'بازی مجدد';
+      const activeM = !victory ? getActiveMission() : null;
+      if (activeM) {
+        document.getElementById('modal-title').textContent = 'مأموریت شکست خورد!';
+        document.getElementById('modal-desc').textContent = `${activeM.chapter}: ${activeM.title} — می‌تونی بدون از دست دادن پیشرفت دوباره تلاش کنی!`;
+        updateModalStats();
+        document.getElementById('btn-modal-primary').textContent = 'تلاش دوباره روی همین مأموریت';
+      } else {
+        document.getElementById('modal-title').textContent = victory ? 'پیروزی مقتدرانه در شهر رفقای دوست‌داشتنی!' : 'نبرد به پایان رسید!';
+        document.getElementById('modal-desc').textContent = victory ? 'شاهرخ و یاسین در شهر جهان‌باز بر مهدی و محمدحسین پیروز شدند!' : 'دوباره وارد شهر شو!';
+        updateModalStats();
+        document.getElementById('btn-modal-primary').textContent = 'بازی مجدد';
+      }
       document.getElementById('modal-screen').classList.remove('hidden');
     }
 
@@ -13034,7 +13202,11 @@
     document.getElementById('btn-start-game').addEventListener('click', startGame);
     const introSkipBtnEl = document.getElementById('intro-skip-btn');
     if (introSkipBtnEl) introSkipBtnEl.addEventListener('click', (e) => { e.stopPropagation(); finishIntroCutscene(false); });
-    document.getElementById('btn-modal-primary').addEventListener('click', () => { if (state.screen === 'paused') togglePause(); else startGame(); });
+    document.getElementById('btn-modal-primary').addEventListener('click', () => {
+      if (state.screen === 'paused') togglePause();
+      else if (state.screen === 'ended' && isCampaignActive()) retryCurrentMission();
+      else startGame();
+    });
     document.getElementById('btn-modal-lobby').addEventListener('click', () => {
       finishIntroCutscene(true);
       closeTalkPanel(); talkPromptEl.style.display = 'none';
@@ -13730,35 +13902,17 @@
         updateCarEntryAnim(dt);
         updatePhysicalWhip(dt);
         updateAmbientCast(dt, time);
+        checkCampaignApproach();
         updateDoctorDoom(dt, time);
         if (ambientNpcs) {
-          const _animTick = (window._perfFrame = (window._perfFrame || 0) + 1);
+          ensureMissionNpcRigs();
           if (_rigAssets.female.loaded) {
-            if (!ambientNpcs._femaleRigAttached) {
-              ambientNpcs._femaleRigAttached = true;
-              attachFemaleGlbToNpc(ambientNpcs.viana, 0xec4899, 0x334155, 0x2b1810, 'walk');
-              attachFemaleGlbToNpc(ambientNpcs.sanaz, 0xbe185d, 0x0f172a, 0x1c1917, 'idle');
-              if (ambientNpcs.cigGrp) {
-                ambientNpcs.cigGrp.scale.setScalar(0.95);
-                ambientNpcs.cigGrp.position.set(0.0, 2.46, 0.28);
-              }
-              attachFemaleGlbToNpc(ambientNpcs.delara, 0x0d9488, 0x1e293b, 0x3b1f14, 'idle');
-              if (ambientNpcs.delara) {
-                ambientNpcs.delara.root.position.set(0, 0.28, -0.32);
-                ambientNpcs.delara.root.rotation.set(0, Math.PI, 0);
-                ambientNpcs.delara.root.scale.set(0.86, 0.86, 0.86);
-              }
-              attachFemaleGlbToNpc(ambientNpcs.zara, 0x7c3aed, 0x1e1b4b, 0x18181b, 'idle');
-              if (ambientNpcs.dina) attachFemaleGlbToNpc(ambientNpcs.dina, 0xf43f5e, 0x334155, 0x1c1917, 'idle');
-              if (ambientNpcs.strangerGirl) attachFemaleGlbToNpc(ambientNpcs.strangerGirl, 0xa855f7, 0x1e1b4b, 0x27150e, 'idle');
-              if (ambientNpcs.sogand) attachFemaleGlbToNpc(ambientNpcs.sogand, 0xec4899, 0x1e293b, 0x3b1f14, 'walk');
-            }
-            // Enforce live building collision + boulevard bounds on all moving ambient NPCs so nobody walks into walls!
+            // Enforce live building collision + boulevard bounds on visible moving ambient NPCs only!
             if (ambientNpcs.whippables) {
               for (let wi = 0; wi < ambientNpcs.whippables.length; wi++) {
                 const w = ambientNpcs.whippables[wi];
-                if (!w || !w.root || !w.root.position) continue;
-                const p = w.root.position;
+                if (!w || !w.obj || !w.obj.root || !w.obj.root.visible) continue;
+                const p = w.obj.root.position;
                 p.x = THREE.MathUtils.clamp(p.x, CITY_BOUNDS.minX + 2, CITY_BOUNDS.maxX - 2);
                 p.z = THREE.MathUtils.clamp(p.z, CITY_BOUNDS.minZ + 2, CITY_BOUNDS.maxZ - 2);
                 for (let oi = 0; oi < obstacles.length; oi++) {
@@ -13823,28 +13977,6 @@
             }
           }
           if (_rigAssets.base.loaded) {
-            if (!ambientNpcs._maleRigAttached) {
-              ambientNpcs._maleRigAttached = true;
-              attachMaleGlbToNpc(ambientNpcs.ramin, 0xf97316, 0x1e293b, 0x181412, 0xd2a17e, 'run');
-              if (ambientNpcs.mahdiElev) attachMaleGlbToNpc(ambientNpcs.mahdiElev, 0xf59e0b, 0x1e293b, 0x181412, 0xd2a17e, 'idle');
-              if (ambientNpcs.yashar) attachMaleGlbToNpc(ambientNpcs.yashar, 0x0f766e, 0x1e293b, 0x181412, 0xd2a17e, 'idle');
-              if (ambientNpcs.mohammadehsan) attachMaleGlbToNpc(ambientNpcs.mohammadehsan, 0x3b3532, 0x211b18, 0x120f0d, 0x211b18, 'idle', [2.15, 1.58, 2.05], 'gorilla');
-              if (ambientNpcs.farhad) attachMaleGlbToNpc(ambientNpcs.farhad, 0x06b6d4, 0x0f172a, 0x181412, 0xd2a17e, 'idle');
-              if (ambientNpcs.shima) attachMaleGlbToNpc(ambientNpcs.shima, 0x6b3f1d, 0x563216, 0x3f230e, 0x6b3f1d, 'idle', [1.18, 0.94, 1.18], 'monkey');
-              if (ambientNpcs.mobina) attachMaleGlbToNpc(ambientNpcs.mobina, 0x8d7b68, 0x574b40, 0x2f2620, 0x7d6b58, 'idle', [1.15, 0.96, 1.18], 'hyena');
-              if (ambientNpcs.seyed) attachMaleGlbToNpc(ambientNpcs.seyed, 0xef4444, 0x1e293b, 0x181412, 0xd2a17e, 'walk');
-              if (ambientNpcs.hamza) attachMaleGlbToNpc(ambientNpcs.hamza, 0x1e293b, 0x0f172a, 0x0b0b0b, 0x2e1f18, 'idle', null, 'darkskin');
-              if (ambientNpcs.alirezaHidden) attachMaleGlbToNpc(ambientNpcs.alirezaHidden, 0x0f172a, 0x020617, 0x020617, 0x1e293b, 'idle', null, 'hidden');
-              if (ambientNpcs.mamal) attachMaleGlbToNpc(ambientNpcs.mamal, 0x1e293b, 0x0f172a, 0x09090b, 0x1e1512, 'idle', null, 'mamal');
-              if (ambientNpcs.ali) attachMaleGlbToNpc(ambientNpcs.ali, 0x374151, 0x111827, 0x181412, 0xcca07e, 'idle');
-              if (ambientNpcs.khodakhast) attachMaleGlbToNpc(ambientNpcs.khodakhast, 0x4d7c0f, 0x1e293b, 0x1c1917, 0xd2a17e, 'walk');
-              if (ambientNpcs.ghava) attachMaleGlbToNpc(ambientNpcs.ghava, 0x0d9488, 0x334155, 0x292524, 0xd2a17e, 'walk');
-              if (ambientNpcs.rezaShirazi) attachMaleGlbToNpc(ambientNpcs.rezaShirazi, 0xbe123c, 0x1e293b, 0x181310, 0xd2a17e, 'idle');
-              const wpCols = [0xca8a04, 0x0284c7, 0x4d7c0f];
-              ambientNpcs.wallPeekers.forEach((wp, wi) => {
-                attachMaleGlbToNpc(wp.mesh, wpCols[wi % wpCols.length], 0x1e293b, 0x1c1917, 0xd2a17e, 'idle');
-              });
-            }
             const maleList = [
               ambientNpcs.ramin, ambientNpcs.mahdiElev, ambientNpcs.yashar, ambientNpcs.mohammadehsan,
               ambientNpcs.farhad, ambientNpcs.shima, ambientNpcs.mobina, ambientNpcs.seyed,
@@ -13852,7 +13984,7 @@
             ];
             for (let mi = 0; mi < maleList.length; mi++) {
               const m = maleList[mi];
-              if (!m || !m.root || (!m.root.visible && m !== ambientNpcs.seyed)) continue;
+              if (!m || !m.root || !m.root.visible) continue;
               if (m._mixer) m._mixer.update(Math.min(dt, 0.05));
             }
             ambientNpcs.wallPeekers.forEach((wp) => {
