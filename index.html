@@ -11161,38 +11161,55 @@
       const list = [];
       if (ambientNpcs) {
         const a = ambientNpcs;
-        if (a.alirezaHidden) list.push({ key: 'alireza_hidden', cat: 'talk', pos: a.alirezaHidden.root.position, h: 2.4, bubble: a.alirezaHiddenBubble, bOff: 2.95 });
-        if (a.viana) list.push({ key: 'viana', cat: 'idle', pos: a.viana.root.position, h: 2.35, bubble: a.vianaBubble, bOff: 3.0 });
-        if (a.sanaz) list.push({ key: 'sanaz', cat: (a.sanazPhase >= 6 && a.sanazPhase < 8.4) ? 'fall' : 'idle', pos: a.sanaz.root.position, h: 2.35, bubble: a.sanazBubble, bOff: 3.0 });
-        if (a.dina) list.push({ key: 'dina', cat: a.dinaThanked ? 'thanks' : 'idle', pos: a.dina.root.position, h: 2.35, bubble: a.dinaBubble, bOff: 3.2 });
-        if (a.zara) list.push({ key: 'zara', cat: 'idle', pos: a.zara.root.position, h: 2.35, bubble: a.zaraBubble, bOff: 2.8 });
-        if (a.mahdiElev) list.push({ key: 'mahdi_elev', cat: a.mahdiNear ? 'broke' : 'idle', pos: a.mahdiElev.root.position, h: 2.45, bubble: a.mahdiElevBubble, bOff: 3.4 });
-        if (a.mohammadehsan) list.push({ key: 'mohammadehsan', cat: 'idle', pos: a.mohammadehsan.root.position, h: 3.1, bubble: a.gorillaBubble, bOff: 3.6 });
-        if (a.yashar) list.push({ key: 'yashar', cat: 'idle', pos: a.yashar.root.position, h: 1.5, bubble: a.yasharBubble, bOff: 2.5 });
-        if (a.mamal) list.push({ key: 'mamal', cat: 'idle', pos: a.mamal.root.position, h: 2.4, bubble: a.mamalBubble, bOff: 2.95 });
-        if (a.ali) list.push({ key: 'ali', cat: 'idle', pos: a.ali.root.position, h: 2.4, bubble: a.aliBubble, bOff: 2.95 });
-        if (a.khodakhast) list.push({ key: 'khodakhast', cat: 'peek', pos: a.khodakhast.root.position, h: 2.4, bubble: a.khodakhastBubble, bOff: 3.0 });
-        if (a.strangerGirl) list.push({ key: 'stranger_girl', cat: a.raminKneeling ? 'annoyed' : 'idle', pos: a.strangerGirl.root.position, h: 2.35, bubble: a.strangerGirlBubble, bOff: 2.9 });
-        if (a.ghava) list.push({ key: 'ghava', cat: 'idle', pos: a.ghava.root.position, h: 2.4, bubble: a.ghavaBubble, bOff: 3.0 });
-        if (a.rezaShirazi) list.push({ key: 'reza_shirazi', cat: 'idle', pos: a.rezaShirazi.root.position, h: 2.4, bubble: a.rezaShiraziBubble, bOff: 3.05 });
-        if (a.sogand) list.push({ key: 'sogand', cat: 'idle', pos: a.sogand.root.position, h: 2.35, bubble: a.sogandBubble, bOff: 2.95 });
-        if (a.farhad) list.push({ key: 'farhad', cat: 'idle', pos: a.farhad.root.position, h: 1.35, bubble: a.farhadBubble, bOff: 1.9 });
-        if (a.shima) list.push({ key: 'shima', cat: 'idle', pos: a.shima.root.position, h: 2.5, bubble: a.shimaBubble, bOff: 3.2 });
-        if (a.mobina) list.push({ key: 'mobina', cat: 'idle', pos: a.mobina.root.position, h: 2.5, bubble: a.mobinaBubble, bOff: 3.2 });
-        if (a.seyed) list.push({ key: 'seyed', cat: a.seyedPanic ? 'scream' : 'idle', pos: a.seyed.root.position, h: 2.4, bubble: a.seyedBubble, bOff: 3.0 });
-        if (a.hamza) list.push({ key: 'hamza', cat: 'idle', pos: a.hamza.root.position, h: 2.4, bubble: a.hamzaBubble, bOff: 2.75 });
-        if (a.delaraBike) list.push({ key: 'delara', cat: 'idle', pos: a.delaraBike.position, h: 2.4, bubble: a.delaraBubble, bOff: 3.0 });
-        if (a.ramin) list.push({ key: 'ramin', cat: a.raminMode === 'pride' ? 'pride' : 'chase', pos: a.ramin.root.position, h: 2.35, bubble: a.raminBubble, bOff: 3.0 });
+        const addAmb = (npc, key, cat, h, bubble, bOff, posOverride = null) => {
+          if (!npc || !npc.root || !npc.root.visible) return;
+          list.push({ key, cat, pos: posOverride || npc.root.position, h, bubble, bOff, npcObj: npc, isFighter: false });
+        };
+        addAmb(a.alirezaHidden, 'alireza_hidden', 'talk', 2.4, a.alirezaHiddenBubble, 2.95);
+        addAmb(a.viana, 'viana', 'idle', 2.35, a.vianaBubble, 3.0);
+        addAmb(a.sanaz, 'sanaz', (a.sanazPhase >= 6 && a.sanazPhase < 8.4) ? 'fall' : 'idle', 2.35, a.sanazBubble, 3.0);
+        addAmb(a.dina, 'dina', a.dinaThanked ? 'thanks' : 'idle', 2.35, a.dinaBubble, 3.2);
+        addAmb(a.zara, 'zara', 'idle', 2.35, a.zaraBubble, 2.8);
+        addAmb(a.mahdiElev, 'mahdi_elev', a.mahdiNear ? 'broke' : 'idle', 2.45, a.mahdiElevBubble, 3.4);
+        addAmb(a.mohammadehsan, 'mohammadehsan', 'idle', 3.1, a.gorillaBubble, 3.6);
+        addAmb(a.yashar, 'yashar', 'idle', 1.5, a.yasharBubble, 2.5);
+        addAmb(a.mamal, 'mamal', 'idle', 2.4, a.mamalBubble, 2.95);
+        addAmb(a.ali, 'ali', 'idle', 2.4, a.aliBubble, 2.95);
+        addAmb(a.khodakhast, 'khodakhast', 'peek', 2.4, a.khodakhastBubble, 3.0);
+        addAmb(a.strangerGirl, 'stranger_girl', a.raminKneeling ? 'annoyed' : 'idle', 2.35, a.strangerGirlBubble, 2.9);
+        addAmb(a.ghava, 'ghava', 'idle', 2.4, a.ghavaBubble, 3.0);
+        addAmb(a.rezaShirazi, 'reza_shirazi', 'idle', 2.4, a.rezaShiraziBubble, 3.05);
+        addAmb(a.sogand, 'sogand', 'idle', 2.35, a.sogandBubble, 2.95);
+        addAmb(a.farhad, 'farhad', 'idle', 1.35, a.farhadBubble, 1.9);
+        addAmb(a.shima, 'shima', 'idle', 2.5, a.shimaBubble, 3.2);
+        addAmb(a.mobina, 'mobina', 'idle', 2.5, a.mobinaBubble, 3.2);
+        addAmb(a.seyed, 'seyed', a.seyedPanic ? 'scream' : 'idle', 2.4, a.seyedBubble, 3.0);
+        addAmb(a.hamza, 'hamza', 'idle', 2.4, a.hamzaBubble, 2.75);
+        if (a.delaraBike && a.delaraBike.visible) {
+          list.push({ key: 'delara', cat: 'idle', pos: a.delaraBike.position, h: 2.4, bubble: a.delaraBubble, bOff: 3.0, npcObj: a.delara, isFighter: false });
+        }
+        addAmb(a.ramin, 'ramin', a.raminMode === 'pride' ? 'pride' : 'chase', 2.35, a.raminBubble, 3.0);
         if (a.wallPeekers) {
           a.wallPeekers.forEach(p => {
-            if (p.mesh && p.mesh.root.visible) list.push({ key: p.key, cat: 'peek', pos: p.mesh.root.position, h: 2.4, bubble: p.bubble, bOff: 3.0 });
+            if (p.mesh && p.mesh.root && p.mesh.root.visible) {
+              list.push({ key: p.key, cat: 'peek', pos: p.mesh.root.position, h: 2.4, bubble: p.bubble, bOff: 3.0, npcObj: p.mesh, isFighter: false });
+            }
           });
+        }
+      }
+      // Also allow talking to visible rival/ally fighters (Mahdi Femboy, MohammadHossein, Yasin/Shahrokh)!
+      if (typeof fighters !== 'undefined' && fighters.length) {
+        for (let i = 0; i < fighters.length; i++) {
+          const f = fighters[i];
+          if (!f || f.isPlayer || f.dead || !f.root || !f.root.visible) continue;
+          const cat = f.team === 'heroes' ? 'banter' : (f.imprisoned ? 'imprisoned' : f.cagedTimer > 0 ? 'caged' : 'scared');
+          list.push({ key: f.type, cat, pos: f.pos, h: 2.4, npcObj: f, isFighter: true });
         }
       }
       return list;
     }
 
-    function getNearestTalkableNpc(maxDist = 9.5) {
+    function getNearestTalkableNpc(maxDist = 10.0) {
       if (!player || state.activeCar) return null;
       const list = getTalkableCandidates();
       let best = null, bestD = maxDist;
@@ -11202,6 +11219,77 @@
         if (d < bestD) { bestD = d; best = c; }
       }
       return best;
+    }
+
+    function applyTalkingGesture(npcOrFighter, time, intensity = 1.0, phase = 0) {
+      if (!npcOrFighter) return;
+      const rb = npcOrFighter._rigBones || (npcOrFighter.root && npcOrFighter.root.userData && npcOrFighter.root.userData.rigBones);
+      const t = time * 6.5 + phase;
+      const nod = Math.sin(t * 0.9) * 0.14 * intensity;
+      const shake = Math.sin(t * 0.55) * 0.10 * intensity;
+      const waveR = Math.sin(t * 1.15) * 0.32 * intensity;
+      const waveL = Math.cos(t * 0.95) * 0.24 * intensity;
+      if (rb) {
+        if (rb.Head) {
+          rb.Head.rotation.x = THREE.MathUtils.lerp(rb.Head.rotation.x, nod, 0.25);
+          rb.Head.rotation.y = THREE.MathUtils.lerp(rb.Head.rotation.y, shake, 0.22);
+        }
+        if (rb.Spine) {
+          rb.Spine.rotation.x = THREE.MathUtils.lerp(rb.Spine.rotation.x, 0.06 * intensity + Math.abs(Math.sin(t * 0.45)) * 0.04, 0.20);
+        }
+        if (rb.RightArm) {
+          rb.RightArm.rotation.x = THREE.MathUtils.lerp(rb.RightArm.rotation.x, -0.58 * intensity + waveR * 0.45, 0.22);
+          rb.RightArm.rotation.z = THREE.MathUtils.lerp(rb.RightArm.rotation.z, 0.28 + waveR * 0.15, 0.22);
+        }
+        if (rb.RightForeArm) {
+          rb.RightForeArm.rotation.x = THREE.MathUtils.lerp(rb.RightForeArm.rotation.x, -0.75 * intensity + waveR * 0.35, 0.22);
+        }
+        if (rb.LeftArm) {
+          rb.LeftArm.rotation.x = THREE.MathUtils.lerp(rb.LeftArm.rotation.x, -0.35 * intensity + waveL * 0.35, 0.20);
+        }
+        if (rb.LeftForeArm) {
+          rb.LeftForeArm.rotation.x = THREE.MathUtils.lerp(rb.LeftForeArm.rotation.x, -0.45 * intensity + waveL * 0.25, 0.20);
+        }
+      } else if (npcOrFighter.bones) {
+        const b = npcOrFighter.bones;
+        if (b.head) { b.head.rotation.x = nod; b.head.rotation.y = shake; }
+        if (b.rightArm) { b.rightArm.rotation.x = -0.65 * intensity + waveR * 0.4; }
+        if (b.leftArm) { b.leftArm.rotation.x = -0.38 * intensity + waveL * 0.3; }
+      }
+    }
+
+    function updateConversationActors(dt, time) {
+      if (!player) return;
+      const active = state.activeTalk;
+      if (active && active.pos && active.npcObj) {
+        // Face each other smoothly during conversation!
+        const dx = active.pos.x - player.pos.x;
+        const dz = active.pos.z - player.pos.z;
+        if (dx * dx + dz * dz > 0.04) {
+          const pYaw = Math.atan2(dx, dz);
+          const nYaw = Math.atan2(-dx, -dz);
+          player.yaw = lerpAngle(player.yaw, pYaw, 1 - Math.exp(-10 * dt));
+          if (active.isFighter) {
+            active.npcObj.yaw = lerpAngle(active.npcObj.yaw || 0, nYaw, 1 - Math.exp(-10 * dt));
+            if (active.npcObj.root) active.npcObj.root.rotation.y = active.npcObj.yaw;
+          } else if (active.npcObj.root) {
+            smoothYaw(active.npcObj.root, nYaw, dt, 10);
+          }
+        }
+        // Subtle alive breathing/talk gestures for BOTH speaker and player!
+        applyTalkingGesture(active.npcObj, time, 1.0, 0.0);
+        applyTalkingGesture(player, time, 0.52, 1.9);
+      } else if (state.nearestTalkNpc && state.nearestTalkNpc.npcObj && state.nearestTalkNpc.pos) {
+        // When player walks close to an NPC (even before tapping Talk), NPC turns & greets with subtle gesture!
+        const near = state.nearestTalkNpc;
+        const d = player.pos.distanceTo(near.pos);
+        if (d < 6.8 && !near.isFighter && near.npcObj.root && near.npcObj.root.visible) {
+          const gx = player.pos.x - near.pos.x;
+          const gz = player.pos.z - near.pos.z;
+          smoothYaw(near.npcObj.root, Math.atan2(gx, gz), dt, 6.2);
+          applyTalkingGesture(near.npcObj, time, 0.42, 0.7);
+        }
+      }
     }
 
     function closeTalkPanel() {
@@ -11297,6 +11385,8 @@
         cat: npcInfo.cat,
         pos: npcInfo.pos,
         h: npcInfo.h,
+        npcObj: npcInfo.npcObj || null,
+        isFighter: !!npcInfo.isFighter,
         silentType: !!(chatCfg && chatCfg.silentType),
         choices
       };
@@ -13550,6 +13640,7 @@
 
     function updateAI(f, dt) {
       if (f.dead || f.imprisoned || f.cagedTimer > 0 || f.prisonMesh || f.stunTimer > 0) return;
+      if (state.activeTalk && state.activeTalk.npcObj === f) { f.vel.x *= 0.78; f.vel.z *= 0.78; return; }
       if (f.team === 'heroes') {
         const target = getNearestEnemy(f, 80, false) || getNearestEnemy(f, 80, true);
         if (target) {
@@ -13875,19 +13966,22 @@
           const nearCar = getNearestDrivableCar(player.pos, 10.0);
           btnCar.classList.toggle('dimmed', !nearCar);
         }
-        // Highlight Talk button & floating prompt when close to any interactive NPC
-        const nearTalk = getNearestTalkableNpc(9.5);
+        // Highlight Talk button & floating prompt when close to any interactive NPC or fighter!
+        const nearTalk = getNearestTalkableNpc(10.0);
         state.nearestTalkNpc = nearTalk;
         if (btnTalkEl) {
           btnTalkEl.classList.toggle('dimmed', !nearTalk);
           btnTalkEl.classList.toggle('ready', !!nearTalk && !state.activeTalk);
         }
+        if (btnTalkLblEl) {
+          btnTalkLblEl.textContent = state.activeTalk ? 'بستن' : (nearTalk ? 'صحبت کردن' : 'صحبت');
+        }
         if (nearTalk && !state.activeTalk) {
-          tmpVec.copy(nearTalk.pos); tmpVec.y = 0.08; tmpVec.project(camera);
-          if (tmpVec.z <= 1 && Math.abs(tmpVec.x) <= 0.95 && Math.abs(tmpVec.y) <= 0.95) {
+          tmpVec.copy(nearTalk.pos); tmpVec.y += (nearTalk.h || 2.3) + 0.55; tmpVec.project(camera);
+          if (tmpVec.z <= 1 && Math.abs(tmpVec.x) <= 0.94 && Math.abs(tmpVec.y) <= 0.94) {
             const tx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
-            const ty = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight) + 8;
-            const nm = (DIALOGUES[nearTalk.key] && DIALOGUES[nearTalk.key].name) ? DIALOGUES[nearTalk.key].name.split(' ')[0] : 'صحبت';
+            const ty = Math.max(88, Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight) - 36);
+            const nm = (DIALOGUES[nearTalk.key] && DIALOGUES[nearTalk.key].name) ? DIALOGUES[nearTalk.key].name.split(' ')[0] : 'کاراکتر';
             talkPromptEl.textContent = `صحبت با ${nm}`;
             talkPromptEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) translate(-50%, 0)`;
             talkPromptEl.style.display = 'block';
@@ -14049,6 +14143,9 @@
           const scR = 1 + t * e.maxRadius; e.mesh.scale.set(scR, scR, 1); e.mesh.material.opacity = 1 - t;
         }
 
+        // Post-mixer conversation turn & alive hand/head gesture animations!
+        updateConversationActors(dt, time);
+
         // True GTA V Over-the-Shoulder Chase Camera (tuned cleanly to 2.34m hero scale!)
         const camC = state.activeCar
           ? { d: 11.8, h: 4.2, lookY: 1.58, ahead: 4.4, side: 0 }
@@ -14121,6 +14218,29 @@
             desiredLook.set(d.pos.x, 1.95, d.pos.z);
             camLerp = 6.0; lookLerp = 7.8;
           }
+        } else if (state.activeTalk && state.activeTalk.pos) {
+          // Cinematic over-the-shoulder dialogue camera framing both player and speaker!
+          const tp = state.activeTalk.pos;
+          const dxT = tp.x - player.pos.x;
+          const dzT = tp.z - player.pos.z;
+          const dT = Math.max(0.5, Math.hypot(dxT, dzT));
+          const fx = dxT / dT, fz = dzT / dT;
+          const rx = -fz, rz = fx;
+          const sway = Math.sin(time * 0.7) * 0.25;
+          const backD = isPortrait ? 3.8 : 3.2;
+          const sideD = isPortrait ? 1.85 : 2.15;
+          targetCam.set(
+            player.pos.x - fx * backD + rx * (sideD + sway),
+            player.pos.y + 1.95,
+            player.pos.z - fz * backD + rz * (sideD + sway)
+          );
+          desiredLook.set(
+            player.pos.x * 0.38 + tp.x * 0.62,
+            1.62,
+            player.pos.z * 0.38 + tp.z * 0.62
+          );
+          camLerp = 5.5;
+          lookLerp = 6.8;
         } else {
           const camSide = camC.side || 0;
           const rX = Math.cos(state.cameraYaw), rZ = -Math.sin(state.cameraYaw);
