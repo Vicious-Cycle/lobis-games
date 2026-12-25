@@ -636,11 +636,15 @@
       glRad.addColorStop(1.0, 'rgba(251, 191, 36, 0.0)');
       glCtx.fillStyle = glRad; glCtx.fillRect(0, 0, 64, 64);
       window._softGlowPoolTex = new THREE.CanvasTexture(glowCan);
+      // Exact 33 streetlamp world coordinates extracted directly from city_WhiteGlow1 & city_WhiteGlow in cyber-city.glb!
       const poolSpots = [
-        [-90, 22], [-60, 22], [-28, 22], [-8, 22], [12, 22], [32, 22], [58, 22], [88, 22], [124, 22],
-        [-90, -4], [-60, -4], [-28, -4], [-8, -4], [12, -4], [32, -4], [58, -4], [88, -4], [124, -4],
-        [12, -42], [12, -78], [12, -114], [-14, -42], [-14, -78], [-14, -114],
-        [12, 54], [-14, 54], [12, 92], [-14, 92], [-44, 54], [44, 54], [-44, -42], [44, -42]
+        [-281.4, -5.4], [-277.8, 9.0], [-267.0, -9.0], [-239.4, -5.4], [-201.7, 5.4],
+        [-173.4, -5.4], [-169.8, 9.0], [-159.0, -9.0], [-155.4, 5.4], [-131.8, 5.4],
+        [-108.6, -5.4], [-105.0, 9.0], [-90.6, 5.4], [-88.8, -5.4], [-74.4, -9.0],
+        [-70.8, 5.4], [-45.6, -5.4], [-34.0, 5.4], [-0.6, -5.4], [3.0, 9.0],
+        [13.8, -9.0], [17.4, 5.4], [85.8, -5.4], [89.4, 9.0], [100.2, -9.0],
+        [103.8, 5.4], [122.5, 5.4], [172.2, -5.4], [175.8, 9.0], [186.6, -9.0],
+        [190.2, 5.4], [215.0, -5.4], [250.4, 5.4]
       ];
       const poolGeo = new THREE.PlaneGeometry(19, 19);
       poolGeo.rotateX(-Math.PI / 2);
@@ -660,6 +664,9 @@
       poolInst.frustumCulled = false;
       worldGroup.add(poolInst);
       window._headlightMats = [];
+      window._headlightLensMats = [];
+      window._tailLightMats = [];
+      window._eliseSpotLight = null;
       window._dayNightRefs = { skyCan, skyTex, sunSprite, cloudMat, poolInst, poolMat, outerAsphaltMat, skylineRingMat };
 
       // Exact AABB building collision boxes extracted from ccity_building_set_1.glb
@@ -754,13 +761,27 @@
                 markSharedResource(rm);
                 return rm;
               }
-              const hasEm = !!(m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > 0.01));
+              const isGlowMesh = nm.includes('glow');
+              const hasEm = isGlowMesh || !!(m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b > 0.01));
+              let emCol = hasEm && m.emissive ? m.emissive.clone() : new THREE.Color(0x0e141c);
+              let emMap = m.emissiveMap || null;
+              let emInt = hasEm && m.emissiveIntensity !== undefined ? m.emissiveIntensity : 0.11;
+              if (isGlowMesh) {
+                if (nm.includes('whiteglow')) emCol = new THREE.Color(0xfff1c2);
+                else if (nm.includes('redglow')) emCol = new THREE.Color(0xff2a2a);
+                else if (nm.includes('greenglow')) emCol = new THREE.Color(0x22ff66);
+                else {
+                  emCol = m.map ? new THREE.Color(0xffffff) : (m.color ? m.color.clone() : new THREE.Color(0xfde68a));
+                  if (m.map && !emMap) emMap = m.map;
+                }
+                emInt = 1.55;
+              }
               const lm = new THREE.MeshLambertMaterial({
                 color: baseCol,
                 map: m.map || null,
-                emissive: hasEm ? m.emissive.clone() : new THREE.Color(0x0e141c),
-                emissiveMap: m.emissiveMap || null,
-                emissiveIntensity: hasEm && m.emissiveIntensity !== undefined ? m.emissiveIntensity : 0.11,
+                emissive: emCol,
+                emissiveMap: emMap,
+                emissiveIntensity: emInt,
                 transparent: !!m.transparent,
                 opacity: m.opacity !== undefined ? m.opacity : 1.0,
                 side: m.side
@@ -929,18 +950,64 @@
       } else {
         if (window._bootTracker) window._bootTracker.markDone('city');
       }
+      function _getHeadlightBeamTex() {
+        if (window._headlightBeamTex) return window._headlightBeamTex;
+        const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+        const g = c.getContext('2d');
+        g.clearRect(0, 0, 128, 256);
+        // Tapered directional headlight cone: bright & tight at bumper (y=256), fanning softly down road (y=0)
+        const grad = g.createLinearGradient(0, 256, 0, 0);
+        grad.addColorStop(0.00, 'rgba(255, 250, 224, 0.78)');
+        grad.addColorStop(0.28, 'rgba(254, 243, 199, 0.42)');
+        grad.addColorStop(0.70, 'rgba(253, 230, 138, 0.14)');
+        grad.addColorStop(1.00, 'rgba(253, 230, 138, 0.00)');
+        g.fillStyle = grad;
+        g.beginPath();
+        g.moveTo(46, 256); g.lineTo(82, 256);
+        g.lineTo(124, 10); g.lineTo(4, 10);
+        g.closePath();
+        g.fill();
+        const tex = new THREE.CanvasTexture(c);
+        window._headlightBeamTex = tex;
+        return tex;
+      }
+
       function _attachEliseHeadlights(targetCar) {
-        if (!targetCar || !targetCar.body || !window._softGlowPoolTex) return;
+        if (!targetCar || !targetCar.body) return;
+        const nf = window._currentNightFactor || 0;
+        // 1) Glowing xenon-white lenses fitted directly inside the Lotus Elise front headlight housings!
+        const lensMat = new THREE.MeshBasicMaterial({
+          color: 0xfffbeb, transparent: true, opacity: 0.35 + nf * 0.65
+        });
+        if (Array.isArray(window._headlightLensMats)) window._headlightLensMats.push(lensMat);
+        else window._headlightLensMats = [lensMat];
+        const lensGeo = new THREE.CircleGeometry(0.22, 14);
+        lensGeo.scale(0.72, 1.55, 1.0);
+        [-1, 1].forEach((side) => {
+          const lens = new THREE.Mesh(lensGeo, lensMat);
+          lens.position.set(side * 1.04, 1.05, 2.66);
+          lens.rotation.set(-0.62, side * 0.24, side * -0.14);
+          targetCar.body.add(lens);
+        });
+        // 2) Crisp twin directional headlight cones projected forward on the road (replaces round blob)
         const hlMat = new THREE.MeshBasicMaterial({
-          map: window._softGlowPoolTex, color: 0xfef9c3, transparent: true, opacity: 0.10 + (window._currentNightFactor || 0) * 0.82,
+          map: _getHeadlightBeamTex(), color: 0xfff7d6, transparent: true, opacity: 0.08 + nf * 0.78,
           blending: THREE.AdditiveBlending, depthWrite: false, fog: true
         });
         if (Array.isArray(window._headlightMats)) window._headlightMats.push(hlMat);
-        const hlGeo = new THREE.PlaneGeometry(3.8, 10.5);
+        const hlGeo = new THREE.PlaneGeometry(3.5, 13.0);
         hlGeo.rotateX(-Math.PI / 2);
-        const hlL = new THREE.Mesh(hlGeo, hlMat); hlL.position.set(0.95, 0.08, 7.6);
-        const hlR = new THREE.Mesh(hlGeo, hlMat); hlR.position.set(-0.95, 0.08, 7.6);
+        const hlL = new THREE.Mesh(hlGeo, hlMat); hlL.position.set(0.98, 0.06, 9.6);
+        const hlR = new THREE.Mesh(hlGeo, hlMat); hlR.position.set(-0.98, 0.06, 9.6);
         targetCar.body.add(hlL, hlR);
+        // 3) 1 real SpotLight mounted at Elise front bumper to illuminate real 3D buildings, curbs & NPCs at night!
+        const spot = new THREE.SpotLight(0xfff4d6, nf > 0.15 ? nf * 2.6 : 0, 34, 0.56, 0.65, 1.4);
+        spot.position.set(0, 1.12, 3.25);
+        const spotTarget = new THREE.Object3D();
+        spotTarget.position.set(0, 0.0, 20.0);
+        targetCar.body.add(spot, spotTarget);
+        spot.target = spotTarget;
+        window._eliseSpotLight = spot;
       }
 
       // 5. ONLY THE ICONIC YELLOW LOTUS ELISE (detached from cyber-city.glb & made 100% drivable!)
@@ -989,19 +1056,32 @@
           sign.position.set(0, 1.98, 0);
           grp.add(sign);
         }
-        // Twin glowing rear brake/tail lights (dim ruby when driving, blazing red when braking/reversing!)
-        const tailLightMat = new THREE.MeshBasicMaterial({ color: 0x991b1b, transparent: true, opacity: 0.0 });
-        const tailGlowMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
-        const tailZ = def.model === 'elise' ? -3.40 : -2.35;
-        const tailY = def.model === 'elise' ? 1.38 : 0.92;
-        const tailX = def.model === 'elise' ? 1.04 : 0.72;
-        [-tailX, tailX].forEach((lx) => {
-          const lens = new THREE.Mesh(new THREE.CircleGeometry(def.model === 'elise' ? 0.14 : 0.14, 12).rotateY(Math.PI), tailLightMat);
-          lens.position.set(lx, tailY, tailZ);
-          const halo = new THREE.Mesh(new THREE.CircleGeometry(def.model === 'elise' ? 0.27 : 0.24, 12).rotateY(Math.PI), tailGlowMat);
-          halo.position.set(lx, tailY, tailZ - 0.02);
-          grp.add(lens, halo);
-        });
+        // Exact-fitted recessed rear tail/brake lights matching the 4 round Lotus Elise sockets (zero floating bumper stickers!)
+        const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xef233c, transparent: true, opacity: 0.55 });
+        const tailGlowMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
+        if (Array.isArray(window._tailLightMats)) window._tailLightMats.push(tailLightMat);
+        else window._tailLightMats = [tailLightMat];
+        if (def.model === 'elise') {
+          const eliseSockets = [
+            [-1.06, 1.18, -3.26, 0.115], [1.06, 1.18, -3.26, 0.115],
+            [-0.72, 1.18, -3.31, 0.102], [0.72, 1.18, -3.31, 0.102]
+          ];
+          eliseSockets.forEach(([lx, ly, lz, lr]) => {
+            const lens = new THREE.Mesh(new THREE.CircleGeometry(lr, 14).rotateY(Math.PI), tailLightMat);
+            lens.position.set(lx, ly, lz);
+            const rim = new THREE.Mesh(new THREE.CircleGeometry(lr * 1.28, 14).rotateY(Math.PI), tailGlowMat);
+            rim.position.set(lx, ly, lz - 0.012);
+            grp.add(lens, rim);
+          });
+        } else {
+          [-0.72, 0.72].forEach((lx) => {
+            const lens = new THREE.Mesh(new THREE.CircleGeometry(0.13, 12).rotateY(Math.PI), tailLightMat);
+            lens.position.set(lx, 0.92, -2.35);
+            const rim = new THREE.Mesh(new THREE.CircleGeometry(0.18, 12).rotateY(Math.PI), tailGlowMat);
+            rim.position.set(lx, 0.92, -2.36);
+            grp.add(lens, rim);
+          });
+        }
 
         worldGroup.add(grp);
         const carObj = {

@@ -262,10 +262,19 @@
         }
 
         if (Array.isArray(window._headlightMats)) {
-          const hlOp = 0.14 + st.night * 0.84;
+          const hlOp = 0.08 + st.night * 0.78;
           for (let i = 0; i < window._headlightMats.length; i++) {
             if (window._headlightMats[i]) window._headlightMats[i].opacity = hlOp;
           }
+        }
+        if (Array.isArray(window._headlightLensMats)) {
+          const lnOp = 0.35 + st.night * 0.65;
+          for (let i = 0; i < window._headlightLensMats.length; i++) {
+            if (window._headlightLensMats[i]) window._headlightLensMats[i].opacity = lnOp;
+          }
+        }
+        if (window._eliseSpotLight) {
+          window._eliseSpotLight.intensity = st.night > 0.15 ? st.night * 2.6 : 0;
         }
       }
 
