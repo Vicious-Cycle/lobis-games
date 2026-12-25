@@ -26,9 +26,6 @@
           punch_heavy: 'assets/sfx/punch-heavy.mp3?v=20261220v7',
           boxer_hit: 'assets/sfx/boxer-hit.mp3?v=20261220v7',
           door_slam: 'assets/sfx/car-door-slam.mp3?v=20261220v7',
-          ignition: 'assets/sfx/car-ignition.mp3?v=20261220v7',
-          ignition_hotrod: 'assets/sfx/car-ignition-hotrod.mp3?v=20261220v7',
-          engine_loop: 'assets/sfx/engine-loop.mp3?v=20261221v1',
           coin_bling: 'assets/sfx/coin-bling.mp3?v=20261220v7',
           whip_crack: 'assets/sfx/whip-crack.mp3?v=20261221v1',
           car_crash: 'assets/sfx/car-crash.mp3?v=20261221v2',
@@ -264,7 +261,7 @@
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'triangle'; o.frequency.setValueAtTime(125, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.14);
         g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.17);
+        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.17);
         const sz = Math.floor(this.ctx.sampleRate * 0.06);
         const nb = this.ctx.createBuffer(1, sz, this.ctx.sampleRate), nd = nb.getChannelData(0);
         for (let i = 0; i < sz; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / sz);
@@ -464,7 +461,7 @@
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(72, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.14);
         g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.17);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.17);
         const cl = this.ctx.createOscillator(), cg = this.ctx.createGain();
         cl.type = 'triangle'; cl.frequency.setValueAtTime(290, t); cl.frequency.exponentialRampToValueAtTime(140, t + 0.08);
         cg.gain.setValueAtTime(0.045, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
@@ -643,11 +640,17 @@
           return;
         }
         const launch = () => {
+          // Master step gain check BEFORE allocating any WebAudio nodes
+          const sp = worldPos ? this.computeSpatial(worldPos, 22) : { gain: 1.0, pan: footSide * 0.28 };
+          if (sp.gain <= 0.04) return;
+
           const now = this.ctx.currentTime;
+          const nodes = [];
           const src = this.ctx.createBufferSource();
           src.buffer = buf;
           // Crisp speed-matched pitch jitter so footsteps never sound robotic
           src.playbackRate.value = (isRun ? 1.07 : 0.93) + (Math.random() - 0.5) * 0.14;
+          nodes.push(src);
 
           // 3D urban concrete shaping: low-end sole thump + crisp asphalt grit
           let tail = src;
@@ -666,16 +669,15 @@
             tail.connect(lowBody);
             lowBody.connect(grit);
             tail = grit;
+            nodes.push(lowBody, grit);
           }
 
-          // Master step gain (spatial attenuation for NPCs, crisp presence for player)
-          const sp = worldPos ? this.computeSpatial(worldPos, 22) : { gain: 1.0, pan: footSide * 0.28 };
-          if (sp.gain <= 0.04) return;
           const vol = (isRun ? 0.86 : 0.58) * sp.gain;
           const dryGain = this.ctx.createGain();
           dryGain.gain.setValueAtTime(vol, now);
           tail.connect(dryGain);
           this._connectWithPan(dryGain, worldPos ? sp.pan : (footSide * 0.28), this.ctx.destination);
+          nodes.push(dryGain);
 
           // Subtle 3D street slap-back micro-echo between city buildings
           if (typeof this.ctx.createDelay === 'function') {
@@ -690,8 +692,16 @@
             dly.connect(ecoFilt);
             ecoFilt.connect(ecoGain);
             this._connectWithPan(ecoGain, -(worldPos ? sp.pan : footSide * 0.28) * 0.5, this.ctx.destination);
+            nodes.push(dly, ecoFilt, ecoGain);
           }
 
+          src.onended = () => {
+            setTimeout(() => {
+              for (let i = 0; i < nodes.length; i++) {
+                try { nodes[i].disconnect(); } catch (_) {}
+              }
+            }, 90);
+          };
           src.start(now);
         };
         if (this.ctx.state === 'suspended') this.ctx.resume().then(launch).catch(() => {});
@@ -702,6 +712,7 @@
         if (!this.playSfxClip('coin_bling', 0.88)) this.playVictory();
       }
       stopVoice() {
+        this._voiceGen = (this._voiceGen || 0) + 1;
         if (this._activeVoice) {
           const old = this._activeVoice;
           this._activeVoice = null;
@@ -720,10 +731,11 @@
         this._voiceExpireAt = 0;
         this._voiceDuckUntil = 0;
       }
-      _startBufferVoice(buf, volume, pan = 0.0) {
+      _startBufferVoice(buf, volume, pan = 0.0, gen = null) {
         if (!this.ctx || this.muted || !buf || volume <= 0.02) return false;
+        const expectedGen = gen !== null ? gen : (this._voiceGen || 0);
         const launch = () => {
-          if (this.muted || !this.ctx) return;
+          if (this.muted || !this.ctx || (this._voiceGen || 0) !== expectedGen) return;
           const src = this.ctx.createBufferSource();
           const gain = this.ctx.createGain();
           src.buffer = buf;
@@ -752,9 +764,10 @@
         if (this.muted || volume <= 0.02) return;
         this.init();
         this.stopVoice();
+        const gen = this._voiceGen;
         const buf = this._voiceBuffers[key];
         if (buf && this.ctx) {
-          this._startBufferVoice(buf, volume, pan);
+          this._startBufferVoice(buf, volume, pan, gen);
           return;
         }
         const el = this._getAudioEl(key, url);
@@ -783,8 +796,8 @@
               playProm.catch(() => {
                 clearEl();
                 this._loadVoiceBuffer(key, url).then((loadedBuf) => {
-                  if (this.muted) return;
-                  if (loadedBuf) this._startBufferVoice(loadedBuf, volume, pan);
+                  if (this.muted || this._voiceGen !== gen) return;
+                  if (loadedBuf) this._startBufferVoice(loadedBuf, volume, pan, gen);
                   else if (typeof fallbackFn === 'function') fallbackFn();
                 });
               });
@@ -793,8 +806,8 @@
           } catch (_) {}
         }
         this._loadVoiceBuffer(key, url).then((loadedBuf) => {
-          if (this.muted) return;
-          if (loadedBuf) this._startBufferVoice(loadedBuf, volume, pan);
+          if (this.muted || this._voiceGen !== gen) return;
+          if (loadedBuf) this._startBufferVoice(loadedBuf, volume, pan, gen);
           else if (typeof fallbackFn === 'function') fallbackFn();
         });
       }

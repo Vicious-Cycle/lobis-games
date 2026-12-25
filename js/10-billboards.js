@@ -95,9 +95,6 @@
     }
 
     function addMissingBillboards() {
-      const poleMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
-      const frameMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
-      const trimMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
       const placements = [
         // Compact, clean street billboards on open sidewalks — 100% clear of roads, poles & buildings!
         { x: -24, z: 24, photo: 'assets/missing-1.jpg', scale: 0.92 },
@@ -229,10 +226,14 @@
         window.addEventListener('pointerdown', unlock, { passive: true });
         _billboardVideoEl = v;
       }
-      const vTex = new THREE.VideoTexture(_billboardVideoEl);
-      vTex.minFilter = THREE.LinearFilter;
-      vTex.magFilter = THREE.LinearFilter;
-      vTex.encoding = THREE.sRGBEncoding;
+      if (!window._billboardVideoTex) {
+        const vt = new THREE.VideoTexture(_billboardVideoEl);
+        vt.minFilter = THREE.LinearFilter;
+        vt.magFilter = THREE.LinearFilter;
+        vt.encoding = THREE.sRGBEncoding;
+        window._billboardVideoTex = markSharedResource(vt);
+      }
+      const vTex = window._billboardVideoTex;
 
       const bx = 26, bz = 20;
       const grp = new THREE.Group();

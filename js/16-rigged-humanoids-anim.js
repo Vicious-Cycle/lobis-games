@@ -114,7 +114,7 @@
         }
       }
 
-      if (bm.hips) bm.hips.bone.position.y = bm.hips.restP.y - hipYDrop;
+      if (bm.hips) { bm.hips.bone.position.copy(bm.hips.restP); bm.hips.bone.position.z = bm.hips.restP.z - hipYDrop * 0.14; }
       poseCyberBone(bm.spine1, 1, 0, 0, spineLeanX * 0.45, false);
       poseCyberBone(bm.spine2, 1, 0, 0, spineLeanX * 0.55, false);
       poseCyberBone(bm.spine2, 0, 1, 0, spineTwistY, false);
@@ -180,8 +180,13 @@
       const s = Math.sin(ph);
       const c = Math.cos(ph);
 
-      // Reset all tracked bones to clean rest pose each frame
-      for (const k in bm) bm[k].bone.quaternion.copy(bm[k].restQ);
+      // Snapshot previous pose for silky-smooth crossfade blending between idle/walk/run/punch!
+      for (const k in bm) {
+        const entry = bm[k];
+        if (!entry._prevQ) entry._prevQ = entry.bone.quaternion.clone();
+        else entry._prevQ.copy(entry.bone.quaternion);
+        entry.bone.quaternion.copy(entry.restQ);
+      }
 
       if (f.cagedTimer > 0 || f.imprisoned || f.prisonMesh || f.stunTimer > 0) {
         poseCyberBone(bm.spine2, 1, 0, 0, 0.34, false);
@@ -189,8 +194,9 @@
         poseCyberBone(bm.lArm, 1, 0, 0, 0.28, false);
         poseCyberBone(bm.rArm, 1, 0, 0, 0.28, false);
       } else if (isMoving) {
-        const amp = isRun ? 0.80 : 0.44;
-        const armAmp = isRun ? 0.72 : 0.34;
+        const spdFrac = Math.min(1.0, Math.max(0.24, hSpd / (isRun ? 12.8 : 6.2)));
+        const amp = (isRun ? 0.80 : 0.46) * spdFrac;
+        const armAmp = (isRun ? 0.72 : 0.36) * spdFrac;
         // Ground-planted forward/back leg stride (zero floating!)
         poseCyberBone(bm.lLeg, 1, 0, 0, -s * amp, false);
         poseCyberBone(bm.rLeg, 1, 0, 0,  s * amp, false);
@@ -336,6 +342,16 @@
           poseCyberBone(bm.lArm, 1, 0, 0, -0.86 * guard, false);
           poseCyberBone(bm.lArm, 0, 0, 1,  0.28 * guard, false);
           poseCyberBone(bm.lForeArm, 1, 0, 0, -1.96 * guard, false);
+        }
+      }
+      // Smoothly slerp from previous frame's quaternion to target pose (eliminates hard state snapping!)
+      const blendRate = f.attackAnim > 0 ? 28.0 : 16.0;
+      const blendAlpha = 1 - Math.exp(-blendRate * Math.max(0.001, dt));
+      for (const k in bm) {
+        const entry = bm[k];
+        if (entry._prevQ) {
+          entry._prevQ.slerp(entry.bone.quaternion, blendAlpha);
+          entry.bone.quaternion.copy(entry._prevQ);
         }
       }
     }
@@ -717,7 +733,10 @@
       if (!f.mixer || !f.actions || !f.actions[nextName]) return;
       const next = f.actions[nextName];
       next.timeScale = timeScale;
-      if (f.activeActionName === nextName) return;
+      if (f.activeActionName === nextName) {
+        if (nextName === 'punch') next.reset().setEffectiveTimeScale(timeScale).setEffectiveWeight(1).play();
+        return;
+      }
       const prev = f.actions[f.activeActionName];
       next.reset().setEffectiveTimeScale(timeScale).setEffectiveWeight(1).play();
       if (prev) prev.crossFadeTo(next, fadeSec, false);

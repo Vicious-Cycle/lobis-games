@@ -21,9 +21,12 @@
         new THREE.BoxGeometry(3.85, 2.28, 0.16),
         new THREE.MeshLambertMaterial({ color: 0xf59e0b })
       );
-      const tex = new THREE.TextureLoader().load('assets/zara-portrait.jpg?v=20261219e');
-      tex.encoding = THREE.sRGBEncoding;
-      const faceMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+      if (!window._zaraPortraitTex) {
+        const t = new THREE.TextureLoader().load('assets/zara-portrait.jpg?v=20261219e');
+        t.encoding = THREE.sRGBEncoding;
+        window._zaraPortraitTex = markSharedResource(t);
+      }
+      const faceMat = new THREE.MeshBasicMaterial({ map: window._zaraPortraitTex, side: THREE.DoubleSide });
       const front = new THREE.Mesh(new THREE.PlaneGeometry(3.60, 2.02), faceMat);
       front.position.z = 0.095;
       const back = new THREE.Mesh(new THREE.PlaneGeometry(3.60, 2.02), faceMat);
@@ -52,7 +55,7 @@
       // Update billboard placement comments & spawn rivals cleanly around the boulevard!
       const wallPeekers = [
         { key: 'babak', mesh: createHumanSkinnedMesh('npc', { topColor: 0xca8a04, mustache: true }), basePos: new THREE.Vector3(-28, 0, -45.2), yaw: 0, line: 'رامین پسرم نقطه اتصال می‌زنی؟', bubble: reg('بابک', '#eab308') },
-        { key: 'javad', mesh: createHumanSkinnedMesh('npc', { topColor: 0x0284c7, mustache: true }), basePos: new THREE.Vector3(28, 0, -45.2), yaw: 0, line: 'محمدحسین پسر گلم نگران نباش الان پول می‌زنم حسابش دیگه کتکت نزنه!', bubble: reg('جواد', '#22d3ee') }
+        { key: 'javad', mesh: createHumanSkinnedMesh('npc', { topColor: 0x0284c7, mustache: true }), basePos: new THREE.Vector3(16.5, 0, -45.2), yaw: 0, line: 'محمدحسین پسر گلم نگران نباش الان پول می‌زنم حسابش دیگه کتکت نزنه!', bubble: reg('جواد', '#22d3ee') }
       ];
       // KHODAKHAST: now walks along the boulevard sidewalk looking for Mahdi Femboy!
       const khodakhast = createHumanSkinnedMesh('npc', { topColor: 0x4d7c0f, pantsColor: 0x1e293b, mustache: true });

@@ -2,7 +2,7 @@
     const container = document.getElementById('game-container');
     const scene = new THREE.Scene();
     const isTouchMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    const initFov = window.innerHeight > window.innerWidth ? 62 : 55;
+    let initFov = window.innerHeight > window.innerWidth ? 62 : 55;
     const camera = new THREE.PerspectiveCamera(initFov, window.innerWidth / window.innerHeight, 0.4, 850);
     const renderer = new THREE.WebGLRenderer({ antialias: !isTouchMobile, powerPreference: 'high-performance' });
     // Merges all untextured solid-color MeshLambertMaterial children of a static Group into 1 single Draw Call!
@@ -73,6 +73,7 @@
         } catch (_) {}
       };
 
+      const packedMeshes = [];
       for (let i = 0; i < meshes.length; i++) {
         const { mesh, mat } = meshes[i];
         const geo = mesh.geometry;
@@ -97,6 +98,7 @@
 
         const colIdx = i % cols, rowIdx = Math.floor(i / cols);
         if (rowIdx >= rows) break;
+        packedMeshes.push(mesh);
         const dx = colIdx * cellW + pad;
         const dy = rowIdx * cellH + pad;
         const dw = cellW - pad * 2;
@@ -201,10 +203,10 @@
       mergedMesh.name = 'city_merged_1dc';
       mergedMesh.frustumCulled = false;
 
-      // Hide originals (keep _roadsGroundMesh live for getGroundY raycasting at 0 draw calls!)
-      meshes.forEach(({ mesh }) => { mesh.visible = false; });
+      // Hide ONLY meshes actually packed into the atlas (keep overflow meshes >20 visible!)
+      packedMeshes.forEach((mesh) => { mesh.visible = false; });
       cityRoot.add(mergedMesh);
-      window._cityMergedDrawCalls = 1;
+      window._cityMergedDrawCalls = 1 + Math.max(0, meshes.length - packedMeshes.length);
       return mergedMesh;
     }
 

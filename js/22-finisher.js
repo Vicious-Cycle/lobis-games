@@ -12,11 +12,28 @@
       if (el) el.classList.remove('show');
       if (vig) vig.classList.remove('show');
     }
+    function abortMortalFinisher() {
+      if (finisherState.active) {
+        const tf = finisherState.targetFighter;
+        const tn = finisherState.targetNpc;
+        if (tf && tf.root) { tf.pos.y = 0; tf.root.position.y = 0; tf.root.rotation.x = 0; }
+        if (tn && tn.obj && tn.obj.root) { tn.obj.root.position.y = 0; tn.obj.root.rotation.x = 0; }
+        if (player && player.root) { player.pos.y = 0; player.root.position.y = 0; }
+      }
+      finisherState.active = false;
+      finisherState.timer = 0;
+      finisherState.phase = 0;
+      finisherState.targetFighter = null;
+      finisherState.targetNpc = null;
+      hideMkBanner();
+    }
     function findFinisherTarget(maxDist = 9.5) {
       if (!player || state.activeCar || player.dead) return null;
       let best = null, bestD = maxDist;
       for (const f of fighters) {
-        if (!f || f.isPlayer || f.team === 'heroes' || f.type === 'shahrokh' || f.type === 'yasin' || f.dead || f.imprisoned) continue;
+        if (!f || f.isPlayer || f.team === 'heroes' || f.type === 'shahrokh' || f.type === 'yasin' || f.dead || f.imprisoned || !isFighterVisible(f)) continue;
+        const canFinish = (f.hp <= f.maxHp * 0.40) || f.stunTimer > 0 || f.cagedTimer > 0;
+        if (!canFinish) continue;
         const d = player.pos.distanceTo(f.pos);
         if (d < bestD) { bestD = d; best = { type: 'fighter', obj: f, pos: f.pos, name: f.name }; }
       }
@@ -31,10 +48,15 @@
     }
     function triggerMortalFinisher() {
       if (getGamePhase() === 'CUTSCENE' || getGamePhase() === 'LOBBY' || getGamePhase() === 'ENDED') return;
+      if (typeof isAbilityUnlocked === 'function' && !isAbilityUnlocked('finisher')) return;
       if (finisherState.active || state.activeCar || !player || player.dead || state.finisherCd > 0) return;
       if (state.activeTalk) closeTalkPanel();
       const tgt = findFinisherTarget(9.5);
-      if (!tgt) { showPopText(player.pos, 'کسی نزدیک نیست برای فینیشر!', '#fb7185'); return; }
+      if (!tgt) {
+        const nearStrong = getNearestEnemy(player, 9.5, true);
+        showPopText(player.pos, nearStrong ? 'حریف رو اول ضعیف کن (زیر ۴۰٪ جون)!' : 'کسی نزدیک نیست برای فینیشر!', '#fb7185');
+        return;
+      }
       if (tgt.type === 'fighter' && tgt.obj && (tgt.obj.team === 'heroes' || tgt.obj.type === 'shahrokh' || tgt.obj.type === 'yasin')) return;
       finisherState.active = true;
       finisherState.timer = 3.60;
@@ -153,7 +175,7 @@
       ['pointerdown', 'touchstart'].forEach((ev) => qsBtnEl.addEventListener(ev, (e) => e.stopPropagation()));
       qsBtnEl.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (state.screen !== 'playing' || !player) return;
+        if (state.screen !== 'playing' || !player || player.dead) return;
         const mode = window._lastQsMode;
         if (mode === 'sharbat') {
           if (state.coins < 10) {
@@ -185,11 +207,14 @@
           showPopText(player.pos, '⚡ تراپی انجام شد! انرژی ۱۰۰٪', '#38bdf8');
           lockNpcBubble('ghava', 'بسیار عالی! حالا حس می‌کنی سبک شدی، نه؟', 4.5);
           const pBank = DIALOGUES[player.type] || { name: 'تو', letter: 'ش', color: '#e85d3f' };
+          const _therapySid = window._talkSessionId || 0;
           setTimeout(() => {
-            if (state.screen !== 'playing' || !player) return;
-            dlgAvatar.textContent = pBank.letter; dlgAvatar.style.background = pBank.color;
-            dlgSpeaker.textContent = pBank.name; dlgSpeaker.style.color = pBank.color;
-            dlgText.textContent = 'چرا حس می‌کنم حالم بدتر شد؟! 😂'; dlgBox.classList.add('show');
+            if (state.screen !== 'playing' || !player || player.dead || (window._talkSessionId || 0) !== _therapySid) return;
+            if (dlgAvatar && dlgSpeaker && dlgText && dlgBox) {
+              dlgAvatar.textContent = pBank.letter; dlgAvatar.style.background = pBank.color;
+              dlgSpeaker.textContent = pBank.name; dlgSpeaker.style.color = pBank.color;
+              dlgText.textContent = 'چرا حس می‌کنم حالم بدتر شد؟! 😂'; dlgBox.classList.add('show');
+            }
             state.dialogueTimer = 4.2;
             showPopText(player.pos, 'چرا حس می‌کنم حالم بدتر شد؟! 😂', '#fde047');
           }, 1800);

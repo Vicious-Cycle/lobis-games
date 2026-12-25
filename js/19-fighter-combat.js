@@ -5,7 +5,7 @@
       scene.add(model.root);
 
       const isHero = team === 'heroes';
-      const maxHp = isPlayer ? 260 : isHero ? 240 : (state.selectedMode === 'survival' ? 280 + state.wave * 40 : 420);
+      const maxHp = isPlayer ? 260 : isHero ? 240 : (state.selectedMode === 'survival' ? 240 + state.wave * 35 : 300);
 
       const labelEl = document.createElement('div');
       labelEl.className = 'float-tag';
@@ -26,7 +26,7 @@
         walkPhase: 0, attackAnim: 0, whipAnim: 0, hitFlash: 0, stunTimer: 0, tumble: 0,
         cagedTimer: 0, cageCenter: new THREE.Vector3(), cageMesh: null,
         imprisoned: false, prisonTimer: 0, prisonMesh: null, dead: false,
-        aiCooldown: 0.6 + Math.random() * 0.6, comboStep: 0,
+        aiCooldown: 0.6 + Math.random() * 0.6, comboStep: 0, comboResetTimer: 0, punchBuffer: 0, pendingPunch: null,
         cooldowns: { punch: 0, whip: 0, cage: 0, prison: 0, dash: 0, combo: 0 }
       };
       fighters.push(f);
@@ -41,13 +41,17 @@
         if (f.prisonMesh) scene.remove(f.prisonMesh);
         if (f.labelEl && f.labelEl.parentNode) f.labelEl.parentNode.removeChild(f.labelEl);
       });
-      fighters = []; cages = []; activeWhip = null; whipInst.visible = false;
+      fighters = []; cages = []; activeWhip = null; if (Array.isArray(activeWhips)) activeWhips.length = 0; whipInst.visible = false;
       activeEffects.forEach(e => { fxGroup.remove(e.mesh); if (e.mesh.material) e.mesh.material.dispose(); }); activeEffects = [];
       for (let i = 0; i < MAX_PARTICLES; i++) {
         particlePool[i].active = false; pDummy.position.set(0, -99, 0); pDummy.scale.setScalar(0.0001); pDummy.updateMatrix();
         pInstMesh.setMatrixAt(i, pDummy.matrix);
       }
       pInstMesh.instanceMatrix.needsUpdate = true;
+      if (typeof forceResetDoom === 'function') forceResetDoom();
+      if (typeof abortMortalFinisher === 'function') abortMortalFinisher();
+      if (typeof clearNpcBubbleLocks === 'function') clearNpcBubbleLocks();
+      if (typeof talkPromptEl !== 'undefined' && talkPromptEl) talkPromptEl.style.display = 'none';
       clearAmbientCast();
     }
 
@@ -96,10 +100,14 @@
       state.shakeTimer = Math.max(state.shakeTimer, duration);
     }
 
+    function isFighterVisible(f) {
+      return !!(f && f.root && f.root.parent && f.root.visible);
+    }
+
     function getNearestEnemy(attacker, maxRange = 30, includeCaged = true) {
       let best = null, bestD = maxRange;
       for (const f of fighters) {
-        if (f.team === attacker.team || f.dead || f.imprisoned) continue;
+        if (f.team === attacker.team || f.dead || f.imprisoned || !isFighterVisible(f)) continue;
         if (!includeCaged && f.cagedTimer > 0) continue;
         const d = attacker.pos.distanceTo(f.pos);
         if (d < bestD) { bestD = d; best = f; }
@@ -108,8 +116,9 @@
     }
 
     function damageTarget(attacker, target, dmg, knockForce, liftForce, tagText = null, tagColor = '#facc15') {
-      if (target.dead || target.imprisoned) return;
+      if (target.dead || target.imprisoned || !isFighterVisible(target)) return;
       if (target.isPlayer && typeof isDoomCutsceneActive === 'function' && isDoomCutsceneActive()) return;
+      if (target.isPlayer && typeof finisherState !== 'undefined' && finisherState.active) return;
       if (target.dashIFrame > 0 && attacker && attacker.team !== target.team) {
         showPopText(target.pos, 'جاخالی!', '#38bdf8');
         spawnParticles(target.pos, 0x38bdf8, 5, 5);
@@ -131,6 +140,10 @@
         target.vel.x += push.x * knockForce; target.vel.z += push.z * knockForce;
         target.vel.y = Math.max(target.vel.y, liftForce);
         if (liftForce >= 7) target.tumble = Math.min(1.4, target.tumble + 0.9);
+        if (dmg > 0 && target.team === 'rivals') {
+          target.stunTimer = Math.max(target.stunTimer, knockForce >= 12 ? 0.36 : 0.22);
+          target.pendingPunch = null;
+        }
       }
       if (attacker.isPlayer && (dmg >= 24 || knockForce >= 12)) {
         state.hitStop = dmg >= 34 ? 0.042 : 0.032;
@@ -168,31 +181,20 @@
       if (attacker.isPlayer && target.team === 'rivals' && dmg > 0) onCampaignFighterHit(target.type);
     }
 
-    function doPunch(f) {
-      if (f.cooldowns.punch > 0 || f.stunTimer > 0 || f.dead) return;
-      f.cooldowns.punch = f.isPlayer ? 0.34 : 0.72; f._punchDur = 0.34; f.attackAnim = 0.34; f.comboStep = (f.comboStep + 1) % 3;
-      const isHeavy = f.comboStep === 0;
-      const near = getNearestEnemy(f, f.isPlayer ? 6.2 : 5.4);
-      if (near) {
-        const dxN = near.pos.x - f.pos.x, dzN = near.pos.z - f.pos.z;
-        const dN = Math.max(0.01, Math.hypot(dxN, dzN));
-        f.yaw = Math.atan2(dxN, dzN);
-        // Snappy combat lunge toward target so punches connect cleanly!
-        if (f.isPlayer && dN > 1.8 && dN <= 6.2) {
-          const lunge = isHeavy ? 11.5 : 8.2;
-          f.vel.x += (dxN / dN) * lunge;
-          f.vel.z += (dzN / dN) * lunge;
-        }
-      }
+    function _resolvePunchHit(f, isHeavy) {
+      if (!f || f.dead || f.stunTimer > 0 || f.imprisoned || f.cagedTimer > 0) return;
       sfx.playPunch(isHeavy, f.isPlayer ? null : f.pos);
       if (f.isPlayer && isHeavy) addScreenShake(0.28, 0.14);
-
+      const fx = Math.sin(f.yaw), fz = Math.cos(f.yaw);
       let hit = false;
       for (const t of fighters) {
-        if (t.team === f.team || t.dead || t.imprisoned) continue;
-        if (f.pos.distanceTo(t.pos) <= 4.4) {
-          const dmg = f.isPlayer ? Math.round((isHeavy ? 34 : 22) * getPowerMult()) : (f.team === 'heroes' ? (isHeavy ? 9 : 6) : (f.panicMode ? 14 : 8));
-          damageTarget(f, t, dmg, isHeavy ? 15 : 8, isHeavy ? 8 : 3.5, (f.isPlayer && isHeavy) ? `مشت سنگین -${dmg}` : (dmg > 0 ? `-${dmg}` : null), isHeavy ? '#fb923c' : '#fde047');
+        if (t.team === f.team || t.dead || t.imprisoned || !isFighterVisible(t)) continue;
+        const dx = t.pos.x - f.pos.x, dz = t.pos.z - f.pos.z;
+        const dist = Math.hypot(dx, dz);
+        const dot = (dx * fx + dz * fz) / Math.max(0.01, dist);
+        if (dist <= 4.15 && (dot > 0.35 || dist < 1.35)) {
+          const dmg = f.isPlayer ? Math.round((isHeavy ? 42 : 26) * getPowerMult()) : (f.team === 'heroes' ? (isHeavy ? 12 : 8) : (f.panicMode ? 14 : 8));
+          damageTarget(f, t, dmg, isHeavy ? 15 : 8.5, isHeavy ? 7.5 : 3.2, (f.isPlayer && isHeavy) ? `مشت سنگین -${dmg}` : (dmg > 0 ? `-${dmg}` : null), isHeavy ? '#fb923c' : '#fde047');
           hit = true;
         }
       }
@@ -200,12 +202,46 @@
       if (hit && f.team === 'heroes') { f.energy = Math.min(100, f.energy + 10); if (Math.random() < 0.3) triggerDialogue(f.type, 'punch'); }
     }
 
+    function doPunch(f) {
+      if (!f || f.dead || f.stunTimer > 0) return;
+      if (f.cooldowns.punch > 0) {
+        if (f.isPlayer && f.cooldowns.punch <= 0.16) f.punchBuffer = 0.16;
+        return;
+      }
+      f.punchBuffer = 0;
+      f.cooldowns.punch = f.isPlayer ? 0.34 : 0.78;
+      f._punchDur = 0.34;
+      f.attackAnim = 0.34;
+      f.comboStep = (f.comboStep + 1) % 3;
+      f.comboResetTimer = 1.8;
+      const isHeavy = f.comboStep === 0;
+      const near = getNearestEnemy(f, f.isPlayer ? 6.0 : 5.2);
+      if (near) {
+        const dxN = near.pos.x - f.pos.x, dzN = near.pos.z - f.pos.z;
+        const dN = Math.max(0.01, Math.hypot(dxN, dzN));
+        f.yaw = Math.atan2(dxN, dzN);
+        // Snappy combat lunge toward target so punches connect cleanly!
+        if (f.isPlayer && dN > 1.8 && dN <= 6.0) {
+          const lunge = isHeavy ? 10.5 : 7.6;
+          f.vel.x += (dxN / dN) * lunge;
+          f.vel.z += (dzN / dN) * lunge;
+        }
+      }
+      // Windup & Telegraph: brief responsive windup for player, readable telegraph for enemies!
+      const windup = f.isPlayer ? (isHeavy ? 0.085 : 0.055) : (f.panicMode ? 0.19 : 0.26);
+      if (!f.isPlayer && f.team === 'rivals') {
+        f.hitFlash = Math.max(f.hitFlash, 0.14);
+        spawnParticles(_tmpVecA.set(f.pos.x, 1.8, f.pos.z), 0xf43f5e, 4, 4.5);
+      }
+      f.pendingPunch = { timer: windup, isHeavy };
+    }
+
     function applyWhipHit(f, yaw) {
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       for (const t of fighters) {
-        if (t.team === f.team || t.dead || t.imprisoned) continue;
+        if (t.team === f.team || t.dead || t.imprisoned || !isFighterVisible(t)) continue;
         const dx = t.pos.x - f.pos.x, dz = t.pos.z - f.pos.z, dist = Math.hypot(dx, dz);
-        if (dist <= 13.0 && ((dx * fx + dz * fz) / Math.max(0.1, dist) > 0.48 || dist < 3.5)) {
+        if (dist <= 9.8 && ((dx * fx + dz * fz) / Math.max(0.1, dist) > 0.48 || dist < 2.2)) {
           t.stunTimer = Math.max(t.stunTimer, 1.8);
           const dmg = f.isPlayer ? Math.round(42 * getPowerMult()) : 12;
           damageTarget(f, t, dmg, 13, 8.5, `ضربه شلاق -${dmg}`, '#fbbf24');
@@ -217,9 +253,10 @@
       if (ambientNpcs && ambientNpcs.whippables) {
         const screams = ['آخ! وای نزن!', 'غلط کردم فرار!', 'یا ابوالفضل شلاق خورد!', 'وای مامانم کمک!', 'الان به بابام میگم!'];
         ambientNpcs.whippables.forEach((w) => {
+          if (!w || !w.obj || !w.obj.root || !w.obj.root.parent || !w.obj.root.visible) return;
           const rp = w.obj.root.position;
           const dx = rp.x - f.pos.x, dz = rp.z - f.pos.z, dist = Math.hypot(dx, dz);
-          if (dist <= 13.5 && ((dx * fx + dz * fz) / Math.max(0.1, dist) > 0.35 || dist < 4.2)) {
+          if (dist <= 10.0 && ((dx * fx + dz * fz) / Math.max(0.1, dist) > 0.40 || dist < 2.4)) {
             const len = Math.max(0.1, dist);
             w._fleeX = dx / len; w._fleeZ = dz / len;
             w._fleeTimer = 3.2;
@@ -277,7 +314,7 @@
             { npc: ambientNpcs.mahdiElev, msg: 'داداش ما خودی هستیم!' },
             { npc: ambientNpcs.mohammadehsan, msg: 'رفیقیم داداش، شلاقو ببر سمت بقیه!' }
           ].forEach((al) => {
-            if (!al.npc) return;
+            if (!al.npc || !al.npc.root || !al.npc.root.parent || !al.npc.root.visible) return;
             const rp = al.npc.root.position;
             if (rp.distanceTo(f.pos) <= 9.5) showPopText(rp, al.msg, '#34d399');
           });
@@ -292,7 +329,7 @@
       if (t) f.yaw = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z);
       sfx.playWhipWhoosh(f.isPlayer ? null : f.pos);
       setFighterAnim(f, 'punch', 0.05, 1.45);
-      activeWhip = { attacker: f, yaw: f.yaw, age: 0, duration: 0.38, cracked: false };
+      spawnActiveWhip(f, f.yaw, 0.38);
       if (f.isPlayer) { state.specialsUsed++; addScreenShake(0.32, 0.18); triggerDialogue(f.type, 'whip', true); scheduleAllyBanter(0.35); }
     }
 
@@ -335,7 +372,7 @@
         t.imprisoned = true; t.prisonTimer = 9999; state.capturedCount++; state.score += 300; addCoins(120);
         showPopText(t.pos, 'زندانی ابدی شد! +120', '#c084fc');
       } else {
-        t.prisonTimer = 6.0; t.stunTimer = 6.0; state.capturedCount++;
+        t.prisonTimer = 6.0; t.stunTimer = 6.0;
         damageTarget(f, t, 55, 0, 0, 'حبس در زندان -55', '#c084fc');
       }
       spawnShockwave(t.pos, 0xc084fc, 8.8, 0.48);
@@ -348,7 +385,8 @@
       f.cooldowns.dash = f.isPlayer ? 1.55 * getDashCdMult() : 1.65;
       f.dashIFrame = f.isPlayer ? 0.28 : 0.18;
       sfx.playDash(f.isPlayer ? null : f.pos);
-      f.vel.x += Math.sin(f.yaw) * 22.5; f.vel.z += Math.cos(f.yaw) * 22.5; f.vel.y = 3.5;
+      f.dashTimer = 0.24;
+      f.vel.x += Math.sin(f.yaw) * 24.5; f.vel.z += Math.cos(f.yaw) * 24.5;
       spawnParticles(f.pos, 0x34d399, 8, 5.5);
     }
 

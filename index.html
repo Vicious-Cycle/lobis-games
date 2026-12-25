@@ -3,6 +3,60 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <style id="boot-inline-style">
+    html, body { background: #070b14 !important; margin: 0; padding: 0; overflow: hidden; }
+    #boot-loader {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 35%, #162038 0%, #090e1a 62%, #050810 100%);
+      color: #f8fafc; font-family: 'Vazirmatn', Tahoma, system-ui, sans-serif;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+      padding: 24px; text-align: center; direction: rtl;
+    }
+    #boot-loader.boot-done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .boot-card {
+      width: min(380px, 90vw);
+      background: rgba(12, 18, 32, 0.86);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 18px; padding: 26px 22px 22px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72), 0 0 36px rgba(245, 185, 66, 0.12);
+    }
+    .boot-badge {
+      display: inline-block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em;
+      color: #fde047; background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.35); border-radius: 999px;
+      padding: 3px 12px; margin-bottom: 10px;
+    }
+    .boot-title {
+      font-size: 1.45rem; font-weight: 900; margin: 0 0 6px;
+      background: linear-gradient(135deg, #ffffff 0%, #fde68a 55%, #f59e0b 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .boot-sub { font-size: 0.78rem; color: #94a3b8; margin: 0 0 18px; }
+    .boot-bar-wrap {
+      width: 100%; height: 10px; border-radius: 999px; overflow: hidden;
+      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .boot-bar-fill {
+      height: 100%; width: 6%; border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #facc15, #fb923c);
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+      transition: width 0.22s ease;
+    }
+    .boot-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 10px; font-size: 0.74rem; color: #cbd5e1; gap: 8px;
+    }
+    #boot-pct { font-weight: 900; color: #fde047; direction: ltr; }
+    #boot-skip-btn {
+      margin-top: 14px; display: none;
+      background: rgba(250, 204, 21, 0.16); color: #fef08a;
+      border: 1px solid rgba(250, 204, 21, 0.45); border-radius: 10px;
+      padding: 7px 16px; font-family: inherit; font-size: 0.76rem; font-weight: 800; cursor: pointer;
+    }
+    #boot-skip-btn.show { display: inline-block; }
+  </style>
   <title>شهر رفقای دوست‌داشتنی v4.46 | بازی سه‌بعدی جهان‌باز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,6 +70,116 @@
   <link rel="stylesheet" href="css/03-theme-gtav.css?v=4.46">
 </head>
 <body>
+  <!-- Zero-Flash Preloader & Asset Progress Screen -->
+  <div id="boot-loader" role="status" aria-live="polite">
+    <div class="boot-card">
+      <div class="boot-badge" id="boot-badge">نسخه بهینه‌شده · کشینگ هوشمند</div>
+      <h1 class="boot-title">شهر رفقای دوست‌داشتنی</h1>
+      <p class="boot-sub">در حال آماده‌سازی شهر سه‌بعدی و کاراکترها...</p>
+      <div class="boot-bar-wrap"><div class="boot-bar-fill" id="boot-bar-fill"></div></div>
+      <div class="boot-meta">
+        <span id="boot-status">در حال بارگذاری موتور سه‌بعدی...</span>
+        <span id="boot-pct">6%</span>
+      </div>
+      <button type="button" id="boot-skip-btn" onclick="window._bootTracker && window._bootTracker.finish(true)">ورود سریع به بازی</button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+      var startTs = performance.now();
+      var doneMap = {};
+      var cityRatio = 0;
+      var engineReady = false;
+      var finished = false;
+      var renderedAfterReady = 0;
+      var requiredKeys = ['city', 'rig_base', 'rig_mahdi', 'rig_female', 'rig_doom', 'rig_cyberpunk', 'anim_mixamo', 'anim_cyber'];
+
+      function setUI(pct, text) {
+        var bar = document.getElementById('boot-bar-fill');
+        var pctEl = document.getElementById('boot-pct');
+        var stEl = document.getElementById('boot-status');
+        var p = Math.max(6, Math.min(100, Math.round(pct)));
+        if (bar) bar.style.width = p + '%';
+        if (pctEl) pctEl.textContent = p + '%';
+        if (stEl && text) stEl.textContent = text;
+      }
+
+      function computeProgress() {
+        var rigCount = 0;
+        for (var i = 1; i < requiredKeys.length; i++) {
+          if (doneMap[requiredKeys[i]]) rigCount++;
+        }
+        var engPart = engineReady ? 14 : 6;
+        var cityPart = (doneMap.city ? 1 : Math.min(0.95, cityRatio)) * 46;
+        var rigPart = (rigCount / (requiredKeys.length - 1)) * 36;
+        var total = engPart + cityPart + rigPart;
+        var label = 'در حال بارگذاری موتور سه‌بعدی...';
+        if (engineReady && !doneMap.city) label = 'در حال دانلود و ساخت شهر سه‌بعدی...';
+        else if (doneMap.city && rigCount < requiredKeys.length - 1) label = 'در حال بارگذاری کاراکترها و انیمیشن‌ها (' + rigCount + '/' + (requiredKeys.length - 1) + ')...';
+        else if (doneMap.city && rigCount >= requiredKeys.length - 1) label = 'آماده‌سازی نهایی صحنه و شیدرها...';
+        setUI(total, label);
+      }
+
+      function isReady() {
+        for (var i = 0; i < requiredKeys.length; i++) {
+          if (!doneMap[requiredKeys[i]]) return false;
+        }
+        return engineReady;
+      }
+
+      function finish(forced) {
+        if (finished) return;
+        finished = true;
+        var elapsed = performance.now() - startTs;
+        var badge = document.getElementById('boot-badge');
+        if (!forced && elapsed < 900 && badge) badge.textContent = 'بارگذاری فوری از حافظه کش ⚡';
+        setUI(100, forced ? 'ورود به بازی...' : 'آماده است!');
+        var el = document.getElementById('boot-loader');
+        if (el) {
+          setTimeout(function () {
+            el.classList.add('boot-done');
+            setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 520);
+          }, forced ? 40 : 180);
+        }
+      }
+
+      // Show manual quick-enter button if network is slow (>5.5s), and auto-finish fail-safe at 13s
+      setTimeout(function () {
+        if (!finished) {
+          var btn = document.getElementById('boot-skip-btn');
+          if (btn) btn.classList.add('show');
+        }
+      }, 5500);
+      setTimeout(function () { if (!finished) finish(true); }, 13000);
+
+      window._bootTracker = {
+        onEngineReady: function () { engineReady = true; computeProgress(); },
+        onCityProgress: function (ratio) {
+          if (typeof ratio === 'number' && isFinite(ratio)) {
+            cityRatio = Math.max(cityRatio, Math.min(1, ratio));
+            computeProgress();
+          }
+        },
+        markDone: function (key) {
+          doneMap[key] = true;
+          computeProgress();
+        },
+        onFrameRendered: function () {
+          if (finished) return;
+          if (isReady()) {
+            renderedAfterReady++;
+            if (renderedAfterReady >= 2) finish(false);
+          }
+        },
+        finish: finish
+      };
+    })();
+  </script>
   <!-- Custom SVG Icon Sprite Definitions -->
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
     <defs>
@@ -39,7 +203,6 @@
       <symbol id="ico-shiraz" viewBox="0 0 24 24"><path d="M12 3c-3.5 3-5 5.5-5 8h10c0-2.5-1.5-5-5-8zM5 11v9h14v-9M10 20v-4a2 2 0 0 1 4 0v4"/></symbol>
       <symbol id="ico-swords" viewBox="0 0 24 24"><path d="M5 19l14-14M15 5h4v4M19 19L5 5M5 9V5h4"/></symbol>
       <symbol id="ico-flame" viewBox="0 0 24 24"><path d="M12 2c2.5 3.5 6 6.2 6 10.5a6 6 0 1 1-12 0c0-2.4 1.2-4.6 2.8-6.4.2 1.7 1.2 2.9 2.4 3.4C10.5 7 11.2 4.3 12 2z"/></symbol>
-      <symbol id="ico-bolt" viewBox="0 0 24 24"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/></symbol>
       <symbol id="ico-sound-on" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
       <symbol id="ico-sound-off" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M22 9l-6 6M16 9l6 6"/></symbol>
       <symbol id="ico-cam" viewBox="0 0 24 24"><rect x="2" y="7" width="14" height="10" rx="2"/><polygon points="16 10 22 7 22 17 16 14 16 10"/></symbol>
@@ -49,7 +212,6 @@
       <symbol id="ico-car" viewBox="0 0 24 24"><path d="M5 13l2-5h10l2 5"/><rect x="3" y="13" width="18" height="6" rx="2"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/><path d="M6 15.5h2M16 15.5h2"/></symbol>
       <symbol id="ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
-      <symbol id="ico-skull" viewBox="0 0 24 24"><path d="M12 2C7 2 3.5 5.6 3.5 10.2c0 2.7 1.3 5 3.3 6.5V20a1 1 0 0 0 1 1h8.4a1 1 0 0 0 1-1v-3.3c2-1.5 3.3-3.8 3.3-6.5C20.5 5.6 17 2 12 2zm-3 9.5a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm6 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zM9.5 17.5h1.5V20H9.5zm3.5 0h1.5V20H13z" fill="currentColor"/></symbol>
       <symbol id="ico-talk" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></symbol>
     </defs>
   </svg>

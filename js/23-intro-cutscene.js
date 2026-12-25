@@ -419,6 +419,11 @@
           if (rb.RightUpLeg) rb.RightUpLeg.rotation.x = Math.PI + runS * 0.65;
           if (rb.LeftLeg) rb.LeftLeg.rotation.x = Math.max(0, runC) * 0.92;
           if (rb.RightLeg) rb.RightLeg.rotation.x = Math.max(0, -runC) * 0.92;
+        } else {
+          if (rb.LeftUpLeg) rb.LeftUpLeg.rotation.x = 0;
+          if (rb.RightUpLeg) rb.RightUpLeg.rotation.x = 0;
+          if (rb.LeftLeg) rb.LeftLeg.rotation.x = 0;
+          if (rb.RightLeg) rb.RightLeg.rotation.x = 0;
         }
       }
       // Procedural fallback bones
@@ -805,7 +810,8 @@
           { from: 10.75, to: 12.75, speaker: 'مهدی فمبوی:', text: 'اینم محمدحسین خوشگل!' },
           { from: 12.75, to: 15.95, speaker: 'مهدی فمبوی:', text: 'اگه خواستی کارشو بکنی به خودم بگو...' },
         ];
-        const idx = subLines.findIndex((s) => t >= s.from && t < s.to);
+        const subT = (introState.audioMahdi && !introState.audioMahdi.paused && introState.audioMahdi.currentTime > 0.05) ? (3.10 + introState.audioMahdi.currentTime) : t;
+        const idx = subLines.findIndex((s) => subT >= s.from && subT < s.to);
         if (idx !== introState.lastSubIdx) {
           introState.lastSubIdx = idx;
           if (idx >= 0) {
@@ -1172,7 +1178,11 @@
     function finishIntroCutscene(silent = false) {
       if (!introState.active) return;
       introState.active = false;
+      activeWhip = null;
+      if (Array.isArray(activeWhips)) activeWhips.length = 0;
       whipInst.visible = false;
+      state.hitStop = 0;
+      state.shakeTimer = 0;
       _stopIntroVoices();
 
       if (introState.portalGroup) {
@@ -1214,7 +1224,26 @@
       });
       introState.runners = [];
       introState.tempExtras = [];
-      applyCampaignVisibility();
+      const _resetHeroIntroBones = (ent) => {
+        if (!ent) return;
+        if (ent.isCyberpunkRig && ent.cyberBones) {
+          for (const k in ent.cyberBones) {
+            const e = ent.cyberBones[k];
+            if (e && e.bone && e.restQ) e.bone.quaternion.copy(e.restQ);
+            if (e && e.bone && e.restP) e.bone.position.copy(e.restP);
+          }
+        } else if (ent.bones) {
+          const b = ent.bones;
+          if (b.torso) b.torso.rotation.set(0, 0, 0);
+          if (b.head) b.head.rotation.set(0, 0, 0);
+          if (b.leftArm) b.leftArm.rotation.set(0, 0, 0);
+          if (b.rightArm) b.rightArm.rotation.set(0, 0, 0);
+          if (b.leftLeg) b.leftLeg.rotation.set(0, 0, 0);
+          if (b.rightLeg) b.rightLeg.rotation.set(0, 0, 0);
+        }
+      };
+      _resetHeroIntroBones(player);
+      _resetHeroIntroBones(ally);
 
       if (player) {
         player.pos.copy(introState.gameplaySpawnPos);

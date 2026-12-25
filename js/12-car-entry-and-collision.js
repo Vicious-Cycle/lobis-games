@@ -399,42 +399,69 @@
           c.vz = nfz * fwdVel + nrz * latVel;
           c.speedCur = fwdVel;
 
-          c.pos.x += c.vx * dt;
-          c.pos.z += c.vz * dt;
-          // Elastic guardrail deflection (preserves parallel speed along highway barriers!)
+          const _moveStep = Math.hypot(c.vx, c.vz) * dt;
+          const _subSteps = _moveStep > 1.2 ? 3 : 1;
+          const _subDt = dt / _subSteps;
           const gMinX = CITY_BOUNDS.minX + c.radius, gMaxX = CITY_BOUNDS.maxX - c.radius;
           const gMinZ = CITY_BOUNDS.minZ + c.radius, gMaxZ = CITY_BOUNDS.maxZ - c.radius;
-          if (c.pos.x < gMinX) { c.pos.x = gMinX; if (c.vx < 0) c.vx = -c.vx * 0.28; c.vz *= 0.88; }
-          else if (c.pos.x > gMaxX) { c.pos.x = gMaxX; if (c.vx > 0) c.vx = -c.vx * 0.28; c.vz *= 0.88; }
-          if (c.pos.z < gMinZ) { c.pos.z = gMinZ; if (c.vz < 0) c.vz = -c.vz * 0.28; c.vx *= 0.88; }
-          else if (c.pos.z > gMaxZ) { c.pos.z = gMaxZ; if (c.vz > 0) c.vz = -c.vz * 0.28; c.vx *= 0.88; }
+          let _crashedThisFrame = false;
+          for (let _ss = 0; _ss < _subSteps; _ss++) {
+            c.pos.x += c.vx * _subDt;
+            c.pos.z += c.vz * _subDt;
+            // Elastic guardrail deflection (preserves parallel speed along highway barriers!)
+            if (c.pos.x < gMinX) { c.pos.x = gMinX; if (c.vx < 0) c.vx = -c.vx * 0.28; c.vz *= 0.88; }
+            else if (c.pos.x > gMaxX) { c.pos.x = gMaxX; if (c.vx > 0) c.vx = -c.vx * 0.28; c.vz *= 0.88; }
+            if (c.pos.z < gMinZ) { c.pos.z = gMinZ; if (c.vz < 0) c.vz = -c.vz * 0.28; c.vx *= 0.88; }
+            else if (c.pos.z > gMaxZ) { c.pos.z = gMaxZ; if (c.vz > 0) c.vz = -c.vz * 0.28; c.vx *= 0.88; }
 
-          // Realistic normal-based wall-slide & crash deflection with sparks!
-          for (let j = 0; j < obstacles.length; j++) {
-            const ob = obstacles[j];
-            if (ob.halfW) {
-              const cx = Math.max(ob.x - ob.halfW, Math.min(c.pos.x, ob.x + ob.halfW));
-              const cz = Math.max(ob.z - ob.halfD, Math.min(c.pos.z, ob.z + ob.halfD));
-              const dx = c.pos.x - cx, dz = c.pos.z - cz, dSq = dx * dx + dz * dz;
-              if (dSq < c.radius * c.radius && dSq > 0.0001) {
-                const d = Math.sqrt(dSq), ov = c.radius - d;
-                const nx = dx / d, nz = dz / d;
+            // Realistic normal-based wall-slide & tree/pole crash deflection with sparks!
+            for (let j = 0; j < obstacles.length; j++) {
+              const ob = obstacles[j];
+              let nx = 0, nz = 0, ov = 0, hitX = c.pos.x, hitZ = c.pos.z;
+              if (ob.halfW) {
+                const cx = Math.max(ob.x - ob.halfW, Math.min(c.pos.x, ob.x + ob.halfW));
+                const cz = Math.max(ob.z - ob.halfD, Math.min(c.pos.z, ob.z + ob.halfD));
+                const dx = c.pos.x - cx, dz = c.pos.z - cz, dSq = dx * dx + dz * dz;
+                if (dSq < c.radius * c.radius && dSq > 0.0001) {
+                  const d = Math.sqrt(dSq); ov = c.radius - d; nx = dx / d; nz = dz / d; hitX = cx; hitZ = cz;
+                }
+              } else if (ob.r) {
+                const dx = c.pos.x - ob.x, dz = c.pos.z - ob.z, minR = c.radius + ob.r, dSq = dx * dx + dz * dz;
+                if (dSq < minR * minR && dSq > 0.0001) {
+                  const d = Math.sqrt(dSq); ov = minR - d; nx = dx / d; nz = dz / d; hitX = ob.x + nx * ob.r; hitZ = ob.z + nz * ob.r;
+                }
+              }
+              if (ov > 0) {
                 c.pos.x += nx * ov; c.pos.z += nz * ov;
                 const vDotN = c.vx * nx + c.vz * nz;
                 if (vDotN < 0) {
-                  // Reflect inward normal component, keep smooth tangential slide!
                   const vnX = nx * vDotN, vnZ = nz * vDotN;
                   const vtX = c.vx - vnX, vtZ = c.vz - vnZ;
                   c.vx = vtX * 0.86 - vnX * 0.28;
                   c.vz = vtZ * 0.86 - vnZ * 0.28;
                   c.speedCur = c.vx * nfx + c.vz * nfz;
-                  if (Math.abs(vDotN) > 6.5) {
+                  if (!_crashedThisFrame && Math.abs(vDotN) > 6.5) {
+                    _crashedThisFrame = true;
                     const hitStrength = Math.min(1.0, (Math.abs(vDotN) - 6.0) / 18.0);
                     addScreenShake(0.18 + hitStrength * 0.45, 0.16);
                     sfx.playCarCrash(c.pos, hitStrength);
-                    spawnParticles(_tmpVecA.set(cx, 0.9, cz), 0xfde047, 6 + Math.round(hitStrength * 8), 9);
+                    spawnParticles(_tmpVecA.set(hitX, 0.9, hitZ), 0xfde047, 6 + Math.round(hitStrength * 8), 9);
                   }
                 }
+              }
+            }
+            // Car-to-car separation
+            for (let oc = 0; oc < drivableCars.length; oc++) {
+              const other = drivableCars[oc];
+              if (!other || other === c) continue;
+              const dx = c.pos.x - other.pos.x, dz = c.pos.z - other.pos.z;
+              const minR = c.radius + other.radius, dSq = dx * dx + dz * dz;
+              if (dSq < minR * minR && dSq > 0.0001) {
+                const d = Math.sqrt(dSq), ov = minR - d, nx = dx / d, nz = dz / d;
+                c.pos.x += nx * ov * 0.6; c.pos.z += nz * ov * 0.6;
+                other.pos.x -= nx * ov * 0.4; other.pos.z -= nz * ov * 0.4;
+                const vDotN = c.vx * nx + c.vz * nz;
+                if (vDotN < 0) { c.vx -= nx * vDotN * 1.25; c.vz -= nz * vDotN * 1.25; c.speedCur = c.vx * nfx + c.vz * nfz; }
               }
             }
           }
@@ -650,8 +677,14 @@
             player.pos.copy(c.pos);
             player.yaw = c.yaw;
           }
-          const spEl = document.getElementById('speed-val');
-          if (spEl) spEl.textContent = String(Math.round(Math.abs(c.speedCur) * 3.6));
+          if (!window._hudSpeedEl) window._hudSpeedEl = document.getElementById('speed-val');
+          if (window._hudSpeedEl) {
+            const spStr = String(Math.round(Math.abs(c.speedCur) * 3.6));
+            if (window._hudLastSpeedStr !== spStr) {
+              window._hudLastSpeedStr = spStr;
+              window._hudSpeedEl.textContent = spStr;
+            }
+          }
         } else if (c.cruise) {
           // Smooth cruising along Ring Boulevard / Outer Loop
           const half = c.lane;
@@ -667,6 +700,7 @@
           });
         }
 
+        if (typeof getGroundY === 'function') c.pos.y = getGroundY(c.pos.x, c.pos.z, c);
         c.group.position.copy(c.pos);
         c.group.rotation.y = c.yaw;
         // Distance-cull small spinning wheel meshes far from camera (saves 16-24 Draw Calls!)

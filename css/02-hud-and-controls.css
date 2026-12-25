@@ -120,10 +120,12 @@
     /* ==================== COMPACT DIALOGUE BAR (NEVER OVERLAPS HUD) ==================== */
     #dialogue-box {
       position: absolute;
-      top: 118px;
+      top: auto;
+      bottom: max(36px, calc(env(safe-area-inset-bottom, 0px) + 34px));
       left: 50%;
-      transform: translate3d(-50%, -6px, 0);
-      width: min(350px, 88vw);
+      transform: translate3d(-50%, 8px, 0);
+      width: min(380px, 88vw);
+      z-index: 22;
       background: rgba(12, 18, 34, 0.92);
       border: 1px solid rgba(255, 210, 100, 0.55);
       border-radius: 13px;
@@ -583,7 +585,6 @@
     #mission-banner .mb-ch { font-size: 0.64rem; font-weight: 900; color: #facc15; letter-spacing: 0.5px; }
     #mission-banner .mb-title { font-size: 1.05rem; font-weight: 900; color: #ffffff; margin-top: 2px; }
     #mission-banner .mb-sub { font-size: 0.72rem; font-weight: 700; color: #fde68a; margin-top: 4px; }
-    #dialogue-box { display: none !important; }
 
     .upg-list { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
     .upg-card {
@@ -625,13 +626,14 @@
       .kb-hint { display: none; }
       .hero-grid { grid-template-columns: 1fr; }
       .lobby-card { padding: 12px; }
+      #dialogue-box { top: auto; bottom: max(224px, calc(env(safe-area-inset-bottom, 0px) + 216px)); max-width: 90vw; font-size: 0.78rem; }
     }
     @media (max-width: 480px) {
       #action-pad { transform: scale(0.86); transform-origin: bottom right; }
       #joystick-zone { transform: scale(0.86); transform-origin: bottom left; }
       #quick-service-btn { bottom: 206px; font-size: 0.74rem; padding: 7px 14px; max-width: 92vw; }
-      #combo-hud { top: 102px; right: 8px; padding: 4px 8px; }
-      #dialogue-box { top: 112px; max-width: 92vw; font-size: 0.78rem; }
+      #combo-hud { top: calc(env(safe-area-inset-top, 0px) + 148px); right: 8px; padding: 4px 8px; }
+      #dialogue-box { top: auto; bottom: max(236px, calc(env(safe-area-inset-bottom, 0px) + 228px)); max-width: 92vw; font-size: 0.76rem; }
       .hud-left-tools { gap: 4px; }
       .hud-left-tools .icon-btn { width: 26px; height: 26px; border-radius: 7px; }
       .hud-center { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 94px); right: 8px; left: auto; width: auto; max-width: 56vw; align-items: flex-end; z-index: 25; gap: 3px; }

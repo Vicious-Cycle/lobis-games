@@ -26,6 +26,30 @@
 
       if (f.team === 'heroes' && !f.dead) f.energy = Math.min(100, f.energy + dt * 6.8 * (f.isPlayer ? getEnergyMult() : 1));
       if (f.dodgeCd > 0) f.dodgeCd = Math.max(0, f.dodgeCd - dt);
+      if (f.dashTimer > 0) f.dashTimer = Math.max(0, f.dashTimer - dt);
+      if (f.comboResetTimer > 0) {
+        f.comboResetTimer = Math.max(0, f.comboResetTimer - dt);
+        if (f.comboResetTimer === 0) f.comboStep = 0;
+      }
+      if (f.pendingPunch) {
+        if (f.dead || f.stunTimer > 0 || f.imprisoned || f.cagedTimer > 0) {
+          f.pendingPunch = null;
+        } else {
+          f.pendingPunch.timer -= dt;
+          if (f.pendingPunch.timer <= 0) {
+            const _pp = f.pendingPunch;
+            f.pendingPunch = null;
+            _resolvePunchHit(f, _pp.isHeavy);
+          }
+        }
+      }
+      if (f.punchBuffer > 0) {
+        f.punchBuffer = Math.max(0, f.punchBuffer - dt);
+        if (f.cooldowns.punch <= 0 && !f.dead && f.stunTimer <= 0 && !state.activeCar && !state.activeTalk) {
+          f.punchBuffer = 0;
+          doPunch(f);
+        }
+      }
 
       if (f.pos.y > 0 || f.vel.y !== 0) {
         f.vel.y += GRAVITY * dt; f.pos.y += f.vel.y * dt;
@@ -47,10 +71,12 @@
       const _clampHSpd = Math.hypot(f.vel.x, f.vel.z);
       if (_clampHSpd > _maxHSpd) { const s = _maxHSpd / _clampHSpd; f.vel.x *= s; f.vel.z *= s; }
 
-      if (f.pos.x < -240) { f.pos.x = -240; f.vel.x = f.vel.x < -7 ? -f.vel.x * 0.35 : 0; }
-      if (f.pos.x > 270)  { f.pos.x = 270;  f.vel.x = f.vel.x > 7 ? -f.vel.x * 0.35 : 0; }
-      if (f.pos.z < -168) { f.pos.z = -168; f.vel.z = f.vel.z < -7 ? -f.vel.z * 0.35 : 0; }
-      if (f.pos.z > 84)   { f.pos.z = 84;   f.vel.z = f.vel.z > 7 ? -f.vel.z * 0.35 : 0; }
+      const pMinX = CITY_BOUNDS.minX + 2, pMaxX = CITY_BOUNDS.maxX - 2;
+      const pMinZ = CITY_BOUNDS.minZ + 2, pMaxZ = CITY_BOUNDS.maxZ - 2;
+      if (f.pos.x < pMinX) { f.pos.x = pMinX; f.vel.x = f.vel.x < -7 ? -f.vel.x * 0.35 : 0; }
+      if (f.pos.x > pMaxX) { f.pos.x = pMaxX; f.vel.x = f.vel.x > 7 ? -f.vel.x * 0.35 : 0; }
+      if (f.pos.z < pMinZ) { f.pos.z = pMinZ; f.vel.z = f.vel.z < -7 ? -f.vel.z * 0.35 : 0; }
+      if (f.pos.z > pMaxZ) { f.pos.z = pMaxZ; f.vel.z = f.vel.z > 7 ? -f.vel.z * 0.35 : 0; }
 
       // Building AABB + Tree Circle collisions with normal velocity stripping & knockback wall-bounce!
       for (let i = 0; i < obstacles.length; i++) {
@@ -104,10 +130,10 @@
       if (f.rigAttached && f.mixer) {
         if (f.dead) {
           setFighterAnim(f, 'sad_pose', 0.25, 0.5);
-          f.root.rotation.x = THREE.MathUtils.lerp(f.root.rotation.x, -Math.PI / 2, dt * 8);
+          f.root.rotation.x = THREE.MathUtils.lerp(f.root.rotation.x, -Math.PI / 2, 1 - Math.exp(-8 * dt));
           f.root.position.y = 0.25;
         } else {
-          f.root.rotation.x = THREE.MathUtils.lerp(f.root.rotation.x, f.tumble > 0 ? -f.tumble * 0.9 : 0, dt * 10);
+          f.root.rotation.x = THREE.MathUtils.lerp(f.root.rotation.x, f.tumble > 0 ? -f.tumble * 0.9 : 0, 1 - Math.exp(-10 * dt));
           if (f.tumble > 0) f.tumble = Math.max(0, f.tumble - dt * 1.9);
 
           if (f.cagedTimer > 0 || f.imprisoned || f.prisonMesh || f.stunTimer > 0) {
@@ -141,11 +167,11 @@
       // Skeletal Bone Animations (Procedural Fallback)
       const b = f.bones;
       if (f.dead) {
-        b.root.rotation.x = THREE.MathUtils.lerp(b.root.rotation.x, -Math.PI / 2, dt * 8);
+        b.root.rotation.x = THREE.MathUtils.lerp(b.root.rotation.x, -Math.PI / 2, 1 - Math.exp(-8 * dt));
         b.root.position.y = 0.35;
       } else {
         if (f.tumble > 0) { f.tumble = Math.max(0, f.tumble - dt * 1.9); b.root.rotation.x = -f.tumble * 1.2; }
-        else b.root.rotation.x = THREE.MathUtils.lerp(b.root.rotation.x, 0, dt * 10);
+        else b.root.rotation.x = THREE.MathUtils.lerp(b.root.rotation.x, 0, 1 - Math.exp(-10 * dt));
         b.root.position.y = 1.15 + (f.team === 'heroes' ? Math.sin(time * 3.2 + f.pos.x) * 0.03 : 0);
 
         if (f.team === 'rivals') {
@@ -159,15 +185,17 @@
           const sw = Math.sin(f.walkPhase) * Math.min(0.72, hSpd * 0.06 + 0.16);
           b.leftLeg.rotation.x = sw; b.rightLeg.rotation.x = -sw;
           b.leftArm.rotation.x = -sw * 0.68; b.rightArm.rotation.x = sw * 0.68;
-          b.torso.rotation.x = THREE.MathUtils.lerp(b.torso.rotation.x, Math.min(0.18, hSpd * 0.012), dt * 10);
+          const k10 = 1 - Math.exp(-10 * dt);
+          b.torso.rotation.x = THREE.MathUtils.lerp(b.torso.rotation.x, Math.min(0.18, hSpd * 0.012), k10);
           b.root.position.y = 1.15 + Math.abs(Math.sin(f.walkPhase)) * 0.06;
         } else {
-          b.leftLeg.rotation.x = THREE.MathUtils.lerp(b.leftLeg.rotation.x, 0, dt * 10);
-          b.rightLeg.rotation.x = THREE.MathUtils.lerp(b.rightLeg.rotation.x, 0, dt * 10);
-          b.torso.rotation.x = THREE.MathUtils.lerp(b.torso.rotation.x, 0, dt * 10);
+          const k10 = 1 - Math.exp(-10 * dt), k8 = 1 - Math.exp(-8 * dt);
+          b.leftLeg.rotation.x = THREE.MathUtils.lerp(b.leftLeg.rotation.x, 0, k10);
+          b.rightLeg.rotation.x = THREE.MathUtils.lerp(b.rightLeg.rotation.x, 0, k10);
+          b.torso.rotation.x = THREE.MathUtils.lerp(b.torso.rotation.x, 0, k10);
           const idleA = f.team === 'rivals' ? -1.15 + Math.sin(time * 4.5) * 0.08 : 0;
-          b.leftArm.rotation.x = THREE.MathUtils.lerp(b.leftArm.rotation.x, idleA, dt * 8);
-          b.rightArm.rotation.x = THREE.MathUtils.lerp(b.rightArm.rotation.x, idleA, dt * 8);
+          b.leftArm.rotation.x = THREE.MathUtils.lerp(b.leftArm.rotation.x, idleA, k8);
+          b.rightArm.rotation.x = THREE.MathUtils.lerp(b.rightArm.rotation.x, idleA, k8);
         }
 
         if (f.whipAnim > 0) {
@@ -178,7 +206,7 @@
           const p = Math.sin((f.attackAnim / 0.3) * Math.PI);
           b.rightArm.rotation.x = -1.75 * p; b.torso.rotation.y = 0.35 * p;
         } else {
-          b.torso.rotation.y = THREE.MathUtils.lerp(b.torso.rotation.y, 0, dt * 10);
+          b.torso.rotation.y = THREE.MathUtils.lerp(b.torso.rotation.y, 0, 1 - Math.exp(-10 * dt));
         }
       }
       f.root.scale.setScalar(f.hitFlash > 0 ? 1.08 : 1.0);
@@ -186,7 +214,7 @@
 
     function updateAI(f, dt) {
       if (f.dead || f.imprisoned || f.cagedTimer > 0 || f.prisonMesh || f.stunTimer > 0) return;
-      if (state.activeTalk && state.activeTalk.npcObj === f) { f.vel.x *= 0.78; f.vel.z *= 0.78; return; }
+      if (state.activeTalk && state.activeTalk.npcObj === f) { const _td = Math.exp(-15 * dt); f.vel.x *= _td; f.vel.z *= _td; return; }
       if (f.team === 'heroes') {
         const target = getNearestEnemy(f, 80, false) || getNearestEnemy(f, 80, true);
         if (target) {
@@ -258,7 +286,8 @@
           for (let ci = 0; ci < drivableCars.length; ci++) {
             const c = drivableCars[ci];
             if (!c || c === state.activeCar) continue;
-            const dx = f.pos.x - c.x, dz = f.pos.z - c.z;
+            const cxPos = c.pos ? c.pos.x : c.x, czPos = c.pos ? c.pos.z : c.z;
+            const dx = f.pos.x - cxPos, dz = f.pos.z - czPos;
             if (dx * dx + dz * dz > 16.0) continue;
             const cos = Math.cos(-c.yaw), sin = Math.sin(-c.yaw);
             const lx = dx * cos - dz * sin;
@@ -272,8 +301,8 @@
               if (ox < oz) nlx = lx >= 0 ? halfW : -halfW;
               else nlz = lz >= 0 ? halfL : -halfL;
               const cosW = Math.cos(c.yaw), sinW = Math.sin(c.yaw);
-              f.pos.x = c.x + (nlx * cosW - nlz * sinW);
-              f.pos.z = c.z + (nlx * sinW + nlz * cosW);
+              f.pos.x = cxPos + (nlx * cosW - nlz * sinW);
+              f.pos.z = czPos + (nlx * sinW + nlz * cosW);
             }
           }
         }
@@ -395,8 +424,11 @@
             state.fpsFrames = 0; state.fpsAccum = 0;
           }
         }
-        if (state.hitStop > 0) { state.hitStop -= dt; renderer.render(scene, camera); return; }
         const rawDt = dt;
+        if (state.hitStop > 0 && !introState.active) {
+          state.hitStop = Math.max(0, state.hitStop - rawDt);
+          dt = rawDt * 0.12;
+        }
         if (introState.active) {
           if (window._activeSkyDome) window._activeSkyDome.position.set(camera.position.x, 0, camera.position.z);
           updateParticlePool(rawDt);
@@ -450,7 +482,8 @@
           }
           sci.mesh.instanceMatrix.needsUpdate = true;
         }
-        const qsBtn = document.getElementById('quick-service-btn');
+        if (!window._hudQsBtn) window._hudQsBtn = document.getElementById('quick-service-btn');
+        const qsBtn = window._hudQsBtn;
         if (qsBtn && player) {
           let qsMode = null;
           if (!state.activeCar && ambientNpcs) {
@@ -482,12 +515,23 @@
             if (window._hudDashLbl) window._hudDashLbl.textContent = isDrive ? 'نیترو' : 'داش';
           }
         }
-        const finBtn = document.getElementById('btn-finisher');
-        if (finBtn) {
+        if (!window._hudFinBtn) {
+          window._hudFinBtn = document.getElementById('btn-finisher');
+          window._hudFinMask = document.getElementById('cd-finisher');
+        }
+        if (window._hudFinBtn) {
           const hasTgt = !state.activeCar && state.finisherCd <= 0 && !!findFinisherTarget(9.5);
-          finBtn.classList.toggle('dimmed', !hasTgt);
-          const fMask = document.getElementById('cd-finisher');
-          if (fMask) fMask.style.height = state.finisherCd > 0 ? `${Math.min(100, (state.finisherCd / 8.0) * 100)}%` : '0%';
+          if (window._hudFinHasTgt !== hasTgt) {
+            window._hudFinHasTgt = hasTgt;
+            window._hudFinBtn.classList.toggle('dimmed', !hasTgt);
+          }
+          if (window._hudFinMask) {
+            const hStr = state.finisherCd > 0 ? `${Math.round(Math.min(100, (state.finisherCd / 8.0) * 100))}%` : '0%';
+            if (window._hudFinMaskH !== hStr) {
+              window._hudFinMaskH = hStr;
+              window._hudFinMask.style.height = hStr;
+            }
+          }
         }
         state.elapsed += dt;
 
@@ -510,30 +554,33 @@
         const mag = Math.hypot(mx, my);
         const brakePressed = !!(input.keys['Space']);
 
+        if (state.camManualCooldown > 0) state.camManualCooldown = Math.max(0, state.camManualCooldown - dt);
         if (state.activeCar) {
           // Player is driving: car handles movement & steering smoothly!
           updateCityTraffic(dt, mx, my, brakePressed);
-          // Smoothly trail camera behind vehicle when player isn't dragging camera manually
-          if (camDragId === null) {
-            state.cameraYaw = lerpAngle(state.cameraYaw, state.activeCar.yaw + Math.PI, 1 - Math.exp(-4.2 * dt));
+          // Smoothly trail camera behind vehicle after manual-orbit grace cooldown expires
+          if (camDragId === null && state.camManualCooldown <= 0) {
+            state.cameraYaw = lerpAngle(state.cameraYaw, state.activeCar.yaw + Math.PI, 1 - Math.exp(-3.8 * dt));
+            state.cameraPitch = THREE.MathUtils.lerp(state.cameraPitch || 0, 0, 1 - Math.exp(-2.8 * dt));
           }
           for (const f of fighters) { if (!f.isPlayer) { updateAI(f, dt); updateFighterPhysics(f, dt, time); } }
         } else {
           if (state.activeTalk) {
             // DIALOGUE state lock: keep player grounded & steady while conversing
             state.isSprinting = false;
-            player.vel.x *= 0.72; player.vel.z *= 0.72;
+            const _pTalkDrag = Math.exp(-19 * dt);
+            player.vel.x *= _pTalkDrag; player.vel.z *= _pTalkDrag;
           } else if (!carEntryAnim && mag > 0.08 && !player.dead && player.stunTimer <= 0) {
             const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag), sY = Math.sin(state.cameraYaw), cY = Math.cos(state.cameraYaw);
             const wx = nx * cY + ny * sY, wz = -nx * sY + ny * cY;
             const autoSprint = (mag > 0.68 || !!input.keys['ShiftLeft'] || !!input.keys['ShiftRight']);
             state.isSprinting = autoSprint;
             const moveSpd = autoSprint ? player.speed : (player.speed * THREE.MathUtils.lerp(0.42, 0.72, Math.min(1, mag / 0.68)));
-            // Crisp turn-around traction: boost acceleration slightly when reversing direction on foot
+            // Matched accel/drag ratio (9.2 / 9.2 = 100% moveSpd) + crisp turn-around traction
             const vDotIn = player.vel.x * wx + player.vel.z * wz;
-            const turnBoost = vDotIn < -1.0 ? 1.45 : 1.0;
-            player.vel.x += wx * moveSpd * 5.8 * turnBoost * dt;
-            player.vel.z += wz * moveSpd * 5.8 * turnBoost * dt;
+            const turnBoost = vDotIn < -1.0 ? 1.35 : 1.0;
+            player.vel.x += wx * moveSpd * 9.2 * turnBoost * dt;
+            player.vel.z += wz * moveSpd * 9.2 * turnBoost * dt;
             const targetYaw = Math.atan2(wx, wz);
             player.yaw = lerpAngle(player.yaw, targetYaw, 1 - Math.exp(-13.5 * dt));
           } else {
@@ -834,10 +881,13 @@
           const laScale = state.activeCar ? 0.0 : 0.075;
           const laX = THREE.MathUtils.clamp((player.vel ? player.vel.x : 0) * laScale, -0.9, 0.9);
           const laZ = THREE.MathUtils.clamp((player.vel ? player.vel.z : 0) * laScale, -0.9, 0.9);
+          const _pitch = state.cameraPitch || 0;
+          const _effD = camC.d * Math.cos(_pitch);
+          const _effH = Math.max(1.05, camC.h + Math.sin(_pitch) * camC.d * 0.78);
           targetCam.set(
-            player.pos.x + Math.sin(state.cameraYaw) * camC.d + rX * camSide,
-            player.pos.y + camC.h,
-            player.pos.z + Math.cos(state.cameraYaw) * camC.d + rZ * camSide
+            player.pos.x + Math.sin(state.cameraYaw) * _effD + rX * camSide,
+            player.pos.y + _effH,
+            player.pos.z + Math.cos(state.cameraYaw) * _effD + rZ * camSide
           );
           desiredLook.set(
             player.pos.x - Math.sin(state.cameraYaw) * camC.ahead + rX * camSide * 0.65 + laX,
@@ -854,15 +904,29 @@
           const dzR = targetCam.z - desiredLook.z;
           for (let oi = 0; oi < obstacles.length; oi++) {
             const ob = obstacles[oi];
-            if (!ob.halfW) continue;
-            for (let si = 1; si <= samples; si++) {
-              const t = si / samples;
-              const sx = desiredLook.x + dxR * t;
-              const sz = desiredLook.z + dzR * t;
-              if (Math.abs(sx - ob.x) < ob.halfW + pad && Math.abs(sz - ob.z) < ob.halfD + pad) {
-                const safeT = Math.max(0.24, (si - 1) / samples);
-                if (safeT < desiredDistFrac) desiredDistFrac = safeT;
-                break;
+            if (ob.h !== undefined && ob.h < 2.2) continue;
+            if (ob.halfW) {
+              for (let si = 1; si <= samples; si++) {
+                const t = si / samples;
+                const sx = desiredLook.x + dxR * t;
+                const sz = desiredLook.z + dzR * t;
+                if (Math.abs(sx - ob.x) < ob.halfW + pad && Math.abs(sz - ob.z) < ob.halfD + pad) {
+                  const safeT = Math.max(0.24, (si - 1) / samples);
+                  if (safeT < desiredDistFrac) desiredDistFrac = safeT;
+                  break;
+                }
+              }
+            } else if (ob.r) {
+              const rPadSq = (ob.r + pad * 0.65) * (ob.r + pad * 0.65);
+              for (let si = 1; si <= samples; si++) {
+                const t = si / samples;
+                const sx = desiredLook.x + dxR * t - ob.x;
+                const sz = desiredLook.z + dzR * t - ob.z;
+                if (sx * sx + sz * sz < rPadSq) {
+                  const safeT = Math.max(0.24, (si - 1) / samples);
+                  if (safeT < desiredDistFrac) desiredDistFrac = safeT;
+                  break;
+                }
               }
             }
           }
@@ -896,17 +960,26 @@
         if (state.hudAccum >= 0.05) { state.hudAccum = 0; updateHUD(); }
       }
       } catch (err) { logSoftError('anim_loop', err); }
+      // Skip redundant 60 FPS GPU renders while paused or on end-screen (after 1 settled frame)
+      if ((state.screen === 'paused' || state.screen === 'ended') && window._lastRenderedScreen === state.screen) {
+        return;
+      }
+      window._lastRenderedScreen = state.screen;
       renderer.render(scene, camera);
+      if (window._bootTracker) window._bootTracker.onFrameRendered();
     }
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
-      camera.fov = window.innerHeight > window.innerWidth ? 62 : 55;
+      initFov = window.innerHeight > window.innerWidth ? 62 : 55;
+      camera.fov = initFov;
       camera.updateProjectionMatrix();
       applyTargetResolution();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      window._lastRenderedScreen = null;
     });
     window.addEventListener('load', () => {
+      if (window._bootTracker) window._bootTracker.onEngineReady();
       preloadCharacterRig();
       buildOpenWorldCity(state.selectedMap);
       animate();

@@ -21,8 +21,16 @@
       if (hudEl) hudEl.classList.remove('hidden');
 
       carEntryAnim = null; closeTalkPanel(); clearEntities(); buildOpenWorldCity(state.selectedMap);
-      state.score = 0; state.capturedCount = 0; state.specialsUsed = 0; state.wave = 1; state.elapsed = 0; state.cameraYaw = 0; state.activeCar = null; state.isSprinting = false; state.screen = 'playing';
+      state.score = 0; state.capturedCount = 0; state.specialsUsed = 0; state.wave = 1; state.elapsed = 0; state.cameraYaw = 0; state.cameraPitch = 0; state.activeCar = null; state.isSprinting = false; state.screen = 'playing';
       state.comboCount = 0; state.comboTimer = 0; state.activeQuest = null; state.completedQuests = {};
+      state.hitStop = 0; state.shakeTimer = 0; state.shakeIntensity = 0; state.dialogueTimer = 0; state.dialogueCooldown = 0;
+      state.nitroTimer = 0; state.nitroCd = 0; state.finisherCd = 0; state.camManualCooldown = 0;
+      window._camSafeDistFrac = 1; window._lastQsMode = null; window._hudDashWasDrive = false;
+      if (typeof resetAllInputs === 'function') resetAllInputs();
+      if (typeof dlgBox !== 'undefined' && dlgBox) dlgBox.classList.remove('show');
+      if (typeof talkPromptEl !== 'undefined' && talkPromptEl) talkPromptEl.style.display = 'none';
+      if (Array.isArray(window._exhaustPool)) window._exhaustPool.forEach((p) => { if (p) { p.life = 0; if (p.mesh) p.mesh.visible = false; } });
+      if (Array.isArray(window._skidPool)) window._skidPool.forEach((p) => { if (p) { p.life = 0; if (p.mesh) p.mesh.visible = false; } });
       updateQuestHud();
       const cHud0 = document.getElementById('combo-hud'); if (cHud0) cHud0.classList.remove('show');
       const hc0 = document.getElementById('hud-coins'); if (hc0) hc0.textContent = state.coins;
@@ -105,6 +113,8 @@
     function togglePause() {
       if (state.screen === 'playing') {
         closeTalkPanel();
+        if (typeof resetAllInputs === 'function') resetAllInputs();
+        sfx.setEngine(0, false);
         state.screen = 'paused';
         document.getElementById('modal-title').textContent = 'توقف بازی';
         document.getElementById('modal-desc').textContent = 'نبرد به صورت موقت متوقف شده است.';
@@ -213,9 +223,12 @@
       sfx.muted = !sfx.muted;
       if (sfx.muted) { sfx.setEngine(0, false); sfx.stopVoice(); }
       const href = sfx.muted ? '#ico-sound-off' : '#ico-sound-on';
-      document.querySelector('#btn-mute use').setAttribute('href', href);
-      document.querySelector('#btn-sound-lobby use').setAttribute('href', href);
-      document.querySelector('#btn-sound-lobby span').textContent = sfx.muted ? 'صدا: قطع' : 'صدا: روشن';
+      const muteUse = document.querySelector('#btn-mute use');
+      if (muteUse) muteUse.setAttribute('href', href);
+      const lobbyUse = document.querySelector('#btn-sound-lobby use');
+      if (lobbyUse) lobbyUse.setAttribute('href', href);
+      const lobbySpan = document.querySelector('#btn-sound-lobby span');
+      if (lobbySpan) lobbySpan.textContent = sfx.muted ? 'صدا: قطع' : 'صدا: روشن';
     };
     document.getElementById('btn-sound-lobby').addEventListener('click', toggleMuteUI);
     const applyBgmUI = () => {

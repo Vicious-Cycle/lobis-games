@@ -187,7 +187,7 @@
       cmds.innerHTML = '';
 
       const deadFighters = fighters.filter(ft => ft.dead);
-      const aliveRivals = fighters.filter(ft => ft.team === 'rivals' && !ft.dead && !ft.imprisoned);
+      const aliveRivals = fighters.filter(ft => ft.team === 'rivals' && !ft.dead && !ft.imprisoned && isFighterVisible(ft));
 
       sub.textContent = 'فرمان خودت رو به دکتر دوم بده:';
 
@@ -299,8 +299,51 @@
       sfx.playDoomVoice('hell', doomState.pos);
     }
 
+    function _restoreDoomTortureTarget() {
+      const tf = doomState.targetFighter;
+      const tn = doomState.targetNpc;
+      if (tf && tf.pos && tf.root) {
+        tf.pos.y = 0;
+        tf.root.position.y = 0;
+        tf.root.rotation.z = 0;
+        if (!tf.dead) tf.root.rotation.x = 0;
+      }
+      if (tn && tn.obj && tn.obj.root) {
+        tn.obj.root.position.y = 0;
+        tn.obj.root.rotation.z = 0;
+        tn.obj.root.rotation.x = 0;
+      }
+    }
+
+    function forceResetDoom() {
+      hideDoomPanel();
+      _restoreDoomTortureTarget();
+      doomState.active = false;
+      doomState.mode = 'idle';
+      doomState.timer = 0;
+      doomState.targetFighter = null;
+      doomState.targetNpc = null;
+      doomState.line = '';
+      doomState.skipCam = false;
+      doomState._killBlastPlayed = false;
+      if (doomState.root) doomState.root.visible = false;
+      if (doomState.portal) doomState.portal.visible = false;
+      if (doomState.beam) doomState.beam.visible = false;
+      if (doomState.orb) doomState.orb.visible = false;
+      if (doomState.tortureRing) doomState.tortureRing.visible = false;
+      if (doomState.groundRune) doomState.groundRune.visible = false;
+      if (doomState.tortBeamL) doomState.tortBeamL.visible = false;
+      if (doomState.tortBeamR) doomState.tortBeamR.visible = false;
+      if (doomState.bubble) doomState.bubble.style.display = 'none';
+      const dtb = document.getElementById('doom-talk-btn');
+      if (dtb) dtb.style.display = 'none';
+      const dsb = document.getElementById('doom-skip-btn');
+      if (dsb) dsb.style.display = 'none';
+    }
+
     function dismissDoom() {
       hideDoomPanel();
+      _restoreDoomTortureTarget();
       doomState._killBlastPlayed = false;
       if (!doomState.active || doomState.mode === 'leave') return;
       doomState.mode = 'leave';
@@ -322,7 +365,6 @@
       // If Doctor Doom is already standing beside us in idle, just re-open command menu!
       if (doomState.active && doomState.mode === 'idle') {
         openDoomCommandMenu();
-        if (f.isPlayer) onCampaignDoom();
         return;
       }
       if (doomState.active) {
@@ -330,12 +372,18 @@
         return;
       }
       if (f.cooldowns.combo > 0) return;
+      if (f.isPlayer && f.energy < 60) {
+        showPopText(f.pos, 'انرژی کمه! (۶۰ انرژی برای احضار دکتر دوم)', '#34d399');
+        return;
+      }
       if (!ensureDoomEntities()) {
         showPopText(f.pos, 'در حال آماده‌سازی دکتر دوم...', '#34d399');
         return;
       }
-      if (f.isPlayer) onCampaignDoom();
-      f.cooldowns.combo = 10.0; // Exact 10s cooldown!
+      if (f.isPlayer) {
+        f.energy = Math.max(0, f.energy - 60);
+      }
+      f.cooldowns.combo = 18.0;
       state.specialsUsed++;
 
       // Spawn RIGHT NEAR the player (~4.6m in front of player) descending from the sky!
@@ -662,6 +710,7 @@
           spawnShockwave(tf.pos, 0x10b981, 16, 0.65);
           spawnParticles(tf.pos, 0x34d399, 32, 16);
           damageTarget(player, tf, 9999, 24, 14, 'اعدام توسط دکتر دوم!', '#34d399');
+          if (typeof onCampaignDoom === 'function') onCampaignDoom();
           dismissDoom();
         }
       } else if (d.mode === 'cast_torture') {
@@ -725,6 +774,7 @@
           }
           sfx.playDoomLand(doomState.pos);
           spawnShockwave(new THREE.Vector3(tPos.x, 0.1, tPos.z), 0xc084fc, 11, 0.45);
+          if (typeof onCampaignDoom === 'function') onCampaignDoom();
           dismissDoom();
         }
       } else if (d.mode === 'leave') {

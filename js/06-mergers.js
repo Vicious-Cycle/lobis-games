@@ -77,7 +77,10 @@
       mergedMesh.frustumCulled = false;
       mergedMesh.bind(skeleton, bindMatrix);
       parentObj.add(mergedMesh);
-      parts.forEach((sm) => { if (sm.parent) sm.parent.remove(sm); });
+      parts.forEach((sm) => {
+        if (sm.parent) sm.parent.remove(sm);
+        if (sm.geometry && !(sm.geometry.userData && sm.geometry.userData._sharedResource)) sm.geometry.dispose();
+      });
       return true;
     }
 
@@ -195,7 +198,10 @@
       mergedMesh.bind(skeleton, bindMatrix);
       parentObj.add(mergedMesh);
       parts.forEach((sm) => {
-        if (sm.skeleton === skeleton && sm.parent) sm.parent.remove(sm);
+        if (sm.skeleton === skeleton) {
+          if (sm.parent) sm.parent.remove(sm);
+          if (sm.geometry && !(sm.geometry.userData && sm.geometry.userData._sharedResource)) sm.geometry.dispose();
+        }
       });
       return true;
     }
@@ -223,6 +229,7 @@
         for (let i = 0; i < toRemove.length; i++) {
           const rm = toRemove[i];
           if (rm.parent) rm.parent.remove(rm);
+          if (rm.geometry && !(rm.geometry.userData && rm.geometry.userData._sharedResource)) rm.geometry.dispose();
         }
         return parts.length - 1;
       } catch (_) {

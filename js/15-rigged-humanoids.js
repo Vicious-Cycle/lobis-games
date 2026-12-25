@@ -31,11 +31,15 @@
           }
           slot.loaded = true;
           slot.loading = false;
+          if (window._bootTracker) window._bootTracker.markDone('rig_' + key);
           // Upgrade any matching fighters already spawned
           fighters.forEach((f) => attachRigToFighter(f));
         },
         undefined,
-        () => { slot.loading = false; }
+        () => {
+          slot.loading = false;
+          if (window._bootTracker) window._bootTracker.markDone('rig_' + key);
+        }
       );
     }
 
@@ -69,7 +73,8 @@
               applyCustomRunClipToAll(THREE.AnimationClip.parse(data));
             }
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => { if (window._bootTracker) window._bootTracker.markDone('anim_mixamo'); });
       }
       loadSingleRig('base', 'assets/male-base.glb?v=20261219d');
       loadSingleRig('mahdi', 'assets/male-mahdi.glb?v=20261219d');
@@ -95,7 +100,8 @@
               });
             }
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => { if (window._bootTracker) window._bootTracker.markDone('anim_cyber'); });
       }
     }
 

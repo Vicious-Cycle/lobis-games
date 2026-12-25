@@ -134,8 +134,19 @@
       ta.style.height = Math.max(54, ta.scrollHeight + 4) + 'px';
     }
 
-    function renderEditor(filter = '') {
+    let draftData = null;
+    function initDraftData() {
       const saved = loadSaved();
+      draftData = {};
+      Object.entries(DEFAULTS).forEach(([key, cfg]) => {
+        draftData[key] = {};
+        Object.entries(cfg.fields).forEach(([field, defArr]) => {
+          draftData[key][field] = (saved[key] && Array.isArray(saved[key][field]) && saved[key][field].length) ? [...saved[key][field]] : [...defArr];
+        });
+      });
+    }
+    function renderEditor(filter = '') {
+      if (!draftData) initDraftData();
       const box = document.getElementById('chars-list');
       const q = (filter || '').trim().toLowerCase();
       box.innerHTML = '';
@@ -145,7 +156,7 @@
         card.className = 'card';
         card.innerHTML = `<div class="char-head"><span class="dot" style="background:${cfg.color}"></span><span class="char-title">${cfg.name}</span></div>`;
         Object.entries(cfg.fields).forEach(([field, defArr]) => {
-          const val = (saved[key] && Array.isArray(saved[key][field]) && saved[key][field].length) ? saved[key][field] : defArr;
+          const val = (draftData[key] && Array.isArray(draftData[key][field])) ? draftData[key][field] : defArr;
           const lbl = document.createElement('label');
           lbl.className = 'field-lbl';
           const cnt = document.createElement('span');
@@ -159,7 +170,10 @@
           ta.value = val.join('\n');
           ta.addEventListener('input', () => {
             autoGrow(ta);
-            cnt.textContent = `${ta.value.split('\n').map(s => s.trim()).filter(Boolean).length} خط`;
+            const lines = ta.value.split('\n').map(s => s.trim()).filter(Boolean);
+            if (!draftData[key]) draftData[key] = {};
+            draftData[key][field] = lines;
+            cnt.textContent = `${lines.length} خط`;
           });
           card.appendChild(lbl);
           card.appendChild(ta);
@@ -172,12 +186,20 @@
     document.getElementById('search-char').addEventListener('input', (e) => renderEditor(e.target.value));
 
     function collectData() {
+      if (!draftData) initDraftData();
       const out = {};
+      Object.entries(draftData).forEach(([k, fields]) => {
+        out[k] = {};
+        Object.entries(fields).forEach(([f, lines]) => {
+          if (Array.isArray(lines) && lines.length) out[k][f] = [...lines];
+        });
+      });
       document.querySelectorAll('#chars-list textarea').forEach((ta) => {
         const k = ta.dataset.char, f = ta.dataset.field;
         const lines = ta.value.split('\n').map(s => s.trim()).filter(Boolean);
         if (!out[k]) out[k] = {};
         if (lines.length) out[k][f] = lines;
+        else delete out[k][f];
       });
       return out;
     }
@@ -203,14 +225,18 @@
     });
     document.getElementById('btn-export').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(collectData(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = 'lobis-dialogs.json';
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     document.getElementById('btn-reset').addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEY);
-      renderEditor();
+      draftData = null;
+      initDraftData();
+      renderEditor(document.getElementById('search-char').value);
       showToast('دیالوگ‌ها به حالت پیش‌فرض برگشتند');
     });
   </script>

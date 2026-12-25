@@ -23,6 +23,9 @@
       if (!key || !text) return;
       _npcBubbleLock[key] = { text, until: clock.elapsedTime + durationSec };
     }
+    function clearNpcBubbleLocks() {
+      for (const k in _npcBubbleLock) delete _npcBubbleLock[k];
+    }
 
     function getRotatingDlgLine(key, field, fallback = '', intervalSec = 5.5, nowSec = 0) {
       const lock = _npcBubbleLock[key];

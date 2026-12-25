@@ -191,7 +191,7 @@
         a.smokeCd -= dt;
         if (a.smokeCd <= 0) {
           a.smokeCd = 0.16;
-          spawnParticles(_tmpVecA.set(px - Math.sin(pYaw) * 2.2, -0.7, pz - Math.cos(pYaw) * 2.2), 0xe2e8f0, 2, 2.5);
+          spawnParticles(_tmpVecA.set(px - Math.sin(pYaw) * 2.2, 0.35, pz - Math.cos(pYaw) * 2.2), 0xe2e8f0, 2, 2.5);
         }
         for (const f of fighters) {
           if (f.team !== 'rivals' || f.dead || f.imprisoned || f.cagedTimer > 0) continue;
@@ -305,7 +305,12 @@
         const lLen = hPos.distanceTo(cPos);
         a.waliRig.leash.position.copy(hPos).add(cPos).multiplyScalar(0.5);
         a.waliRig.leash.scale.set(1, lLen, 1);
-        if (lLen > 0.001) a.waliRig.leash.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cPos.clone().sub(hPos).normalize());
+        if (lLen > 0.001) {
+          if (!window._leashUpVec) window._leashUpVec = new THREE.Vector3(0, 1, 0);
+          if (!window._leashDirVec) window._leashDirVec = new THREE.Vector3();
+          window._leashDirVec.copy(cPos).sub(hPos).normalize();
+          a.waliRig.leash.quaternion.setFromUnitVectors(window._leashUpVec, window._leashDirVec);
+        }
         const dSg = player.pos.distanceTo(a.sogand.root.position);
         if (dSg < 18 && !a._sogandVoicePreloaded) {
           a._sogandVoicePreloaded = true;
@@ -435,7 +440,7 @@
           if (player.pos.distanceTo(a.hayPickup.position) < 4.0) {
             a.hayState = 'carrying';
             a.hayPickup.visible = false;
-            sfx.playCage(f.isPlayer ? null : t.pos);
+            sfx.playCage(null);
             spawnParticles(a.hayPickup.position, 0xa3e635, 14, 7);
             showPopText(player.pos, 'یونجه برداشتی! ببر بده دینا!', '#a3e635');
           }
@@ -567,7 +572,7 @@
         a.fixSteamCd -= dt;
         if (a.fixSteamCd <= 0 && player.pos.distanceTo(a.gorillaGrp.position) < 38) {
           a.fixSteamCd = 0.7;
-          spawnParticles(_tmpVecA.set(-17.6, 1.4, -66), 0xe2e8f0, 1, 1.6);
+          spawnParticles(_tmpVecA.set(-17.6, 1.4, 34), 0xe2e8f0, 1, 1.6);
         }
         positionNpcBubble(a.gorillaBubble, a.gorillaGrp.position, 3.6, getRotatingDlgLine('mohammadehsan', 'idle', 'این ماشینو دارم ردیف می‌کنم!', 5.4, time), player.pos.distanceTo(a.gorillaGrp.position) < 16);
       }
@@ -609,7 +614,7 @@
         a.farhadNoteCd -= dt;
         if (a.farhadNoteCd <= 0 && dFarhad < 26) {
           a.farhadNoteCd = 1.15;
-          showPopText(_tmpVecA.set(-13.6, 3.9, 54 + (Math.random() - 0.5) * 0.6), Math.random() < 0.5 ? '' : '', '#38bdf8');
+          showPopText(_tmpVecA.set(-13.6, 3.9, 54 + (Math.random() - 0.5) * 0.6), Math.random() < 0.5 ? '♪ لا لا لا ♪' : '♪ بریم لایو ♪', '#38bdf8');
         }
         positionNpcBubble(a.farhadBubble, a.farhad.root.position, 1.9,
           getRotatingDlgLine('farhad', 'idle', 'قد من کوتاهه ولی اراده‌م بلنده! نگو کوچولو!', 5.0, time),
@@ -617,7 +622,8 @@
       }
 
       // 3G. SHIMA MONKEY (random funny monkey actions!)
-      if (a.shima && a.shima.root && a.shima.root.visible) {
+      const _shW = a.whippables && a.whippables.find(w => w.key === 'shima');
+      if (a.shima && a.shima.root && a.shima.root.visible && (!_shW || (_shW._fleeTimer <= 0 && !_shW._returning))) {
         a.shimaActT -= dt;
         if (a.shimaActT <= 0) {
           const acts = ['jump', 'spin', 'hop'];
@@ -641,7 +647,8 @@
       }
 
       // 3H. MOBINA HYENA (random funny hyena actions!)
-      if (a.mobina && a.mobina.root && a.mobina.root.visible) {
+      const _mbW = a.whippables && a.whippables.find(w => w.key === 'mobina');
+      if (a.mobina && a.mobina.root && a.mobina.root.visible && (!_mbW || (_mbW._fleeTimer <= 0 && !_mbW._returning))) {
         a.mobinaActT -= dt;
         if (a.mobinaActT <= 0) {
           const acts = ['laugh', 'prowl', 'hop'];
@@ -654,7 +661,7 @@
         } else if (a.mobinaAct === 'prowl') {
           a.mobina.root.rotation.z = 0;
           a.mobina.root.position.x = -14.5 + Math.cos(time * 1.1) * 1.3;
-          a.mobina.root.position.z = -10 + Math.sin(time * 1.1) * 1.3;
+          a.mobina.root.position.z = 4 + Math.sin(time * 1.1) * 1.3;
           smoothYaw(a.mobina.root, Math.atan2(-Math.sin(time * 1.1), Math.cos(time * 1.1)), dt, 6.0);
           a.mobina.root.position.y = 0;
         } else {
@@ -914,7 +921,7 @@
       camera.getWorldDirection(_tmpVecA);
       const cPos = camera.position;
       const cullNpcRoot = (root, maxDist = 52) => {
-        if (!root) return;
+        if (!root || !root.parent) return;
         const dx = root.position.x - cPos.x;
         const dz = root.position.z - cPos.z;
         const d2 = dx * dx + dz * dz;
@@ -942,5 +949,13 @@
         }
       }
       cullNpcRoot(a.delaraBike, 62);
+      if (a.waliRig && a.waliRig.group && a.sogand && a.sogand.root) {
+        const sogVis = !!(a.sogand.root.parent && a.sogand.root.visible);
+        a.waliRig.group.visible = sogVis;
+        if (a.waliRig.leash) a.waliRig.leash.visible = sogVis;
+      }
+      if (a.pride && a.ramin && a.ramin.root && a.raminMode === 'pride') {
+        a.pride.visible = !!(a.ramin.root.parent && a.ramin.root.visible);
+      }
     }
 

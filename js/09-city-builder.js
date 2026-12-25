@@ -787,18 +787,7 @@
           if (eliseCar && eliseCar.body) {
             while (eliseCar.body.children.length) eliseCar.body.remove(eliseCar.body.children[0]);
             eliseCar.body.add(elisePivot);
-            // 0-Light Twin Headlight Ground Glow Pools ahead of the Lotus Elise
-            if (window._softGlowPoolTex) {
-              const hlMat = new THREE.MeshBasicMaterial({
-                map: window._softGlowPoolTex, color: 0xfef9c3, transparent: true, opacity: 0.56,
-                blending: THREE.AdditiveBlending, depthWrite: false, fog: true
-              });
-              const hlGeo = new THREE.PlaneGeometry(3.8, 10.5);
-              hlGeo.rotateX(-Math.PI / 2);
-              const hlL = new THREE.Mesh(hlGeo, hlMat); hlL.position.set(0.95, 0.08, 7.6);
-              const hlR = new THREE.Mesh(hlGeo, hlMat); hlR.position.set(-0.95, 0.08, 7.6);
-              eliseCar.body.add(hlL, hlR);
-            }
+            if (typeof _attachEliseHeadlights === 'function') _attachEliseHeadlights(eliseCar);
             eliseCar.glbAttached = true;
           }
         }
@@ -878,11 +867,39 @@
 
       if (window._cyberCityScene) {
         attachLoadedCyberCity(window._cyberCityScene);
+        if (window._bootTracker) window._bootTracker.markDone('city');
       } else if (typeof THREE.GLTFLoader === 'function') {
-        new THREE.GLTFLoader().load('assets/cyber-city.glb?v=4.35', (gltf) => {
-          window._cyberCityScene = gltf.scene;
-          attachLoadedCyberCity(gltf.scene);
+        new THREE.GLTFLoader().load(
+          'assets/cyber-city.glb?v=4.35',
+          (gltf) => {
+            window._cyberCityScene = gltf.scene;
+            attachLoadedCyberCity(gltf.scene);
+            if (window._bootTracker) window._bootTracker.markDone('city');
+          },
+          (xhr) => {
+            if (window._bootTracker && xhr && xhr.total > 0) {
+              window._bootTracker.onCityProgress(xhr.loaded / xhr.total);
+            }
+          },
+          (err) => {
+            if (typeof logSoftError === 'function') logSoftError('city_glb', err);
+            if (window._bootTracker) window._bootTracker.markDone('city');
+          }
+        );
+      } else {
+        if (window._bootTracker) window._bootTracker.markDone('city');
+      }
+      function _attachEliseHeadlights(targetCar) {
+        if (!targetCar || !targetCar.body || !window._softGlowPoolTex) return;
+        const hlMat = new THREE.MeshBasicMaterial({
+          map: window._softGlowPoolTex, color: 0xfef9c3, transparent: true, opacity: 0.56,
+          blending: THREE.AdditiveBlending, depthWrite: false, fog: true
         });
+        const hlGeo = new THREE.PlaneGeometry(3.8, 10.5);
+        hlGeo.rotateX(-Math.PI / 2);
+        const hlL = new THREE.Mesh(hlGeo, hlMat); hlL.position.set(0.95, 0.08, 7.6);
+        const hlR = new THREE.Mesh(hlGeo, hlMat); hlR.position.set(-0.95, 0.08, 7.6);
+        targetCar.body.add(hlL, hlR);
       }
 
       // 5. ONLY THE ICONIC YELLOW LOTUS ELISE (detached from cyber-city.glb & made 100% drivable!)
@@ -968,6 +985,7 @@
           if (window._eliseMeshGroup) {
             while (carObj.body.children.length) carObj.body.remove(carObj.body.children[0]);
             carObj.body.add(window._eliseMeshGroup);
+            _attachEliseHeadlights(carObj);
             carObj.glbAttached = true;
           }
         } else {

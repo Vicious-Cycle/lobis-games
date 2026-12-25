@@ -25,6 +25,7 @@
       completedQuests: {},
       cameraMode: 0,
       cameraYaw: 0,
+      cameraPitch: 0,
       camManualCooldown: 0,
       activeCar: null,
       score: 0,

@@ -120,6 +120,10 @@
           wParts.push({ geo: spokeGeo, color: 0x334155, matrix: sm, aoMin: 0.9 });
         }
         const mergedWheelGeo = mergePartList(wParts, false);
+        tireGeo.dispose();
+        rimGeo.dispose();
+        hubGeo.dispose();
+        spokeGeo.dispose();
         const mergedWheelMat = sharedGlossMat;
         const halfW = key === 'hotrod' ? 1.12 : 0.88;
         const zFront = key === 'hotrod' ? 1.48 : 1.54;
@@ -155,6 +159,9 @@
         const cbs = _carGlbLoading[key] || [];
         delete _carGlbLoading[key];
         cbs.forEach((cb) => cb(wrap));
+      }, undefined, (err) => {
+        delete _carGlbLoading[key];
+        if (typeof logSoftError === 'function') logSoftError('car_glb_' + key, err);
       });
     }
 

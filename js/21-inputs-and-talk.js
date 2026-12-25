@@ -10,10 +10,19 @@
     }
     joyZone.addEventListener('pointerdown', (e) => { sfx.init(); joyTouchId = e.pointerId; joyZone.setPointerCapture(e.pointerId); const r = joyZone.getBoundingClientRect(); joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; updateJoy(e.clientX, e.clientY); });
     joyZone.addEventListener('pointermove', (e) => { if (e.pointerId === joyTouchId) updateJoy(e.clientX, e.clientY); });
-    const resetJoy = (e) => { if (e.pointerId === joyTouchId) { joyTouchId = null; joyKnob.style.transform = 'translate3d(0,0,0)'; input.x = 0; input.y = 0; } };
+    const resetJoy = (e) => { if (e.pointerId === joyTouchId) { joyTouchId = null; if (joyKnob) joyKnob.style.transform = 'translate3d(0,0,0)'; input.x = 0; input.y = 0; } };
     joyZone.addEventListener('pointerup', resetJoy); joyZone.addEventListener('pointercancel', resetJoy);
+    function resetAllInputs() {
+      for (const k in input.keys) input.keys[k] = false;
+      input.x = 0; input.y = 0;
+      joyTouchId = null;
+      camDragId = null;
+      if (joyKnob) joyKnob.style.transform = 'translate3d(0,0,0)';
+    }
+    window.addEventListener('blur', resetAllInputs);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) resetAllInputs(); });
 
-    let camDragId = null, camLastX = 0, camDownX = 0, camDownY = 0, camDownTime = 0;
+    let camDragId = null, camLastX = 0, camLastY = 0, camDownX = 0, camDownY = 0, camDownTime = 0;
     let camSensitivity = 1.0;
     const _tapHead = new THREE.Vector3();
     const _tapFeet = new THREE.Vector3();
@@ -99,9 +108,11 @@
       return best;
     }
 
-    function applyTalkingGesture(npcOrFighter, time, intensity = 1.0, phase = 0) {
+    function applyTalkingGesture(npcOrFighter, time, intensity = 1.0, phase = 0, dt = 0.016) {
       if (!npcOrFighter) return;
       const rb = npcOrFighter._rigBones || (npcOrFighter.root && npcOrFighter.root.userData && npcOrFighter.root.userData.rigBones);
+      const kFast = 1 - Math.exp(-15 * dt);
+      const kMed = 1 - Math.exp(-13 * dt);
       const t = time * 6.5 + phase;
       const nod = Math.sin(t * 0.9) * 0.14 * intensity;
       const shake = Math.sin(t * 0.55) * 0.10 * intensity;
@@ -109,21 +120,21 @@
       const waveL = Math.cos(t * 0.95) * 0.24 * intensity;
       if (rb) {
         if (rb.Head) {
-          rb.Head.rotation.x = THREE.MathUtils.lerp(rb.Head.rotation.x, nod, 0.25);
-          rb.Head.rotation.y = THREE.MathUtils.lerp(rb.Head.rotation.y, shake, 0.22);
+          rb.Head.rotation.x = THREE.MathUtils.lerp(rb.Head.rotation.x, nod, kFast);
+          rb.Head.rotation.y = THREE.MathUtils.lerp(rb.Head.rotation.y, shake, kMed);
         }
         if (rb.Spine) {
-          rb.Spine.rotation.x = THREE.MathUtils.lerp(rb.Spine.rotation.x, 0.06 * intensity + Math.abs(Math.sin(t * 0.45)) * 0.04, 0.20);
+          rb.Spine.rotation.x = THREE.MathUtils.lerp(rb.Spine.rotation.x, 0.06 * intensity + Math.abs(Math.sin(t * 0.45)) * 0.04, kMed);
         }
         if (rb.RightArm) {
-          rb.RightArm.rotation.x = THREE.MathUtils.lerp(rb.RightArm.rotation.x, -0.58 * intensity + waveR * 0.45, 0.22);
-          rb.RightArm.rotation.z = THREE.MathUtils.lerp(rb.RightArm.rotation.z, 0.28 + waveR * 0.15, 0.22);
+          rb.RightArm.rotation.x = THREE.MathUtils.lerp(rb.RightArm.rotation.x, -0.58 * intensity + waveR * 0.45, kMed);
+          rb.RightArm.rotation.z = THREE.MathUtils.lerp(rb.RightArm.rotation.z, 0.28 + waveR * 0.15, kMed);
         }
         if (rb.RightForeArm) {
-          rb.RightForeArm.rotation.x = THREE.MathUtils.lerp(rb.RightForeArm.rotation.x, -0.75 * intensity + waveR * 0.35, 0.22);
+          rb.RightForeArm.rotation.x = THREE.MathUtils.lerp(rb.RightForeArm.rotation.x, -0.75 * intensity + waveR * 0.35, kMed);
         }
         if (rb.LeftArm) {
-          rb.LeftArm.rotation.x = THREE.MathUtils.lerp(rb.LeftArm.rotation.x, -0.35 * intensity + waveL * 0.35, 0.20);
+          rb.LeftArm.rotation.x = THREE.MathUtils.lerp(rb.LeftArm.rotation.x, -0.35 * intensity + waveL * 0.35, kMed);
         }
         if (rb.LeftForeArm) {
           rb.LeftForeArm.rotation.x = THREE.MathUtils.lerp(rb.LeftForeArm.rotation.x, -0.45 * intensity + waveL * 0.25, 0.20);
@@ -171,8 +182,14 @@
     }
 
     function closeTalkPanel() {
+      if (window._talkTypeTimer) { clearInterval(window._talkTypeTimer); window._talkTypeTimer = null; }
+      window._talkSessionId = (window._talkSessionId || 0) + 1;
       state.activeTalk = null;
       if (talkPanelEl) talkPanelEl.classList.add('hidden');
+      if (window._pendingCampaignTalkAdvance) {
+        window._pendingCampaignTalkAdvance = false;
+        if (typeof advanceMissionStage === 'function') advanceMissionStage();
+      }
     }
 
     function selectTalkChoice(idx) {
@@ -208,11 +225,14 @@
       if (ch.afterPlayerLine && player) {
         const pBank = DIALOGUES[player.type] || { name: 'تو', letter: 'ش', color: '#e85d3f' };
         const pLine = ch.afterPlayerLine;
+        const _talkSid = (window._talkSessionId || 0) + 1;
         setTimeout(() => {
-          if (state.screen !== 'playing' || !player) return;
-          dlgAvatar.textContent = pBank.letter; dlgAvatar.style.background = pBank.color;
-          dlgSpeaker.textContent = pBank.name; dlgSpeaker.style.color = pBank.color;
-          dlgText.textContent = pLine; dlgBox.classList.add('show');
+          if (state.screen !== 'playing' || !player || player.dead || (window._talkSessionId || 0) !== _talkSid) return;
+          if (dlgAvatar && dlgSpeaker && dlgText && dlgBox) {
+            dlgAvatar.textContent = pBank.letter; dlgAvatar.style.background = pBank.color;
+            dlgSpeaker.textContent = pBank.name; dlgSpeaker.style.color = pBank.color;
+            dlgText.textContent = pLine; dlgBox.classList.add('show');
+          }
           state.dialogueTimer = 4.2;
           showPopText(player.pos, pLine, '#fde047');
         }, 1800);
@@ -239,7 +259,7 @@
 
     function openTalkPanel(npcInfo) {
       const _phase = getGamePhase();
-      if (_phase === 'LOBBY' || _phase === 'CUTSCENE' || _phase === 'FINISHER' || _phase === 'ENDED') return false;
+      if (_phase === 'LOBBY' || _phase === 'CUTSCENE' || _phase === 'FINISHER' || _phase === 'ENDED' || _phase === 'DRIVING' || _phase === 'PAUSED') return false;
       if (!npcInfo) return false;
       const bank = DIALOGUES[npcInfo.key];
       if (!bank) return false;
@@ -304,6 +324,7 @@
         b.addEventListener('click', () => selectTalkChoice(idx));
         talkChoicesEl.appendChild(b);
       });
+      if (typeof dlgBox !== 'undefined' && dlgBox) dlgBox.classList.remove('show');
       talkPanelEl.classList.remove('hidden');
       onCampaignTalk(npcInfo.key);
 
@@ -329,18 +350,12 @@
     if (actionPadEl) actionPadEl.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     function tryTapNpcDialogue(clientX, clientY) {
-      if (state.screen !== 'playing') return false;
+      if (state.screen !== 'playing' || state.activeCar || state.activeTalk) return false;
       const rect = renderer.domElement.getBoundingClientRect();
       const px = clientX - rect.left;
       const py = clientY - rect.top;
 
       const candidates = getTalkableCandidates();
-      for (let i = 0; i < fighters.length; i++) {
-        const f = fighters[i];
-        if (!f || f.isPlayer || f.dead) continue;
-        const cat = f.team === 'heroes' ? 'banter' : (f.imprisoned ? 'imprisoned' : f.cagedTimer > 0 ? 'caged' : 'scared');
-        candidates.push({ key: f.type, cat, pos: f.pos, h: 2.45, isFighter: true });
-      }
 
       let best = null, bestDist = Infinity;
       for (let i = 0; i < candidates.length; i++) {
@@ -377,14 +392,15 @@
       const bank = DIALOGUES[best.key];
       const line = getDlgLine(best.key, best.cat, '', true);
       if (!bank || !line) return false;
-      dlgAvatar.textContent = bank.letter; dlgAvatar.style.background = bank.color;
-      dlgSpeaker.textContent = bank.name; dlgSpeaker.style.color = bank.color;
-      dlgText.textContent = line; dlgBox.classList.add('show');
+      if (dlgAvatar && dlgSpeaker && dlgText && dlgBox) {
+        dlgAvatar.textContent = bank.letter; dlgAvatar.style.background = bank.color;
+        dlgSpeaker.textContent = bank.name; dlgSpeaker.style.color = bank.color;
+        dlgText.textContent = line; dlgBox.classList.add('show');
+      }
       state.dialogueTimer = 4.0;
       state.dialogueCooldown = 2.4;
       _tapPop.set(best.pos.x, best.pos.y + best.h * 0.85, best.pos.z);
       spawnParticles(_tapPop, 0x38bdf8, 8, 4.0);
-      showPopText(_tapPop, '', '#bae6fd');
       return true;
     }
 
@@ -393,12 +409,23 @@
         sfx.init();
         camDragId = e.pointerId;
         camLastX = e.clientX;
+        camLastY = e.clientY;
         camDownX = e.clientX;
         camDownY = e.clientY;
         camDownTime = performance.now();
       }
     });
-    window.addEventListener('pointermove', (e) => { if (e.pointerId === camDragId && state.screen === 'playing') { state.cameraYaw -= (e.clientX - camLastX) * 0.0065 * camSensitivity; camLastX = e.clientX; } });
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerId === camDragId && state.screen === 'playing') {
+        const dx = e.clientX - camLastX;
+        const dy = e.clientY - camLastY;
+        state.cameraYaw -= dx * 0.0065 * camSensitivity;
+        state.cameraPitch = THREE.MathUtils.clamp((state.cameraPitch || 0) + dy * 0.0042 * camSensitivity, -0.22, 0.42);
+        state.camManualCooldown = 1.65;
+        camLastX = e.clientX;
+        camLastY = e.clientY;
+      }
+    });
     window.addEventListener('pointerup', (e) => {
       if (e.pointerId === camDragId) {
         const moved = Math.hypot(e.clientX - camDownX, e.clientY - camDownY);
@@ -409,10 +436,19 @@
         }
       }
     });
+    window.addEventListener('pointercancel', (e) => { if (e.pointerId === camDragId) camDragId = null; });
 
     window.addEventListener('keydown', (e) => {
-      const k = e.code; input.keys[k] = true;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const k = e.code;
+      if ((k === 'KeyP' || k === 'Escape') && state.screen === 'paused') {
+        e.preventDefault();
+        togglePause();
+        return;
+      }
       if (state.screen !== 'playing' || !player) return;
+      input.keys[k] = true;
       sfx.init();
       if (introState.active) {
         if (k === 'Space' || k === 'Enter' || k === 'Escape') { e.preventDefault(); finishIntroCutscene(false); }
@@ -423,33 +459,38 @@
         if (k === 'Digit1') { selectTalkChoice(0); return; }
         if (k === 'Digit2') { selectTalkChoice(1); return; }
         if (k === 'Digit3') { selectTalkChoice(2); return; }
-      }
-      if (k === 'KeyT') { triggerNearestTalk(); return; }
-      if (k === 'KeyG') { triggerMortalFinisher(); return; }
-      if (k === 'KeyF') {
-        if (state.activeCar || getNearestDrivableCar(player.pos, 10.0)) toggleEnterExitCar();
-        else triggerMortalFinisher();
         return;
       }
-      if ((k === 'ShiftLeft' || k === 'ShiftRight') && state.activeCar) { triggerCarNitro(); return; }
+      if (k === 'KeyP' || k === 'Escape') { e.preventDefault(); togglePause(); return; }
+      if (k === 'KeyF') {
+        if (state.activeCar || getNearestDrivableCar(player.pos, 10.0)) toggleEnterExitCar();
+        else if (isAbilityUnlocked('finisher')) triggerMortalFinisher();
+        return;
+      }
+      if (state.activeCar) {
+        if (k === 'Space') { e.preventDefault(); return; }
+        if (k === 'ShiftLeft' || k === 'ShiftRight') { triggerCarNitro(); return; }
+        if (k === 'KeyH') {
+          sfx.playHorn();
+          showPopText(state.activeCar.pos, 'بوووق!', '#facc15');
+          if (ambientNpcs && ambientNpcs.whippables) {
+            ambientNpcs.whippables.forEach((w) => {
+              if (w.obj && w.obj.root && w.obj.root.visible && w.obj.root.position.distanceTo(state.activeCar.pos) < 16) {
+                showPopText(w.obj.root.position, 'بوق نزن داداش!', '#bae6fd');
+              }
+            });
+          }
+        }
+        return;
+      }
+      if (k === 'KeyT') { triggerNearestTalk(); return; }
+      if (k === 'KeyG' && isAbilityUnlocked('finisher')) { triggerMortalFinisher(); return; }
       if (k === 'Space' || k === 'KeyJ') { e.preventDefault(); doPunch(player); }
       if ((k === 'Digit1' || k === 'KeyK') && isAbilityUnlocked('whip')) doWhip(player);
       if ((k === 'Digit2' || k === 'KeyL') && isAbilityUnlocked('cage')) doCage(player);
       if ((k === 'Digit3' || k === 'KeyU') && isAbilityUnlocked('prison')) doPrison(player);
-      if (k === 'ShiftLeft' || k === 'ShiftRight') doDash(player);
+      if (k === 'KeyQ' || k === 'AltLeft') doDash(player);
       if ((k === 'Digit4' || k === 'KeyE') && isAbilityUnlocked('summon')) doAllyCombo(player);
-      if (k === 'KeyH' && state.activeCar) {
-        sfx.playHorn();
-        showPopText(state.activeCar.pos, 'بوووق!', '#facc15');
-        if (ambientNpcs && ambientNpcs.whippables) {
-          ambientNpcs.whippables.forEach((w) => {
-            if (w.obj && w.obj.root && w.obj.root.position.distanceTo(state.activeCar.pos) < 16) {
-              showPopText(w.obj.root.position, 'بوق نزن داداش!', '#bae6fd');
-            }
-          });
-        }
-      }
-      if (k === 'KeyP' || k === 'Escape') togglePause();
     });
     window.addEventListener('keyup', (e) => { input.keys[e.code] = false; });
 

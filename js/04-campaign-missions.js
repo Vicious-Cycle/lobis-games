@@ -210,10 +210,10 @@
       const modalEl = document.getElementById('modal-screen');
       if (modalEl) modalEl.classList.add('hidden');
       closeTalkPanel();
-      if (typeof finisherState !== 'undefined' && finisherState && finisherState.active) {
-        finisherState.active = false;
-        finisherState.timer = 0;
-      }
+      if (typeof abortMortalFinisher === 'function') abortMortalFinisher();
+      if (typeof forceResetDoom === 'function') forceResetDoom();
+      if (typeof clearNpcBubbleLocks === 'function') clearNpcBubbleLocks();
+      if (typeof resetAllInputs === 'function') resetAllInputs();
       if (typeof introState !== 'undefined' && introState && introState.active && typeof finishIntroCutscene === 'function') {
         finishIntroCutscene(true);
       }
@@ -222,29 +222,48 @@
       }
       state.hitStop = 0;
       state.shakeTimer = 0;
+      state.shakeIntensity = 0;
+      state.finisherCd = 0;
       if (Array.isArray(fighters)) {
         for (let fi = 0; fi < fighters.length; fi++) {
           const rf = fighters[fi];
           if (!rf || rf.team === 'heroes') continue;
           rf.dead = false;
           rf.hp = rf.maxHp;
-          rf.staggerTimer = 0;
+          rf.stunTimer = 0;
+          rf.imprisoned = false;
+          rf.prisonTimer = 0;
+          rf.cagedTimer = 0;
+          rf.tumble = 0;
+          rf.panicMode = false;
+          if (rf.cageMesh) { scene.remove(rf.cageMesh); rf.cageMesh = null; }
+          if (rf.prisonMesh) { scene.remove(rf.prisonMesh); rf.prisonMesh = null; }
+          if (rf.pos) rf.pos.y = 0;
+          if (rf.vel) rf.vel.set(0, 0, 0);
+          if (rf.root) { rf.root.position.y = 0; rf.root.rotation.set(0, rf.yaw || 0, 0); }
         }
       }
       if (player) {
         player.dead = false;
         player.hp = player.maxHp;
         player.energy = player.maxEnergy;
+        player.stunTimer = 0;
+        player.tumble = 0;
+        player.cagedTimer = 0;
+        player.imprisoned = false;
+        player.dashIFrame = 0;
         player.pos.set(-2.5, 0, 10);
         player.vel.set(0, 0, 0);
-        if (player.root) player.root.position.copy(player.pos);
+        if (player.root) { player.root.position.copy(player.pos); player.root.rotation.set(0, Math.PI, 0); }
       }
       if (ally) {
         ally.dead = false;
         ally.hp = ally.maxHp;
+        ally.stunTimer = 0;
+        ally.tumble = 0;
         ally.pos.set(2.5, 0, 10);
         ally.vel.set(0, 0, 0);
-        if (ally.root) ally.root.position.copy(ally.pos);
+        if (ally.root) { ally.root.position.copy(ally.pos); ally.root.rotation.set(0, Math.PI, 0); }
       }
       campaign.stage = 0;
       campaign.hits = {};
@@ -533,9 +552,16 @@
       state.score += m.rewardCoins;
       addCoins(m.rewardCoins);
       campaign.xp += m.rewardXp;
+      const _prevLvl = campaign.level;
       while (campaign.xp >= campaign.level * 180) {
         campaign.xp -= campaign.level * 180;
         campaign.level++;
+      }
+      let _lvlTag = '';
+      if (campaign.level > _prevLvl) {
+        const gained = campaign.level - _prevLvl;
+        if (player) { player.maxHp += 15 * gained; player.hp = player.maxHp; }
+        _lvlTag = ` • سطح ${campaign.level} (+${15 * gained} جون)`;
       }
       if (m.unlock) campaign.unlocks[m.unlock] = true;
       if (m.unlock2) campaign.unlocks[m.unlock2] = true;
@@ -551,7 +577,7 @@
       if (player) spawnParticles(player.pos, 0xfacc15, 22, 10);
       addScreenShake(0.35, 0.18);
 
-      const sub = `+${m.rewardCoins} سکه • +${m.rewardXp} XP${m.unlockLabel ? ' • ' + m.unlockLabel : ''}`;
+      const sub = `+${m.rewardCoins} سکه • +${m.rewardXp} XP${_lvlTag}${m.unlockLabel ? ' • ' + m.unlockLabel : ''}`;
       showMissionBanner('مأموریت انجام شد!', m.title, sub, 3200);
 
       applyCampaignVisibility();
@@ -569,9 +595,13 @@
       const m = getActiveStage();
       if (!m) return;
       if (m.kind === 'ambient_talk' && m.targetAmbients.includes(npcKey)) {
-        if (npcKey === 'sogand' && sfx.playVoice) sfx.playVoice('sogand-wali');
-        if (npcKey === 'sanaz' && sfx.playVoice) sfx.playVoice('sanaz-1');
-        advanceMissionStage();
+        if (npcKey === 'sogand' && sfx.playVoiceClip) sfx.playVoiceClip('sogand_wali', 'assets/voices/sogand-wali.mp3', 1.35);
+        if (npcKey === 'sanaz' && sfx.playVoiceClip) sfx.playVoiceClip('sanaz_1', 'assets/voices/sanaz-1.mp3', 1.35);
+        if (state.activeTalk) {
+          window._pendingCampaignTalkAdvance = true;
+        } else {
+          advanceMissionStage();
+        }
       }
     }
 
@@ -644,15 +674,17 @@
       const targets = getActiveMissionTargets();
       if (!targets.length) return;
       const dist = player.pos.distanceTo(targets[0]);
-      // Entering the GTA red circle triggers the stage's cutscene & animated dialogue!
-      if (!state.activeTalk && dist <= 4.2 && (!campaign.cutscenes || !campaign.cutscenes[m.id])) {
+      const trigR = m.radius || 5.2;
+      // Entering the GTA red circle triggers the stage's cutscene & animated dialogue at the exact mission radius!
+      if (!state.activeTalk && dist <= trigR && (!campaign.cutscenes || !campaign.cutscenes[m.id])) {
         triggerMissionMarkerCutscene(m, targets[0]);
         if (m.kind === 'approach_rival' || m.kind === 'approach_ambient') {
-          advanceMissionStage();
+          if (state.activeTalk) window._pendingCampaignTalkAdvance = true;
+          else advanceMissionStage();
         }
         return;
       }
-      if ((m.kind === 'approach_rival' || m.kind === 'approach_ambient') && dist <= (m.radius || 5.2)) {
+      if ((m.kind === 'approach_rival' || m.kind === 'approach_ambient') && dist <= trigR && !state.activeTalk) {
         advanceMissionStage();
       }
     }
