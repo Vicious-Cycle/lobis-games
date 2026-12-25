@@ -1,5 +1,5 @@
 /* Lobis Games Service Worker — Instant Cache-First Assets + Fresh App Shell */
-const APP_CACHE = 'lobis-app-v5.1';
+const APP_CACHE = 'lobis-app-v5.2';
 const ASSETS_CACHE = 'lobis-assets-v5';
 
 const CORE_ASSETS = [
@@ -82,10 +82,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-First with Cache Fallback for HTML, CSS, JS (always gets latest GitHub Pages updates)
+  // Network-First (no-store on HTML navigations) so browsers always get latest GitHub Pages updates immediately
   if (url.origin === self.location.origin) {
+    const netReq = req.mode === 'navigate' ? new Request(req, { cache: 'no-store' }) : req;
     event.respondWith(
-      fetch(req)
+      fetch(netReq)
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();

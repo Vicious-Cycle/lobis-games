@@ -647,31 +647,18 @@
         blending: THREE.AdditiveBlending, depthWrite: false, fog: true
       });
       const poolInst = new THREE.InstancedMesh(poolGeo, poolMat, poolSpots.length);
-      // Second 1-DC InstancedMesh: glowing overhead streetlamp bulbs/halos at y=6.6 (visible only at dusk/night!)
-      const lampHeadGeo = new THREE.SphereGeometry(0.62, 8, 6);
-      const lampHeadMat = new THREE.MeshBasicMaterial({
-        color: 0xffe8a3, transparent: true, opacity: 0.85,
-        blending: THREE.AdditiveBlending, depthWrite: false, fog: true
-      });
-      const lampHeadInst = new THREE.InstancedMesh(lampHeadGeo, lampHeadMat, poolSpots.length);
       const pDummy = new THREE.Object3D();
       poolSpots.forEach(([px, pz], idx) => {
         pDummy.position.set(px, 0.04, pz);
         pDummy.scale.set(1, 1, 1);
         pDummy.updateMatrix();
         poolInst.setMatrixAt(idx, pDummy.matrix);
-        pDummy.position.set(px, 6.6, pz);
-        pDummy.scale.set(1, 1, 1);
-        pDummy.updateMatrix();
-        lampHeadInst.setMatrixAt(idx, pDummy.matrix);
       });
       poolInst.instanceMatrix.needsUpdate = true;
       poolInst.frustumCulled = false;
-      lampHeadInst.instanceMatrix.needsUpdate = true;
-      lampHeadInst.frustumCulled = false;
-      worldGroup.add(poolInst, lampHeadInst);
+      worldGroup.add(poolInst);
       window._headlightMats = [];
-      window._dayNightRefs = { skyCan, skyTex, sunSprite, cloudMat, poolInst, poolMat, lampHeadInst, lampHeadMat };
+      window._dayNightRefs = { skyCan, skyTex, sunSprite, cloudMat, poolInst, poolMat };
 
       // Exact AABB building collision boxes extracted from ccity_building_set_1.glb
       const cyberCityColliders = [{ x: -78.07, z: -19.78, halfW: 11.12, halfD: 12.73 }, { x: -23.64, z: -20.29, halfW: 21.72, halfD: 12.11 }, { x: -56.47, z: -21.22, halfW: 11.34, halfD: 11.5 }, { x: 73.18, z: -64.22, halfW: 11.11, halfD: 11.16 }, { x: 234.49, z: -21.53, halfW: 22.55, halfD: 11.14 }, { x: -142.85, z: -20.78, halfW: 11.06, halfD: 12.36 }, { x: -207.62, z: -21.52, halfW: 31.41, halfD: 9.08 }, { x: -34.82, z: -64.72, halfW: 31.41, halfD: 9.08 }, { x: 31.82, z: -43.13, halfW: 12.73, halfD: 11.12 }, { x: 27.0, z: -25.4, halfW: 7.43, halfD: 6.5 }, { x: 138.32, z: -21.42, halfW: 32.08, halfD: 9.78 }, { x: 159.42, z: -64.48, halfW: 9.78, halfD: 32.08 }, { x: -121.23, z: -21.2, halfW: 10.54, halfD: 11.02 }, { x: 29.92, z: -129.62, halfW: 9.08, halfD: 31.41 }, { x: 30.4, z: -64.77, halfW: 11.02, halfD: 10.54 }, { x: 116.52, z: -43.51, halfW: 11.16, halfD: 11.11 }, { x: -56.55, z: -106.56, halfW: 11.06, halfD: 12.36 }, { x: -56.61, z: -44.19, halfW: 11.16, halfD: 11.11 }, { x: 72.53, z: -108.05, halfW: 12.36, halfD: 11.06 }, { x: 84.36, z: -149.89, halfW: 21.72, halfD: 12.11 }, { x: 94.77, z: -107.6, halfW: 10.54, halfD: 11.02 }];

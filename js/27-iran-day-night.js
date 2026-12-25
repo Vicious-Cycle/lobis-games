@@ -1,20 +1,8 @@
-    // ==================== IRAN REAL-TIME AUTOMATIC DAY/NIGHT LIGHTING & STREETLIGHTS ====================
+    // ==================== IRAN REAL-TIME SEASONAL DAY/NIGHT LIGHTING & STREETLIGHTS ====================
     (function () {
-      // Smooth 24-hour lighting & sky keyframes (continuous interpolation, zero manual buttons)
-      const KEYFRAMES = [
-        { h: 0.0,  skyTop: 0x050916, skyMid: 0x0b152b, skyLow: 0x162442, fog: 0x0d172c, sun: 0x93c5fd, sunInt: 0.46, hemiSky: 0x1e3a5f, hemiGnd: 0x0b1020, hemiInt: 0.44, rim: 0x38bdf8, rimInt: 0.34, exp: 0.98, night: 1.00, em: 1.50, cloud: 0x334155 },
-        { h: 5.0,  skyTop: 0x070d1f, skyMid: 0x13203d, skyLow: 0x263254, fog: 0x141d35, sun: 0xa5b4fc, sunInt: 0.48, hemiSky: 0x293b66, hemiGnd: 0x101424, hemiInt: 0.46, rim: 0x60a5fa, rimInt: 0.32, exp: 1.00, night: 0.92, em: 1.35, cloud: 0x475569 },
-        { h: 6.7,  skyTop: 0x22437a, skyMid: 0x875472, skyLow: 0xf6a06b, fog: 0xd99b76, sun: 0xffba75, sunInt: 0.96, hemiSky: 0xffe0b5, hemiGnd: 0x4c3732, hemiInt: 0.72, rim: 0x93c5fd, rimInt: 0.36, exp: 1.08, night: 0.24, em: 0.55, cloud: 0xfde68a },
-        { h: 9.5,  skyTop: 0x1d6fd4, skyMid: 0x58a6f0, skyLow: 0xb5def8, fog: 0xc8e0f4, sun: 0xfff7e6, sunInt: 1.24, hemiSky: 0xfff6e5, hemiGnd: 0x524a42, hemiInt: 0.88, rim: 0x60a5fa, rimInt: 0.40, exp: 1.14, night: 0.00, em: 0.20, cloud: 0xffffff },
-        { h: 15.5, skyTop: 0x2574d2, skyMid: 0x64abf0, skyLow: 0xc5e3f6, fog: 0xd2e1ee, sun: 0xfff0d4, sunInt: 1.20, hemiSky: 0xfff1dc, hemiGnd: 0x57483d, hemiInt: 0.85, rim: 0x60a5fa, rimInt: 0.38, exp: 1.13, night: 0.00, em: 0.22, cloud: 0xfff7ed },
-        { h: 18.0, skyTop: 0x2b2159, skyMid: 0xb64b55, skyLow: 0xfb923c, fog: 0xc46b4d, sun: 0xff8a4c, sunInt: 0.96, hemiSky: 0xfdba74, hemiGnd: 0x3b2333, hemiInt: 0.64, rim: 0xf472b6, rimInt: 0.36, exp: 1.06, night: 0.50, em: 0.92, cloud: 0xfdba74 },
-        { h: 19.6, skyTop: 0x091126, skyMid: 0x152346, skyLow: 0x29365b, fog: 0x121d38, sun: 0x93c5fd, sunInt: 0.50, hemiSky: 0x233d68, hemiGnd: 0x0e1324, hemiInt: 0.48, rim: 0x38bdf8, rimInt: 0.34, exp: 1.00, night: 0.94, em: 1.42, cloud: 0x3b4a64 },
-        { h: 24.0, skyTop: 0x050916, skyMid: 0x0b152b, skyLow: 0x162442, fog: 0x0d172c, sun: 0x93c5fd, sunInt: 0.46, hemiSky: 0x1e3a5f, hemiGnd: 0x0b1020, hemiInt: 0.44, rim: 0x38bdf8, rimInt: 0.34, exp: 0.98, night: 1.00, em: 1.50, cloud: 0x334155 }
-      ];
-
       // Deterministic star field for night sky dome
       const STARS = [];
-      for (let i = 0; i < 110; i++) {
+      for (let i = 0; i < 120; i++) {
         const s1 = Math.sin(i * 12.9898 + 4.1414) * 43758.5453;
         const s2 = Math.sin(i * 78.233 + 1.618) * 24634.6345;
         const rx = s1 - Math.floor(s1);
@@ -28,26 +16,52 @@
       let _lastAppliedHour = -1;
       let _lastSkyBucket = -1;
 
-      function getIranHour() {
+      function getIranDateTime() {
         try {
           const parts = new Intl.DateTimeFormat('en-US', {
             timeZone: 'Asia/Tehran',
+            month: 'numeric',
             hour: 'numeric',
             minute: 'numeric',
             hour12: false
           }).formatToParts(new Date());
-          let hh = 12, mm = 0;
+          let month = 12, hh = 12, mm = 0;
           for (let i = 0; i < parts.length; i++) {
+            if (parts[i].type === 'month') month = parseInt(parts[i].value, 10) || 12;
             if (parts[i].type === 'hour') hh = parseInt(parts[i].value, 10) % 24;
             if (parts[i].type === 'minute') mm = parseInt(parts[i].value, 10) % 60;
           }
-          return hh + mm / 60;
+          return { month, hour: hh + mm / 60 };
         } catch (_) {
           const now = new Date();
           const utcMin = now.getUTCHours() * 60 + now.getUTCMinutes() + 210;
           const totalMin = ((utcMin % 1440) + 1440) % 1440;
-          return totalMin / 60;
+          return { month: now.getUTCMonth() + 1, hour: totalMin / 60 };
         }
+      }
+
+      // Build accurate seasonal keyframes for Iran (Winter sunset ~17:00 / Night 17:35; Summer sunset ~19:15)
+      function getSeasonalKeyframes(month) {
+        let sunrise = 6.25, sunset = 18.15;
+        if (month === 11 || month === 12 || month === 1) {
+          sunrise = 7.10; sunset = 17.00;
+        } else if (month >= 5 && month <= 8) {
+          sunrise = 5.25; sunset = 19.25;
+        }
+        const dawn = sunrise - 0.65;
+        const morning = sunrise + 1.4;
+        const afternoon = sunset - 1.35;
+        const nightStart = sunset + 0.55;
+        return [
+          { h: 0.0,       skyTop: 0x040814, skyMid: 0x0a142a, skyLow: 0x152340, fog: 0x0c162b, sun: 0x93c5fd, sunInt: 0.44, hemiSky: 0x1e3a5f, hemiGnd: 0x0b1020, hemiInt: 0.44, rim: 0x38bdf8, rimInt: 0.34, exp: 0.96, night: 1.00, em: 1.55, cloud: 0x2d3a52 },
+          { h: dawn,      skyTop: 0x080f24, skyMid: 0x162445, skyLow: 0x2c385e, fog: 0x151f38, sun: 0xa5b4fc, sunInt: 0.48, hemiSky: 0x293b66, hemiGnd: 0x101424, hemiInt: 0.46, rim: 0x60a5fa, rimInt: 0.32, exp: 0.99, night: 0.90, em: 1.35, cloud: 0x475569 },
+          { h: sunrise,   skyTop: 0x22437a, skyMid: 0x875472, skyLow: 0xf6a06b, fog: 0xd99b76, sun: 0xffba75, sunInt: 0.96, hemiSky: 0xffe0b5, hemiGnd: 0x4c3732, hemiInt: 0.72, rim: 0x93c5fd, rimInt: 0.36, exp: 1.08, night: 0.24, em: 0.55, cloud: 0xfde68a },
+          { h: morning,   skyTop: 0x1d6fd4, skyMid: 0x58a6f0, skyLow: 0xb5def8, fog: 0xc8e0f4, sun: 0xfff7e6, sunInt: 1.24, hemiSky: 0xfff6e5, hemiGnd: 0x524a42, hemiInt: 0.88, rim: 0x60a5fa, rimInt: 0.40, exp: 1.14, night: 0.00, em: 0.20, cloud: 0xffffff },
+          { h: afternoon, skyTop: 0x2574d2, skyMid: 0x64abf0, skyLow: 0xc5e3f6, fog: 0xd2e1ee, sun: 0xfff0d4, sunInt: 1.18, hemiSky: 0xfff1dc, hemiGnd: 0x57483d, hemiInt: 0.84, rim: 0x60a5fa, rimInt: 0.38, exp: 1.12, night: 0.00, em: 0.22, cloud: 0xfff7ed },
+          { h: sunset,    skyTop: 0x2b2159, skyMid: 0xb64b55, skyLow: 0xfb923c, fog: 0xc46b4d, sun: 0xff8a4c, sunInt: 0.92, hemiSky: 0xfdba74, hemiGnd: 0x3b2333, hemiInt: 0.62, rim: 0xf472b6, rimInt: 0.36, exp: 1.05, night: 0.52, em: 0.96, cloud: 0xfdba74 },
+          { h: nightStart,skyTop: 0x060c1d, skyMid: 0x101d3b, skyLow: 0x1f2d4f, fog: 0x0f1a33, sun: 0x93c5fd, sunInt: 0.46, hemiSky: 0x1f3a63, hemiGnd: 0x0d1222, hemiInt: 0.46, rim: 0x38bdf8, rimInt: 0.34, exp: 0.97, night: 0.96, em: 1.48, cloud: 0x334155 },
+          { h: 24.0,      skyTop: 0x040814, skyMid: 0x0a142a, skyLow: 0x152340, fog: 0x0c162b, sun: 0x93c5fd, sunInt: 0.44, hemiSky: 0x1e3a5f, hemiGnd: 0x0b1020, hemiInt: 0.44, rim: 0x38bdf8, rimInt: 0.34, exp: 0.96, night: 1.00, em: 1.55, cloud: 0x2d3a52 }
+        ];
       }
 
       function lerpHex(hexA, hexB, t) {
@@ -60,13 +74,14 @@
         return '#' + (hex & 0xffffff).toString(16).padStart(6, '0');
       }
 
-      function sampleHourState(hour) {
+      function sampleHourState(hour, month) {
+        const kf = getSeasonalKeyframes(month);
         const h = ((hour % 24) + 24) % 24;
-        let a = KEYFRAMES[0], b = KEYFRAMES[KEYFRAMES.length - 1];
-        for (let i = 0; i < KEYFRAMES.length - 1; i++) {
-          if (h >= KEYFRAMES[i].h && h <= KEYFRAMES[i + 1].h) {
-            a = KEYFRAMES[i];
-            b = KEYFRAMES[i + 1];
+        let a = kf[0], b = kf[kf.length - 1];
+        for (let i = 0; i < kf.length - 1; i++) {
+          if (h >= kf[i].h && h <= kf[i + 1].h) {
+            a = kf[i];
+            b = kf[i + 1];
             break;
           }
         }
@@ -103,7 +118,7 @@
         sgrad.addColorStop(0.42, hexToCss(st.skyLow));
         sgrad.addColorStop(0.50, fogCss);
         sgrad.addColorStop(0.60, fogCss);
-        sgrad.addColorStop(1.00, st.night > 0.55 ? '#0a0f1c' : '#5e564a');
+        sgrad.addColorStop(1.00, st.night > 0.55 ? '#080d1a' : '#5e564a');
         sg.fillStyle = sgrad;
         sg.fillRect(0, 0, 512, 256);
 
@@ -152,22 +167,17 @@
       }
 
       function applyIranDayNight(forceRedraw) {
-        const effHour = getIranHour();
+        const dtInfo = getIranDateTime();
+        const effHour = dtInfo.hour;
         if (!forceRedraw && Math.abs(effHour - _lastAppliedHour) < 0.04) return;
         _lastAppliedHour = effHour;
 
-        const st = sampleHourState(effHour);
+        const st = sampleHourState(effHour, dtInfo.month);
         window._currentNightFactor = st.night;
 
-        const isNightArc = effHour < 5.5 || effHour >= 19.2;
-        let arcT;
-        if (!isNightArc) {
-          arcT = (effHour - 5.5) / (19.2 - 5.5);
-        } else {
-          const nh = effHour >= 19.2 ? (effHour - 19.2) : (effHour + 4.8);
-          arcT = nh / 10.3;
-        }
-        const elev = Math.max(0.18, Math.sin(arcT * Math.PI) * 1.15);
+        const isNightArc = st.night > 0.55;
+        let arcT = isNightArc ? (((effHour + 6) % 24) / 24) : Math.max(0.05, Math.min(0.95, (effHour - 6) / 12));
+        const elev = Math.max(0.20, Math.sin(arcT * Math.PI) * 1.12);
         const azim = -Math.PI * 0.45 + arcT * Math.PI * 0.9;
         const sunPos = new THREE.Vector3(
           Math.cos(azim) * Math.cos(elev) * 110,
@@ -219,14 +229,11 @@
           refs.cloudMat.emissiveIntensity = st.night > 0.6 ? 0.14 : 0.40;
         }
 
+        // Smooth asphalt streetlamp pools only (zero floating white spheres!)
         const lightsOn = st.night > 0.08;
         if (refs.poolInst && refs.poolMat) {
           refs.poolInst.visible = lightsOn;
           refs.poolMat.opacity = lightsOn ? Math.min(0.92, 0.14 + st.night * 0.78) : 0;
-        }
-        if (refs.lampHeadInst && refs.lampHeadMat) {
-          refs.lampHeadInst.visible = lightsOn;
-          refs.lampHeadMat.opacity = lightsOn ? Math.min(0.96, 0.18 + st.night * 0.80) : 0;
         }
 
         if (window._cityAtlasMat) {
