@@ -892,8 +892,7 @@
       });
       extInst.instanceMatrix.needsUpdate = true;
       if (extInst.instanceColor) extInst.instanceColor.needsUpdate = true;
-      extInst.computeBoundingSphere();
-      extInst.frustumCulled = true;
+      extInst.frustumCulled = false;
       worldGroup.add(extInst);
 
       if (window._cyberCityScene) {
