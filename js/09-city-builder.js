@@ -370,7 +370,7 @@
       };
       const th = themes[mapKey] || themes.ahvaz;
       scene.background = new THREE.Color(th.fog);
-      scene.fog = new THREE.FogExp2(th.fog, mapKey === 'ahvaz' ? 0.0020 : 0.0019);
+      scene.fog = new THREE.FogExp2(th.fog, isTouchMobile ? (mapKey === 'ahvaz' ? 0.0038 : 0.0035) : (mapKey === 'ahvaz' ? 0.0020 : 0.0019));
       sunLight.color.setHex(th.sun);
       sunLight.intensity = th.sunInt;
       sunLight.position.set(th.sunPos[0], th.sunPos[1], th.sunPos[2]);
@@ -418,8 +418,9 @@
         });
       });
       const skyTex = new THREE.CanvasTexture(skyCan);
+      const skyRadius = isTouchMobile ? 235 : 460;
       const skyDome = new THREE.Mesh(
-        new THREE.SphereGeometry(460, 28, 18),
+        new THREE.SphereGeometry(skyRadius, 28, 18),
         new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
       );
       skyDome.renderOrder = -10;
@@ -439,9 +440,9 @@
         fog: false,
         transparent: true
       }));
-      const sDir = new THREE.Vector3(th.sunPos[0], th.sunPos[1], th.sunPos[2]).normalize().multiplyScalar(385);
+      const sDir = new THREE.Vector3(th.sunPos[0], th.sunPos[1], th.sunPos[2]).normalize().multiplyScalar(isTouchMobile ? 200 : 385);
       sunSprite.position.copy(sDir);
-      sunSprite.scale.set(145, 145, 1);
+      sunSprite.scale.set(135, 135, 1);
       skyDome.add(sunSprite);
       window._activeSkyDome = skyDome;
       worldGroup.add(skyDome);
@@ -634,26 +635,43 @@
       glCtx.fillStyle = glRad; glCtx.fillRect(0, 0, 64, 64);
       window._softGlowPoolTex = new THREE.CanvasTexture(glowCan);
       const poolSpots = [
-        [-28, 22], [-8, 22], [12, 22], [32, 22], [58, 22], [88, 22], [-60, 22],
-        [-28, -4], [-8, -4], [12, -4], [32, -4], [58, -4], [12, -42], [12, -78]
+        [-90, 22], [-60, 22], [-28, 22], [-8, 22], [12, 22], [32, 22], [58, 22], [88, 22], [124, 22],
+        [-90, -4], [-60, -4], [-28, -4], [-8, -4], [12, -4], [32, -4], [58, -4], [88, -4], [124, -4],
+        [12, -42], [12, -78], [12, -114], [-14, -42], [-14, -78], [-14, -114],
+        [12, 54], [-14, 54], [12, 92], [-14, 92], [-44, 54], [44, 54], [-44, -42], [44, -42]
       ];
-      const poolGeo = new THREE.PlaneGeometry(18, 18);
+      const poolGeo = new THREE.PlaneGeometry(19, 19);
       poolGeo.rotateX(-Math.PI / 2);
       const poolMat = new THREE.MeshBasicMaterial({
         map: window._softGlowPoolTex, transparent: true, opacity: 0.72,
         blending: THREE.AdditiveBlending, depthWrite: false, fog: true
       });
       const poolInst = new THREE.InstancedMesh(poolGeo, poolMat, poolSpots.length);
+      // Second 1-DC InstancedMesh: glowing overhead streetlamp bulbs/halos at y=6.6 (visible only at dusk/night!)
+      const lampHeadGeo = new THREE.SphereGeometry(0.62, 8, 6);
+      const lampHeadMat = new THREE.MeshBasicMaterial({
+        color: 0xffe8a3, transparent: true, opacity: 0.85,
+        blending: THREE.AdditiveBlending, depthWrite: false, fog: true
+      });
+      const lampHeadInst = new THREE.InstancedMesh(lampHeadGeo, lampHeadMat, poolSpots.length);
       const pDummy = new THREE.Object3D();
       poolSpots.forEach(([px, pz], idx) => {
         pDummy.position.set(px, 0.04, pz);
         pDummy.scale.set(1, 1, 1);
         pDummy.updateMatrix();
         poolInst.setMatrixAt(idx, pDummy.matrix);
+        pDummy.position.set(px, 6.6, pz);
+        pDummy.scale.set(1, 1, 1);
+        pDummy.updateMatrix();
+        lampHeadInst.setMatrixAt(idx, pDummy.matrix);
       });
       poolInst.instanceMatrix.needsUpdate = true;
       poolInst.frustumCulled = false;
-      worldGroup.add(poolInst);
+      lampHeadInst.instanceMatrix.needsUpdate = true;
+      lampHeadInst.frustumCulled = false;
+      worldGroup.add(poolInst, lampHeadInst);
+      window._headlightMats = [];
+      window._dayNightRefs = { skyCan, skyTex, sunSprite, cloudMat, poolInst, poolMat, lampHeadInst, lampHeadMat };
 
       // Exact AABB building collision boxes extracted from ccity_building_set_1.glb
       const cyberCityColliders = [{ x: -78.07, z: -19.78, halfW: 11.12, halfD: 12.73 }, { x: -23.64, z: -20.29, halfW: 21.72, halfD: 12.11 }, { x: -56.47, z: -21.22, halfW: 11.34, halfD: 11.5 }, { x: 73.18, z: -64.22, halfW: 11.11, halfD: 11.16 }, { x: 234.49, z: -21.53, halfW: 22.55, halfD: 11.14 }, { x: -142.85, z: -20.78, halfW: 11.06, halfD: 12.36 }, { x: -207.62, z: -21.52, halfW: 31.41, halfD: 9.08 }, { x: -34.82, z: -64.72, halfW: 31.41, halfD: 9.08 }, { x: 31.82, z: -43.13, halfW: 12.73, halfD: 11.12 }, { x: 27.0, z: -25.4, halfW: 7.43, halfD: 6.5 }, { x: 138.32, z: -21.42, halfW: 32.08, halfD: 9.78 }, { x: 159.42, z: -64.48, halfW: 9.78, halfD: 32.08 }, { x: -121.23, z: -21.2, halfW: 10.54, halfD: 11.02 }, { x: 29.92, z: -129.62, halfW: 9.08, halfD: 31.41 }, { x: 30.4, z: -64.77, halfW: 11.02, halfD: 10.54 }, { x: 116.52, z: -43.51, halfW: 11.16, halfD: 11.11 }, { x: -56.55, z: -106.56, halfW: 11.06, halfD: 12.36 }, { x: -56.61, z: -44.19, halfW: 11.16, halfD: 11.11 }, { x: 72.53, z: -108.05, halfW: 12.36, halfD: 11.06 }, { x: 84.36, z: -149.89, halfW: 21.72, halfD: 12.11 }, { x: 94.77, z: -107.6, halfW: 10.54, halfD: 11.02 }];
@@ -856,14 +874,27 @@
         [-140, -245, 50, 52, 26], [-20, -260, 46, 66, 28], [130, -255, 52, 46, 26], [240, -240, 42, 54, 24],
         [-120, 165, 48, 38, 26], [20, 178, 54, 48, 28], [180, 168, 46, 40, 26]
       ];
+      // Single InstancedMesh for all 15 outer skyline blocks (15 Draw Calls -> 1 Draw Call!)
+      const extUnitGeo = new THREE.BoxGeometry(1, 1, 1);
+      const extUnitMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: window._extFacadeTex, emissive: 0x000000, emissiveIntensity: 0 });
+      window._extSkylineMat = extUnitMat;
+      const extInst = new THREE.InstancedMesh(extUnitGeo, extUnitMat, extBlockSpots.length);
+      const _extDummy = new THREE.Object3D();
+      const _extCol = new THREE.Color();
       extBlockSpots.forEach(([bx, bz, bw, bh, bd], bi) => {
-        const mat = new THREE.MeshLambertMaterial({ color: bldgCols[bi % bldgCols.length], map: window._extFacadeTex });
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
-        mesh.position.set(bx, bh * 0.5, bz);
-        mesh.frustumCulled = true;
-        worldGroup.add(mesh);
+        _extDummy.position.set(bx, bh * 0.5, bz);
+        _extDummy.scale.set(bw, bh, bd);
+        _extDummy.updateMatrix();
+        extInst.setMatrixAt(bi, _extDummy.matrix);
+        _extCol.setHex(bldgCols[bi % bldgCols.length]);
+        extInst.setColorAt(bi, _extCol);
         obstacles.push({ x: bx, z: bz, halfW: bw * 0.5, halfD: bd * 0.5 });
       });
+      extInst.instanceMatrix.needsUpdate = true;
+      if (extInst.instanceColor) extInst.instanceColor.needsUpdate = true;
+      extInst.computeBoundingSphere();
+      extInst.frustumCulled = true;
+      worldGroup.add(extInst);
 
       if (window._cyberCityScene) {
         attachLoadedCyberCity(window._cyberCityScene);
@@ -892,9 +923,10 @@
       function _attachEliseHeadlights(targetCar) {
         if (!targetCar || !targetCar.body || !window._softGlowPoolTex) return;
         const hlMat = new THREE.MeshBasicMaterial({
-          map: window._softGlowPoolTex, color: 0xfef9c3, transparent: true, opacity: 0.56,
+          map: window._softGlowPoolTex, color: 0xfef9c3, transparent: true, opacity: 0.10 + (window._currentNightFactor || 0) * 0.82,
           blending: THREE.AdditiveBlending, depthWrite: false, fog: true
         });
+        if (Array.isArray(window._headlightMats)) window._headlightMats.push(hlMat);
         const hlGeo = new THREE.PlaneGeometry(3.8, 10.5);
         hlGeo.rotateX(-Math.PI / 2);
         const hlL = new THREE.Mesh(hlGeo, hlMat); hlL.position.set(0.95, 0.08, 7.6);

@@ -3,7 +3,7 @@
     const scene = new THREE.Scene();
     const isTouchMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     let initFov = window.innerHeight > window.innerWidth ? 62 : 55;
-    const camera = new THREE.PerspectiveCamera(initFov, window.innerWidth / window.innerHeight, 0.4, 850);
+    const camera = new THREE.PerspectiveCamera(initFov, window.innerWidth / window.innerHeight, 0.4, isTouchMobile ? 280 : 680);
     const renderer = new THREE.WebGLRenderer({ antialias: !isTouchMobile, powerPreference: 'high-performance' });
     // Merges all untextured solid-color MeshLambertMaterial children of a static Group into 1 single Draw Call!
     // ==================== 1-DRAW-CALL STATIC CITY ATLAS MERGER (20 MESHES -> 1 DC, ZERO QUALITY LOSS!) ====================
@@ -172,17 +172,9 @@
         vertOffset += vCount;
       }
 
-      const mergedGeo = new THREE.BufferGeometry();
-      mergedGeo.setAttribute('position', new THREE.Float32BufferAttribute(posList, 3));
-      mergedGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normList, 3));
-      mergedGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvList, 2));
-      mergedGeo.setAttribute('color', new THREE.Float32BufferAttribute(colList, 3));
-      mergedGeo.setIndex(vertOffset > 65535 ? new THREE.Uint32BufferAttribute(idxList, 1) : new THREE.Uint16BufferAttribute(idxList, 1));
-      mergedGeo.computeBoundingSphere();
-
       const diffTex = new THREE.CanvasTexture(diffCv);
       diffTex.flipY = true;
-      diffTex.anisotropy = Math.min(8, _maxAniso || 4);
+      diffTex.anisotropy = Math.min(isTouchMobile ? 4 : 8, _maxAniso || 4);
       diffTex.needsUpdate = true;
 
       const matOpts = {
@@ -199,14 +191,73 @@
         matOpts.emissiveMap = emTex;
       }
       const mergedMat = new THREE.MeshLambertMaterial(matOpts);
-      const mergedMesh = new THREE.Mesh(mergedGeo, mergedMat);
-      mergedMesh.name = 'city_merged_1dc';
-      mergedMesh.frustumCulled = false;
+      window._cityAtlasMat = mergedMat;
+
+      // Smart Spatial Chunking: split city triangles into 70m x 70m frustum-culled chunks sharing 1 atlas material!
+      const CHUNK_SIZE = 70;
+      const buckets = new Map();
+      for (let t = 0; t + 2 < idxList.length; t += 3) {
+        const i0 = idxList[t], i1 = idxList[t + 1], i2 = idxList[t + 2];
+        const cx = (posList[i0 * 3] + posList[i1 * 3] + posList[i2 * 3]) / 3;
+        const cz = (posList[i0 * 3 + 2] + posList[i1 * 3 + 2] + posList[i2 * 3 + 2]) / 3;
+        const gx = Math.floor(cx / CHUNK_SIZE);
+        const gz = Math.floor(cz / CHUNK_SIZE);
+        const key = gx + ',' + gz;
+        let b = buckets.get(key);
+        if (!b) {
+          b = { pos: [], norm: [], uv: [], col: [], idx: [], vMap: new Map(), vCount: 0, gx, gz };
+          buckets.set(key, b);
+        }
+        const tri = [i0, i1, i2];
+        for (let k = 0; k < 3; k++) {
+          const origI = tri[k];
+          let localI = b.vMap.get(origI);
+          if (localI === undefined) {
+            localI = b.vCount++;
+            b.vMap.set(origI, localI);
+            b.pos.push(posList[origI * 3], posList[origI * 3 + 1], posList[origI * 3 + 2]);
+            b.norm.push(normList[origI * 3], normList[origI * 3 + 1], normList[origI * 3 + 2]);
+            b.uv.push(uvList[origI * 2], uvList[origI * 2 + 1]);
+            b.col.push(colList[origI * 3], colList[origI * 3 + 1], colList[origI * 3 + 2]);
+          }
+          b.idx.push(localI);
+        }
+      }
+
+      const chunkGroup = new THREE.Group();
+      chunkGroup.name = 'city_chunked_group';
+      const cityChunks = [];
+      const _chunkWorld = new THREE.Vector3();
+      cityRoot.updateMatrixWorld(true);
+      buckets.forEach((b, key) => {
+        if (b.idx.length < 3) return;
+        const cg = new THREE.BufferGeometry();
+        cg.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+        cg.setAttribute('normal', new THREE.Float32BufferAttribute(b.norm, 3));
+        cg.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+        cg.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+        cg.setIndex(b.vCount > 65535 ? new THREE.Uint32BufferAttribute(b.idx, 1) : new THREE.Uint16BufferAttribute(b.idx, 1));
+        cg.computeBoundingBox();
+        cg.computeBoundingSphere();
+        const cm = new THREE.Mesh(cg, mergedMat);
+        cm.name = 'city_chunk_' + key;
+        cm.frustumCulled = true;
+        chunkGroup.add(cm);
+        _chunkWorld.copy(cg.boundingSphere.center).applyMatrix4(cityRoot.matrixWorld);
+        cityChunks.push({
+          mesh: cm,
+          wx: _chunkWorld.x,
+          wz: _chunkWorld.z,
+          radius: cg.boundingSphere.radius * (cityRoot.scale ? Math.max(cityRoot.scale.x, cityRoot.scale.z) : 1)
+        });
+      });
 
       // Hide ONLY meshes actually packed into the atlas (keep overflow meshes >20 visible!)
       packedMeshes.forEach((mesh) => { mesh.visible = false; });
-      cityRoot.add(mergedMesh);
-      window._cityMergedDrawCalls = 1 + Math.max(0, meshes.length - packedMeshes.length);
-      return mergedMesh;
+      cityRoot.add(chunkGroup);
+      window._cityChunks = cityChunks;
+      window._cityMergedDrawCalls = cityChunks.length + Math.max(0, meshes.length - packedMeshes.length);
+      if (typeof window.applyIranDayNight === 'function') window.applyIranDayNight(true);
+      return chunkGroup;
     }
 

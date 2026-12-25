@@ -1,0 +1,253 @@
+    // ==================== IRAN REAL-TIME AUTOMATIC DAY/NIGHT LIGHTING & STREETLIGHTS ====================
+    (function () {
+      // Smooth 24-hour lighting & sky keyframes (continuous interpolation, zero manual buttons)
+      const KEYFRAMES = [
+        { h: 0.0,  skyTop: 0x050916, skyMid: 0x0b152b, skyLow: 0x162442, fog: 0x0d172c, sun: 0x93c5fd, sunInt: 0.46, hemiSky: 0x1e3a5f, hemiGnd: 0x0b1020, hemiInt: 0.44, rim: 0x38bdf8, rimInt: 0.34, exp: 0.98, night: 1.00, em: 1.50, cloud: 0x334155 },
+        { h: 5.0,  skyTop: 0x070d1f, skyMid: 0x13203d, skyLow: 0x263254, fog: 0x141d35, sun: 0xa5b4fc, sunInt: 0.48, hemiSky: 0x293b66, hemiGnd: 0x101424, hemiInt: 0.46, rim: 0x60a5fa, rimInt: 0.32, exp: 1.00, night: 0.92, em: 1.35, cloud: 0x475569 },
+        { h: 6.7,  skyTop: 0x22437a, skyMid: 0x875472, skyLow: 0xf6a06b, fog: 0xd99b76, sun: 0xffba75, sunInt: 0.96, hemiSky: 0xffe0b5, hemiGnd: 0x4c3732, hemiInt: 0.72, rim: 0x93c5fd, rimInt: 0.36, exp: 1.08, night: 0.24, em: 0.55, cloud: 0xfde68a },
+        { h: 9.5,  skyTop: 0x1d6fd4, skyMid: 0x58a6f0, skyLow: 0xb5def8, fog: 0xc8e0f4, sun: 0xfff7e6, sunInt: 1.24, hemiSky: 0xfff6e5, hemiGnd: 0x524a42, hemiInt: 0.88, rim: 0x60a5fa, rimInt: 0.40, exp: 1.14, night: 0.00, em: 0.20, cloud: 0xffffff },
+        { h: 15.5, skyTop: 0x2574d2, skyMid: 0x64abf0, skyLow: 0xc5e3f6, fog: 0xd2e1ee, sun: 0xfff0d4, sunInt: 1.20, hemiSky: 0xfff1dc, hemiGnd: 0x57483d, hemiInt: 0.85, rim: 0x60a5fa, rimInt: 0.38, exp: 1.13, night: 0.00, em: 0.22, cloud: 0xfff7ed },
+        { h: 18.0, skyTop: 0x2b2159, skyMid: 0xb64b55, skyLow: 0xfb923c, fog: 0xc46b4d, sun: 0xff8a4c, sunInt: 0.96, hemiSky: 0xfdba74, hemiGnd: 0x3b2333, hemiInt: 0.64, rim: 0xf472b6, rimInt: 0.36, exp: 1.06, night: 0.50, em: 0.92, cloud: 0xfdba74 },
+        { h: 19.6, skyTop: 0x091126, skyMid: 0x152346, skyLow: 0x29365b, fog: 0x121d38, sun: 0x93c5fd, sunInt: 0.50, hemiSky: 0x233d68, hemiGnd: 0x0e1324, hemiInt: 0.48, rim: 0x38bdf8, rimInt: 0.34, exp: 1.00, night: 0.94, em: 1.42, cloud: 0x3b4a64 },
+        { h: 24.0, skyTop: 0x050916, skyMid: 0x0b152b, skyLow: 0x162442, fog: 0x0d172c, sun: 0x93c5fd, sunInt: 0.46, hemiSky: 0x1e3a5f, hemiGnd: 0x0b1020, hemiInt: 0.44, rim: 0x38bdf8, rimInt: 0.34, exp: 0.98, night: 1.00, em: 1.50, cloud: 0x334155 }
+      ];
+
+      // Deterministic star field for night sky dome
+      const STARS = [];
+      for (let i = 0; i < 110; i++) {
+        const s1 = Math.sin(i * 12.9898 + 4.1414) * 43758.5453;
+        const s2 = Math.sin(i * 78.233 + 1.618) * 24634.6345;
+        const rx = s1 - Math.floor(s1);
+        const ry = s2 - Math.floor(s2);
+        STARS.push({ x: rx * 512, y: 6 + ry * 102, r: 0.6 + (i % 3) * 0.45, a: 0.45 + ((i * 7) % 10) * 0.055 });
+      }
+
+      const _cA = new THREE.Color();
+      const _cB = new THREE.Color();
+      const _cOut = new THREE.Color();
+      let _lastAppliedHour = -1;
+      let _lastSkyBucket = -1;
+
+      function getIranHour() {
+        try {
+          const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Asia/Tehran',
+            hour: 'numeric',
+            minute: 'numeric',
+            hour12: false
+          }).formatToParts(new Date());
+          let hh = 12, mm = 0;
+          for (let i = 0; i < parts.length; i++) {
+            if (parts[i].type === 'hour') hh = parseInt(parts[i].value, 10) % 24;
+            if (parts[i].type === 'minute') mm = parseInt(parts[i].value, 10) % 60;
+          }
+          return hh + mm / 60;
+        } catch (_) {
+          const now = new Date();
+          const utcMin = now.getUTCHours() * 60 + now.getUTCMinutes() + 210;
+          const totalMin = ((utcMin % 1440) + 1440) % 1440;
+          return totalMin / 60;
+        }
+      }
+
+      function lerpHex(hexA, hexB, t) {
+        _cA.setHex(hexA);
+        _cB.setHex(hexB);
+        return _cOut.copy(_cA).lerp(_cB, t).getHex();
+      }
+
+      function hexToCss(hex) {
+        return '#' + (hex & 0xffffff).toString(16).padStart(6, '0');
+      }
+
+      function sampleHourState(hour) {
+        const h = ((hour % 24) + 24) % 24;
+        let a = KEYFRAMES[0], b = KEYFRAMES[KEYFRAMES.length - 1];
+        for (let i = 0; i < KEYFRAMES.length - 1; i++) {
+          if (h >= KEYFRAMES[i].h && h <= KEYFRAMES[i + 1].h) {
+            a = KEYFRAMES[i];
+            b = KEYFRAMES[i + 1];
+            break;
+          }
+        }
+        const span = Math.max(0.001, b.h - a.h);
+        const t = Math.max(0, Math.min(1, (h - a.h) / span));
+        const lf = (x, y) => x + (y - x) * t;
+        return {
+          hour: h,
+          skyTop: lerpHex(a.skyTop, b.skyTop, t),
+          skyMid: lerpHex(a.skyMid, b.skyMid, t),
+          skyLow: lerpHex(a.skyLow, b.skyLow, t),
+          fog: lerpHex(a.fog, b.fog, t),
+          sun: lerpHex(a.sun, b.sun, t),
+          sunInt: lf(a.sunInt, b.sunInt),
+          hemiSky: lerpHex(a.hemiSky, b.hemiSky, t),
+          hemiGnd: lerpHex(a.hemiGnd, b.hemiGnd, t),
+          hemiInt: lf(a.hemiInt, b.hemiInt),
+          rim: lerpHex(a.rim, b.rim, t),
+          rimInt: lf(a.rimInt, b.rimInt),
+          exp: lf(a.exp, b.exp),
+          night: lf(a.night, b.night),
+          em: lf(a.em, b.em),
+          cloud: lerpHex(a.cloud, b.cloud, t)
+        };
+      }
+
+      function redrawSkyDome(refs, st, sunPos) {
+        if (!refs || !refs.skyCan || !refs.skyTex) return;
+        const sg = refs.skyCan.getContext('2d');
+        const fogCss = hexToCss(st.fog);
+        const sgrad = sg.createLinearGradient(0, 0, 0, 256);
+        sgrad.addColorStop(0.00, hexToCss(st.skyTop));
+        sgrad.addColorStop(0.24, hexToCss(st.skyMid));
+        sgrad.addColorStop(0.42, hexToCss(st.skyLow));
+        sgrad.addColorStop(0.50, fogCss);
+        sgrad.addColorStop(0.60, fogCss);
+        sgrad.addColorStop(1.00, st.night > 0.55 ? '#0a0f1c' : '#5e564a');
+        sg.fillStyle = sgrad;
+        sg.fillRect(0, 0, 512, 256);
+
+        if (st.night > 0.25) {
+          const starAlpha = Math.min(1, (st.night - 0.25) / 0.65);
+          for (let i = 0; i < STARS.length; i++) {
+            const sr = STARS[i];
+            sg.fillStyle = `rgba(235, 244, 255, ${(sr.a * starAlpha).toFixed(2)})`;
+            sg.beginPath();
+            sg.arc(sr.x, sr.y, sr.r, 0, Math.PI * 2);
+            sg.fill();
+          }
+        }
+
+        const sunAz = Math.atan2(sunPos.z, sunPos.x);
+        const sunU = (((sunAz / (Math.PI * 2)) + 1.25) % 1) * 512;
+        const sunEl = Math.atan2(sunPos.y, Math.hypot(sunPos.x, sunPos.z));
+        const sunV = Math.max(22, Math.min(112, (0.5 - sunEl / Math.PI) * 256));
+        const halo = sg.createRadialGradient(sunU, sunV, 3, sunU, sunV, st.night > 0.6 ? 42 : 66);
+        if (st.night > 0.6) {
+          halo.addColorStop(0.00, 'rgba(236, 246, 255, 0.96)');
+          halo.addColorStop(0.22, 'rgba(147, 197, 253, 0.45)');
+          halo.addColorStop(1.00, 'rgba(147, 197, 253, 0.0)');
+        } else {
+          halo.addColorStop(0.00, 'rgba(255, 252, 235, 0.96)');
+          halo.addColorStop(0.20, st.night > 0.15 ? 'rgba(251, 146, 60, 0.56)' : 'rgba(254, 249, 195, 0.48)');
+          halo.addColorStop(1.00, 'rgba(255, 255, 255, 0.0)');
+        }
+        sg.fillStyle = halo;
+        sg.fillRect(0, 0, 512, 160);
+
+        const cloudClusters = [[68, 84, 1.0], [164, 68, 1.15], [278, 78, 1.05], [382, 86, 0.95], [462, 72, 0.9]];
+        const cAlpha = st.night > 0.6 ? 0.16 : 0.42;
+        const cCol = new THREE.Color(st.cloud);
+        const r = Math.round(cCol.r * 255), g = Math.round(cCol.g * 255), b = Math.round(cCol.b * 255);
+        sg.fillStyle = `rgba(${r},${g},${b},${cAlpha})`;
+        cloudClusters.forEach(([cx, cy, sc]) => {
+          [[-18, 1, 18, 8], [0, -4, 24, 11], [19, 1, 17, 7.5], [-6, -7, 14, 7]].forEach(([ox, oy, rx, ry]) => {
+            sg.beginPath();
+            sg.ellipse(cx + ox * sc, cy + oy * sc, rx * sc, ry * sc, 0, 0, Math.PI * 2);
+            sg.fill();
+          });
+        });
+
+        refs.skyTex.needsUpdate = true;
+      }
+
+      function applyIranDayNight(forceRedraw) {
+        const effHour = getIranHour();
+        if (!forceRedraw && Math.abs(effHour - _lastAppliedHour) < 0.04) return;
+        _lastAppliedHour = effHour;
+
+        const st = sampleHourState(effHour);
+        window._currentNightFactor = st.night;
+
+        const isNightArc = effHour < 5.5 || effHour >= 19.2;
+        let arcT;
+        if (!isNightArc) {
+          arcT = (effHour - 5.5) / (19.2 - 5.5);
+        } else {
+          const nh = effHour >= 19.2 ? (effHour - 19.2) : (effHour + 4.8);
+          arcT = nh / 10.3;
+        }
+        const elev = Math.max(0.18, Math.sin(arcT * Math.PI) * 1.15);
+        const azim = -Math.PI * 0.45 + arcT * Math.PI * 0.9;
+        const sunPos = new THREE.Vector3(
+          Math.cos(azim) * Math.cos(elev) * 110,
+          Math.sin(elev) * 110,
+          Math.sin(azim) * Math.cos(elev) * 110
+        );
+
+        if (typeof scene !== 'undefined') {
+          if (scene.background && scene.background.setHex) scene.background.setHex(st.fog);
+          else scene.background = new THREE.Color(st.fog);
+          if (scene.fog && scene.fog.color) scene.fog.color.setHex(st.fog);
+        }
+        if (typeof sunLight !== 'undefined') {
+          sunLight.color.setHex(st.sun);
+          sunLight.intensity = st.sunInt;
+          sunLight.position.copy(sunPos);
+        }
+        if (typeof hemiLight !== 'undefined') {
+          hemiLight.color.setHex(st.hemiSky);
+          hemiLight.groundColor.setHex(st.hemiGnd);
+          hemiLight.intensity = st.hemiInt;
+        }
+        if (typeof rimLight !== 'undefined') {
+          rimLight.color.setHex(st.rim);
+          rimLight.intensity = st.rimInt;
+        }
+        if (typeof renderer !== 'undefined') {
+          renderer.toneMappingExposure = st.exp;
+        }
+
+        const refs = window._dayNightRefs || {};
+        const skyBucket = Math.round(effHour * 5);
+        if (forceRedraw || skyBucket !== _lastSkyBucket) {
+          _lastSkyBucket = skyBucket;
+          redrawSkyDome(refs, st, sunPos);
+        }
+        if (refs.sunSprite) {
+          const dist = (typeof isTouchMobile !== 'undefined' && isTouchMobile) ? 200 : 385;
+          refs.sunSprite.position.copy(sunPos).normalize().multiplyScalar(dist);
+          refs.sunSprite.scale.set(st.night > 0.6 ? 78 : 135, st.night > 0.6 ? 78 : 135, 1);
+          if (refs.sunSprite.material && refs.sunSprite.material.color) {
+            refs.sunSprite.material.color.setHex(st.night > 0.6 ? 0xbfdbfe : 0xfff7dc);
+            refs.sunSprite.material.opacity = st.night > 0.6 ? 0.85 : 0.95;
+          }
+        }
+        if (refs.cloudMat) {
+          refs.cloudMat.color.setHex(st.cloud);
+          refs.cloudMat.emissive.setHex(st.cloud);
+          refs.cloudMat.emissiveIntensity = st.night > 0.6 ? 0.14 : 0.40;
+        }
+
+        const lightsOn = st.night > 0.08;
+        if (refs.poolInst && refs.poolMat) {
+          refs.poolInst.visible = lightsOn;
+          refs.poolMat.opacity = lightsOn ? Math.min(0.92, 0.14 + st.night * 0.78) : 0;
+        }
+        if (refs.lampHeadInst && refs.lampHeadMat) {
+          refs.lampHeadInst.visible = lightsOn;
+          refs.lampHeadMat.opacity = lightsOn ? Math.min(0.96, 0.18 + st.night * 0.80) : 0;
+        }
+
+        if (window._cityAtlasMat) {
+          const hasEmMap = !!window._cityAtlasMat.emissiveMap;
+          window._cityAtlasMat.emissiveIntensity = hasEmMap ? st.em : (0.12 + st.night * 0.10);
+          if (!hasEmMap && window._cityAtlasMat.emissive) {
+            window._cityAtlasMat.emissive.setHex(st.night > 0.5 ? 0x162440 : 0x0e141c);
+          }
+        }
+        if (window._extSkylineMat) {
+          window._extSkylineMat.emissive.setHex(st.night > 0.4 ? 0xfbbf24 : 0x000000);
+          window._extSkylineMat.emissiveIntensity = st.night > 0.4 ? (st.night - 0.4) * 0.42 : 0;
+        }
+
+        if (Array.isArray(window._headlightMats)) {
+          const hlOp = 0.10 + st.night * 0.82;
+          for (let i = 0; i < window._headlightMats.length; i++) {
+            if (window._headlightMats[i]) window._headlightMats[i].opacity = hlOp;
+          }
+        }
+      }
+
+      window.applyIranDayNight = applyIranDayNight;
+    })();

@@ -236,6 +236,7 @@
       const vTex = window._billboardVideoTex;
 
       const bx = 26, bz = 20;
+      window._videoBillboardPos = new THREE.Vector3(bx, 2.2, bz);
       const grp = new THREE.Group();
       // Compact video billboard neatly on the right sidewalk inside the city (clear of Lotus Elise & Sharbat stall!)
       grp.position.set(bx, 0, bz);

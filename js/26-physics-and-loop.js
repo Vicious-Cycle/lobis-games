@@ -372,15 +372,18 @@
       }
 
       _enemyLabelRects.length = 0;
+      const _lblRefPos = (state.activeCar && state.activeCar.pos) ? state.activeCar.pos : (player ? player.pos : null);
+      const _minLblTopY = window.innerWidth <= 480 ? 186 : 108;
       for (const f of fighters) {
-        if (f.dead || f.isPlayer) { f.labelEl.style.display = 'none'; continue; }
+        if (f.dead || f.isPlayer || !f.root || !f.root.visible || !f.root.parent) { f.labelEl.style.display = 'none'; continue; }
+        if (_lblRefPos && _lblRefPos.distanceToSquared(f.pos) > 34 * 34) { f.labelEl.style.display = 'none'; continue; }
         tmpVec.copy(f.pos); tmpVec.y += f.team === 'heroes' ? 3.8 : 3.4; tmpVec.project(camera);
-        if (tmpVec.z > 1) { f.labelEl.style.display = 'none'; continue; }
+        if (tmpVec.z > 1 || Math.abs(tmpVec.x) > 1.02 || Math.abs(tmpVec.y) > 1.02) { f.labelEl.style.display = 'none'; continue; }
         let sx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
         let sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
         const maxRight = window.innerWidth > 520 ? window.innerWidth - 205 : window.innerWidth - 66;
         sx = Math.max(66, Math.min(maxRight, sx));
-        sy = Math.max(108, Math.min(window.innerHeight - 175, sy));
+        sy = Math.max(_minLblTopY, Math.min(window.innerHeight - 195, sy));
         for (let iter = 0; iter < 5; iter++) {
           let collided = false;
           for (const r of _enemyLabelRects) {
@@ -391,7 +394,7 @@
           }
           if (!collided) break;
         }
-        sy = Math.max(94, sy);
+        sy = Math.max(_minLblTopY, sy);
         _enemyLabelRects.push({ x: sx, y: sy });
         f.labelEl.style.display = 'block';
         f.labelEl.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`;
@@ -449,14 +452,54 @@
         if (isTouchMobile && rawDt > 0.004 && rawDt < 0.12) {
           window._drsAcc = (window._drsAcc || 0) + rawDt;
           window._drsCnt = (window._drsCnt || 0) + 1;
-          if (window._drsAcc >= 1.4) {
+          if (window._drsAcc >= 3.0) {
             const fps = window._drsCnt / window._drsAcc;
             const cur = window._drsScale || 1.0;
             let next = cur;
-            if (fps < 42 && cur > 0.78) next = Math.max(0.78, cur - 0.08);
-            else if (fps > 55 && cur < 1.0) next = Math.min(1.0, cur + 0.05);
-            if (Math.abs(next - cur) > 0.01) { window._drsScale = next; applyTargetResolution(); }
+            if (fps < 34 && cur > 0.76) next = Math.max(0.76, cur - 0.08);
+            else if (fps > 56 && cur < 1.0) next = Math.min(1.0, cur + 0.06);
+            if (Math.abs(next - cur) > 0.02) { window._drsScale = next; applyTargetResolution(); }
             window._drsAcc = 0; window._drsCnt = 0;
+          }
+        }
+        // Smart Spatial City Chunk Culling + Video Billboard GPU-upload pause (every 0.14s)
+        window._dayNightAcc = (window._dayNightAcc || 0) + rawDt;
+        if (window._dayNightAcc >= 30.0) {
+          window._dayNightAcc = 0;
+          if (typeof window.applyIranDayNight === 'function') window.applyIranDayNight(false);
+        }
+        window._chunkCullAcc = (window._chunkCullAcc || 0) + rawDt;
+        if (window._chunkCullAcc >= 0.14) {
+          window._chunkCullAcc = 0;
+          if (!window._cullCamDir) window._cullCamDir = new THREE.Vector3();
+          camera.getWorldDirection(window._cullCamDir);
+          const _cDir = window._cullCamDir;
+          const _cPos = camera.position;
+          if (window._cityChunks && window._cityChunks.length) {
+            const maxView = isTouchMobile ? 168 : 340;
+            for (let ci = 0; ci < window._cityChunks.length; ci++) {
+              const ch = window._cityChunks[ci];
+              const dx = ch.wx - _cPos.x;
+              const dz = ch.wz - _cPos.z;
+              const dist = Math.hypot(dx, dz);
+              if (dist > maxView + ch.radius) {
+                ch.mesh.visible = false;
+              } else if (dist > ch.radius + 32) {
+                const dot = (dx * _cDir.x + dz * _cDir.z) / dist;
+                ch.mesh.visible = dot > -0.22;
+              } else {
+                ch.mesh.visible = true;
+              }
+            }
+          }
+          if (window._videoBillboardPos && typeof _billboardVideoEl !== 'undefined' && _billboardVideoEl) {
+            const vdx = window._videoBillboardPos.x - _cPos.x;
+            const vdz = window._videoBillboardPos.z - _cPos.z;
+            const vDist = Math.hypot(vdx, vdz);
+            const vDot = vDist > 1 ? ((vdx * _cDir.x + vdz * _cDir.z) / vDist) : 1;
+            const shouldPlay = (vDist < (isTouchMobile ? 48 : 80)) && (vDist < 14 || vDot > -0.1);
+            if (shouldPlay && _billboardVideoEl.paused) _billboardVideoEl.play().catch(() => {});
+            else if (!shouldPlay && !_billboardVideoEl.paused) _billboardVideoEl.pause();
           }
         }
         if (state.nitroTimer > 0) state.nitroTimer = Math.max(0, state.nitroTimer - rawDt);
@@ -608,13 +651,14 @@
           btnTalkEl.classList.toggle('ready', !!nearTalk && !state.activeTalk);
         }
         if (btnTalkLblEl) {
-          btnTalkLblEl.textContent = state.activeTalk ? 'بستن' : (nearTalk ? 'صحبت کردن' : 'صحبت');
+          btnTalkLblEl.textContent = state.activeTalk ? 'بستن' : 'صحبت';
         }
         if (nearTalk && !state.activeTalk) {
           tmpVec.copy(nearTalk.pos); tmpVec.y += (nearTalk.h || 2.3) + 0.55; tmpVec.project(camera);
           if (tmpVec.z <= 1 && Math.abs(tmpVec.x) <= 0.94 && Math.abs(tmpVec.y) <= 0.94) {
             const tx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
-            const ty = Math.max(88, Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight) - 36);
+            const minPromptY = window.innerWidth <= 480 ? 186 : 104;
+            const ty = Math.max(minPromptY, Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight) - 36);
             const nm = (DIALOGUES[nearTalk.key] && DIALOGUES[nearTalk.key].name) ? DIALOGUES[nearTalk.key].name.split(' ')[0] : 'کاراکتر';
             talkPromptEl.textContent = `صحبت با ${nm}`;
             talkPromptEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) translate(-50%, 0)`;
@@ -982,5 +1026,6 @@
       if (window._bootTracker) window._bootTracker.onEngineReady();
       preloadCharacterRig();
       buildOpenWorldCity(state.selectedMap);
+      if (typeof window.applyIranDayNight === 'function') window.applyIranDayNight(true);
       animate();
     });

@@ -29,13 +29,14 @@
       }
       const halfPad = Math.min(115, Math.round(window.innerWidth * 0.28));
       const sx = Math.max(halfPad, Math.min(window.innerWidth - halfPad, Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth)));
-      let sy = Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight);
+      const minBubbleY = window.innerWidth <= 480 ? 186 : 112;
+      let sy = Math.max(minBubbleY, Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight));
       // Anti-overlap against enemy/ally fighter nametags first
       for (let i = 0; i < _enemyLabelRects.length; i++) {
         const er = _enemyLabelRects[i];
         if (Math.abs(sx - er.x) < 155 && Math.abs(sy - er.y) < 54) {
           sy = er.y - 58;
-          if (sy < 165) { bubble.el.style.display = 'none'; return; }
+          if (sy < minBubbleY) { bubble.el.style.display = 'none'; return; }
         }
       }
       // Anti-overlap: nudge vertically or hide if crowding an already visible bubble!
@@ -43,7 +44,7 @@
         const r = _placedBubbleRects[i];
         if (Math.abs(sx - r.x) < 175 && Math.abs(sy - r.y) < 58) {
           sy = r.y - 62;
-          if (sy < 165) { bubble.el.style.display = 'none'; return; }
+          if (sy < minBubbleY) { bubble.el.style.display = 'none'; return; }
         }
       }
       _placedBubbleRects.push({ x: sx, y: sy });
@@ -906,16 +907,22 @@
       positionNpcBubble(a.delaraBubble, a.delaraBike.position, 3.0, getRotatingDlgLine('delara', 'idle', 'دلارا بوشهری روی دوچرخه', 5.2, time), player.pos.distanceTo(a.delaraBike.position) < 15);
 
       // 5. Zara Karaji standing beside the portrait board facing it & sobbing/crying animation
-      a.zara.root.rotation.y = -Math.PI * 0.5;
-      const sob = Math.sin(time * 6.5);
-      a.zara.root.position.y = Math.max(0, sob) * 0.035;
-      a.tearCd -= dt;
-      if (a.tearCd <= 0 && player.pos.distanceTo(a.zara.root.position) < 28) {
-        a.tearCd = 0.26;
-        const side = Math.random() < 0.5 ? -0.10 : 0.10;
-        spawnParticles(_tmpVecA.set(a.zara.root.position.x - 0.22, 2.24, a.zara.root.position.z + side), 0x38bdf8, 1, 1.3);
+      const zaraVis = !!(a.zara && a.zara.root && a.zara.root.visible && a.zara.root.parent);
+      if (a.zaraBoard) a.zaraBoard.visible = zaraVis;
+      if (zaraVis) {
+        a.zara.root.rotation.y = -Math.PI * 0.5;
+        const sob = Math.sin(time * 6.5);
+        a.zara.root.position.y = Math.max(0, sob) * 0.035;
+        a.tearCd -= dt;
+        if (a.tearCd <= 0 && player.pos.distanceTo(a.zara.root.position) < 28) {
+          a.tearCd = 0.26;
+          const side = Math.random() < 0.5 ? -0.10 : 0.10;
+          spawnParticles(_tmpVecA.set(a.zara.root.position.x - 0.22, 2.24, a.zara.root.position.z + side), 0x38bdf8, 1, 1.3);
+        }
+        positionNpcBubble(a.zaraBubble, a.zara.root.position, 2.8, getRotatingDlgLine('zara', 'idle', 'آخ آخ کاش بودی...', 5.4, time), player.pos.distanceTo(a.zara.root.position) < 16);
+      } else {
+        positionNpcBubble(a.zaraBubble, a.zara.root.position, 2.8, '', false);
       }
-      positionNpcBubble(a.zaraBubble, a.zara.root.position, 2.8, getRotatingDlgLine('zara', 'idle', 'آخ آخ کاش بودی...', 5.4, time), player.pos.distanceTo(a.zara.root.position) < 16);
 
       // 6. Camera distance + frustum culling on SkinnedMesh ambient NPCs (52m radius prevents pop-in while keeping Draw Calls low!)
       camera.getWorldDirection(_tmpVecA);
@@ -938,13 +945,14 @@
         a.yashar, a.ali, a.rezaShirazi, a.ghava, a.farhad, a.shima, a.mobina,
         a.seyed, a.hamza, a.alirezaHidden, a.strangerGirl, a.sogand, a.mamal, a.khodakhast
       ];
+      const _npcMaxDist = isTouchMobile ? 36 : 52;
       for (let ci = 0; ci < cullList.length; ci++) {
-        if (cullList[ci] && cullList[ci].root) cullNpcRoot(cullList[ci].root, 52);
+        if (cullList[ci] && cullList[ci].root) cullNpcRoot(cullList[ci].root, _npcMaxDist);
       }
       if (a.worshippers) {
         for (let wi = 0; wi < a.worshippers.length; wi++) {
           if (a.worshippers[wi] && a.worshippers[wi].mesh && a.worshippers[wi].mesh.root) {
-            cullNpcRoot(a.worshippers[wi].mesh.root, 52);
+            cullNpcRoot(a.worshippers[wi].mesh.root, _npcMaxDist);
           }
         }
       }

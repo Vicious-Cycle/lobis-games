@@ -210,7 +210,7 @@
         state.coins -= ch.cost;
         try { localStorage.setItem(LS_COINS, String(state.coins)); } catch (_) {}
         const cEl = document.getElementById('hud-coins');
-        if (cEl) cEl.textContent = String(state.coins);
+        if (cEl) cEl.textContent = typeof formatCoinsShort === 'function' ? formatCoinsShort(state.coins) : String(state.coins);
         sfx.playCoinBling();
       }
       if (ch.healFull && player) {

@@ -99,6 +99,7 @@
         _drawMinimapNpcDot(a.yashar && a.yashar.root, '#38bdf8', 1.8, refX, refZ);
         _drawMinimapNpcDot(a.mamal && a.mamal.root, '#38bdf8', 2.0, refX, refZ);
         _drawMinimapNpcDot(a.ali && a.ali.root, '#60a5fa', 1.8, refX, refZ);
+        _drawMinimapNpcDot(a.sanaz && a.sanaz.root, '#f472b6', 2.4, refX, refZ);
         _drawMinimapNpcDot(a.sogand && a.sogand.root, '#f472b6', 2.5, refX, refZ);
         _drawMinimapNpcDot(a.ghava && a.ghava.root, '#2dd4bf', 2.4, refX, refZ);
         _drawMinimapNpcDot(a.rezaShirazi && a.rezaShirazi.root, '#fb7185', 2.4, refX, refZ);

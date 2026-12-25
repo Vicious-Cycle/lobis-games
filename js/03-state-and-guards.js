@@ -91,12 +91,18 @@
       { key: 'energy', title: 'شارژ انرژی و قفس',  desc: '+۱۸٪ شارژ انرژی و کول‌داون کمتر قفس/زندان', baseCost: 140 }
     ];
 
+    function formatCoinsShort(n) {
+      const v = Math.max(0, Math.round(Number(n) || 0));
+      if (v >= 1000000) return (v / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (v >= 10000) return (v / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+      return String(v);
+    }
     function addCoins(amount) {
       if (!amount || amount <= 0) return;
       state.coins += Math.round(amount);
       try { localStorage.setItem(LS_COINS, String(state.coins)); } catch (_err) { logSoftError('cn28', _err); }
       const hc = document.getElementById('hud-coins');
-      if (hc) hc.textContent = state.coins;
+      if (hc) hc.textContent = formatCoinsShort(state.coins);
     }
 
     function getPowerMult()  { return 1 + (state.upgrades.power || 0) * 0.14; }

@@ -558,7 +558,7 @@
         wallPeekers, peekIndex: 0, peekTimer: 4.5,
         sanaz, sanazBubble: reg('ساناز', '#f472b6'), sanazPhase: 0, sanazSmokeCd: 0, cigGrp, cigEmber,
         delaraBike, delara, delaraBubble: reg('دلارا بوشهری', '#2dd4bf'), delaraAngle: 2.1,
-        zara, zaraBubble: reg('زارا کرجی', '#a78bfa'), tearCd: 0,
+        zara, zaraBoard: boardGrp, zaraBubble: reg('زارا کرجی', '#a78bfa'), tearCd: 0,
         dina, hayGrp, dinaBubble: reg('دینا', '#fb7185'),
         hayPickup, hayState: 'ground', dinaThanked: false,
         mahdiElev, mahdiElevBubble: reg('مهدی آسانسور', '#f59e0b'), mahdiBaseYaw: Math.PI * 0.5, mahdiNear: false, mahdiBrokeCd: 0,

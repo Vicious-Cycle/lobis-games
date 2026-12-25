@@ -185,7 +185,7 @@
           state.coins -= 10;
           try { localStorage.setItem(LS_COINS, String(state.coins)); } catch (_) {}
           const cEl = document.getElementById('hud-coins');
-          if (cEl) cEl.textContent = String(state.coins);
+          if (cEl) cEl.textContent = typeof formatCoinsShort === 'function' ? formatCoinsShort(state.coins) : String(state.coins);
           sfx.playCoinBling();
           player.hp = player.maxHp;
           spawnParticles(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0x22c55e, 18, 8.0);
@@ -199,7 +199,7 @@
           state.coins -= 15;
           try { localStorage.setItem(LS_COINS, String(state.coins)); } catch (_) {}
           const cEl = document.getElementById('hud-coins');
-          if (cEl) cEl.textContent = String(state.coins);
+          if (cEl) cEl.textContent = typeof formatCoinsShort === 'function' ? formatCoinsShort(state.coins) : String(state.coins);
           sfx.playCoinBling();
           player.energy = 100;
           if (player.cooldowns) { player.cooldowns.whip = 0; player.cooldowns.cage = 0; player.cooldowns.prison = 0; }

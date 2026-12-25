@@ -241,15 +241,14 @@
       const dpr = window.devicePixelRatio || 1;
       const w = Math.max(1, window.innerWidth || 390);
       const h = Math.max(1, window.innerHeight || 844);
-      const shortEdge = Math.max(1, Math.min(w, h));
       const drs = window._drsScale || 1.0;
-      // Balanced crisp resolution for silky 60 FPS on mobile GPUs without overheating
-      const targetShort = isTouchMobile
-        ? THREE.MathUtils.clamp((state.highQuality ? 720 : 600) * drs, 540, 760)
-        : THREE.MathUtils.clamp((state.highQuality ? 1080 : 840) * drs, 720, 1080);
-      const idealPr = targetShort / shortEdge;
-      const maxPr = isTouchMobile ? Math.min(1.65, Math.max(1.0, dpr)) : Math.min(Math.max(dpr, 1.0), 1.75);
-      const prTarget = Math.min(maxPr, Math.max(0.65, idealPr));
+      // Hard pixel-budget lock: strictly <= 720p (720x1280) on mobile for locked 60 FPS!
+      const maxPixels = isTouchMobile
+        ? (state.highQuality ? (720 * 1280) : (540 * 960))
+        : (state.highQuality ? (1080 * 1920) : (810 * 1440));
+      const idealPr = Math.sqrt((maxPixels * drs * drs) / (w * h));
+      const maxPr = isTouchMobile ? Math.min(1.5, Math.max(1.0, dpr)) : Math.min(Math.max(dpr, 1.0), 1.75);
+      const prTarget = Math.min(maxPr, Math.max(0.60, idealPr));
       renderer.setPixelRatio(prTarget);
       renderer.setSize(w, h);
     }

@@ -426,7 +426,7 @@
     #btn-car.dimmed { opacity: 0.45; }
     #btn-talk   { width: 54px; height: 54px; right: 72px;  bottom: 150px; background: radial-gradient(circle at 30% 30%, #22c55e, #15803d); border-color: #bbf7d0; transition: opacity 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease; }
     #btn-talk.dimmed { opacity: 0.36; }
-    #btn-finisher { width: 56px; height: 56px; right: 134px; bottom: 146px; z-index: 6; background: radial-gradient(circle at 30% 30%, #ef4444, #7f1d1d); border-color: #fde047; box-shadow: 0 0 18px rgba(239,68,68,0.72); }
+    #btn-finisher { width: 54px; height: 54px; right: 134px; bottom: 150px; z-index: 6; background: radial-gradient(circle at 30% 30%, #ef4444, #7f1d1d); border-color: #fde047; box-shadow: 0 0 18px rgba(239,68,68,0.72); }
     #btn-finisher.dimmed { opacity: 0.55; box-shadow: 0 4px 12px rgba(0,0,0,0.45); }
     #quick-service-btn {
       position: fixed; left: 50%; bottom: 228px; transform: translateX(-50%);
@@ -632,14 +632,14 @@
       #action-pad { transform: scale(0.86); transform-origin: bottom right; }
       #joystick-zone { transform: scale(0.86); transform-origin: bottom left; }
       #quick-service-btn { bottom: 206px; font-size: 0.74rem; padding: 7px 14px; max-width: 92vw; }
-      #combo-hud { top: calc(env(safe-area-inset-top, 0px) + 148px); right: 8px; padding: 4px 8px; }
+      #combo-hud { top: calc(env(safe-area-inset-top, 0px) + 186px); right: 8px; padding: 4px 8px; }
       #dialogue-box { top: auto; bottom: max(236px, calc(env(safe-area-inset-bottom, 0px) + 228px)); max-width: 92vw; font-size: 0.76rem; }
       .hud-left-tools { gap: 4px; }
       .hud-left-tools .icon-btn { width: 26px; height: 26px; border-radius: 7px; }
-      .hud-center { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 94px); right: 8px; left: auto; width: auto; max-width: 56vw; align-items: flex-end; z-index: 25; gap: 3px; }
+      .hud-center { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 98px); right: 8px; left: auto; width: auto; max-width: 58vw; align-items: flex-end; z-index: 25; gap: 4px; }
       .hud-center .mission-pill { font-size: 0.56rem; padding: 2px 8px; }
-      .hud-center .score-sub { font-size: 0.55rem; padding: 2px 7px; gap: 5px; }
-      #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 180px); max-width: 90vw; }
+      .hud-center .score-sub { font-size: 0.55rem; padding: 2px 8px; gap: 8px; }
+      #quest-hud { top: calc(env(safe-area-inset-top, 0px) + 150px); right: 8px; left: auto; transform: none; max-width: 58vw; font-size: 0.58rem; padding: 3px 9px; text-align: right; }
       #minimap-wrap { width: 128px !important; height: 128px !important; transform: none !important; }
       #hud-mission { font-size: 0.56rem; padding: 2px 7px; }
       .score-strip { font-size: 0.58rem; gap: 4px; padding: 2px 6px; }

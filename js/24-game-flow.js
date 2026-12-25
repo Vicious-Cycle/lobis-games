@@ -33,7 +33,7 @@
       if (Array.isArray(window._skidPool)) window._skidPool.forEach((p) => { if (p) { p.life = 0; if (p.mesh) p.mesh.visible = false; } });
       updateQuestHud();
       const cHud0 = document.getElementById('combo-hud'); if (cHud0) cHud0.classList.remove('show');
-      const hc0 = document.getElementById('hud-coins'); if (hc0) hc0.textContent = state.coins;
+      const hc0 = document.getElementById('hud-coins'); if (hc0) hc0.textContent = typeof formatCoinsShort === 'function' ? formatCoinsShort(state.coins) : state.coins;
       const btnCar = document.getElementById('btn-car');
       if (btnCar) { btnCar.classList.remove('driving'); btnCar.classList.add('dimmed'); }
       const carLbl = document.getElementById('btn-car-lbl');
