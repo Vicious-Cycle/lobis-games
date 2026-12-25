@@ -101,8 +101,8 @@
         car.speedCur *= 0.1;
         car.vx = 0; car.vz = 0;
         car.beamMat.opacity = 0.0;
-        if (car.tailLightMat) car.tailLightMat.opacity = 0.0;
-        if (car.tailGlowMat) car.tailGlowMat.opacity = 0.0;
+        if (car.tailLightMat) car.tailLightMat.opacity = (window._currentNightFactor || 0) * 0.45;
+        if (car.tailGlowMat) car.tailGlowMat.opacity = (window._currentNightFactor || 0) * 0.14;
         state.activeCar = null;
         sfx.setEngine(0, false);
         btnCar.classList.remove('driving');

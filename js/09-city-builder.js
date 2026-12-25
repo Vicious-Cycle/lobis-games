@@ -955,59 +955,68 @@
         const c = document.createElement('canvas'); c.width = 128; c.height = 256;
         const g = c.getContext('2d');
         g.clearRect(0, 0, 128, 256);
-        // Tapered directional headlight cone: bright & tight at bumper (y=256), fanning softly down road (y=0)
-        const grad = g.createLinearGradient(0, 256, 0, 0);
-        grad.addColorStop(0.00, 'rgba(255, 250, 224, 0.78)');
-        grad.addColorStop(0.28, 'rgba(254, 243, 199, 0.42)');
-        grad.addColorStop(0.70, 'rgba(253, 230, 138, 0.14)');
-        grad.addColorStop(1.00, 'rgba(253, 230, 138, 0.00)');
-        g.fillStyle = grad;
-        g.beginPath();
-        g.moveTo(46, 256); g.lineTo(82, 256);
-        g.lineTo(124, 10); g.lineTo(4, 10);
-        g.closePath();
-        g.fill();
+        // Ultra-soft feathered elliptical headlight throw (zero sharp polygon edges!)
+        g.save();
+        g.translate(64, 150);
+        g.scale(0.85, 1.45);
+        const rad = g.createRadialGradient(0, 30, 4, 0, 0, 74);
+        rad.addColorStop(0.00, 'rgba(255, 250, 224, 0.52)');
+        rad.addColorStop(0.32, 'rgba(254, 243, 199, 0.28)');
+        rad.addColorStop(0.68, 'rgba(253, 230, 138, 0.09)');
+        rad.addColorStop(1.00, 'rgba(253, 230, 138, 0.00)');
+        g.fillStyle = rad;
+        g.fillRect(-80, -80, 160, 160);
+        g.restore();
         const tex = new THREE.CanvasTexture(c);
         window._headlightBeamTex = tex;
+        return tex;
+      }
+
+      function _getLensGlowTex(r, gr, b) {
+        const key = `_lensTex_${r}_${gr}_${b}`;
+        if (window[key]) return window[key];
+        const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+        const g = c.getContext('2d');
+        const rad = g.createRadialGradient(32, 32, 3, 32, 32, 30);
+        rad.addColorStop(0.00, `rgba(255, 255, 255, 0.98)`);
+        rad.addColorStop(0.35, `rgba(${r}, ${gr}, ${b}, 0.92)`);
+        rad.addColorStop(0.75, `rgba(${r}, ${gr}, ${b}, 0.32)`);
+        rad.addColorStop(1.00, `rgba(${r}, ${gr}, ${b}, 0.00)`);
+        g.fillStyle = rad; g.fillRect(0, 0, 64, 64);
+        const tex = new THREE.CanvasTexture(c);
+        window[key] = tex;
         return tex;
       }
 
       function _attachEliseHeadlights(targetCar) {
         if (!targetCar || !targetCar.body) return;
         const nf = window._currentNightFactor || 0;
-        // 1) Glowing xenon-white lenses fitted directly inside the Lotus Elise front headlight housings!
+        // 1) Soft glowing xenon lenses fitted inside the Lotus Elise front headlight housings (0-light, 60 FPS!)
         const lensMat = new THREE.MeshBasicMaterial({
-          color: 0xfffbeb, transparent: true, opacity: 0.35 + nf * 0.65
+          map: _getLensGlowTex(255, 248, 214), color: 0xffffff,
+          transparent: true, opacity: 0.45 + nf * 0.55,
+          blending: THREE.AdditiveBlending, depthWrite: false
         });
         if (Array.isArray(window._headlightLensMats)) window._headlightLensMats.push(lensMat);
         else window._headlightLensMats = [lensMat];
-        const lensGeo = new THREE.CircleGeometry(0.22, 14);
-        lensGeo.scale(0.72, 1.55, 1.0);
+        const lensGeo = new THREE.PlaneGeometry(0.42, 0.68);
         [-1, 1].forEach((side) => {
           const lens = new THREE.Mesh(lensGeo, lensMat);
-          lens.position.set(side * 1.04, 1.05, 2.66);
+          lens.position.set(side * 1.04, 1.07, 2.68);
           lens.rotation.set(-0.62, side * 0.24, side * -0.14);
           targetCar.body.add(lens);
         });
-        // 2) Crisp twin directional headlight cones projected forward on the road (replaces round blob)
+        // 2) Smooth feathered twin headlight pools on the road (0 dynamic lights = zero mobile lag!)
         const hlMat = new THREE.MeshBasicMaterial({
-          map: _getHeadlightBeamTex(), color: 0xfff7d6, transparent: true, opacity: 0.08 + nf * 0.78,
+          map: _getHeadlightBeamTex(), color: 0xfff7d6, transparent: true, opacity: 0.06 + nf * 0.52,
           blending: THREE.AdditiveBlending, depthWrite: false, fog: true
         });
         if (Array.isArray(window._headlightMats)) window._headlightMats.push(hlMat);
-        const hlGeo = new THREE.PlaneGeometry(3.5, 13.0);
+        const hlGeo = new THREE.PlaneGeometry(4.4, 12.5);
         hlGeo.rotateX(-Math.PI / 2);
-        const hlL = new THREE.Mesh(hlGeo, hlMat); hlL.position.set(0.98, 0.06, 9.6);
-        const hlR = new THREE.Mesh(hlGeo, hlMat); hlR.position.set(-0.98, 0.06, 9.6);
+        const hlL = new THREE.Mesh(hlGeo, hlMat); hlL.position.set(0.92, 0.06, 9.5);
+        const hlR = new THREE.Mesh(hlGeo, hlMat); hlR.position.set(-0.92, 0.06, 9.5);
         targetCar.body.add(hlL, hlR);
-        // 3) 1 real SpotLight mounted at Elise front bumper to illuminate real 3D buildings, curbs & NPCs at night!
-        const spot = new THREE.SpotLight(0xfff4d6, nf > 0.15 ? nf * 2.6 : 0, 34, 0.56, 0.65, 1.4);
-        spot.position.set(0, 1.12, 3.25);
-        const spotTarget = new THREE.Object3D();
-        spotTarget.position.set(0, 0.0, 20.0);
-        targetCar.body.add(spot, spotTarget);
-        spot.target = spotTarget;
-        window._eliseSpotLight = spot;
       }
 
       // 5. ONLY THE ICONIC YELLOW LOTUS ELISE (detached from cyber-city.glb & made 100% drivable!)
@@ -1056,21 +1065,22 @@
           sign.position.set(0, 1.98, 0);
           grp.add(sign);
         }
-        // Exact-fitted recessed rear tail/brake lights matching the 4 round Lotus Elise sockets (zero floating bumper stickers!)
-        const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xef233c, transparent: true, opacity: 0.55 });
-        const tailGlowMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
+        // Exact-fitted glowing LED rear tail/brake lights centered directly inside all 4 real Lotus Elise sockets (Y=1.335)!
+        const tailTex = _getLensGlowTex(255, 32, 32);
+        const tailLightMat = new THREE.MeshBasicMaterial({ map: tailTex, color: 0xff2a2a, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
+        const tailGlowMat = new THREE.MeshBasicMaterial({ map: tailTex, color: 0xff1a1a, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false });
         if (Array.isArray(window._tailLightMats)) window._tailLightMats.push(tailLightMat);
         else window._tailLightMats = [tailLightMat];
         if (def.model === 'elise') {
           const eliseSockets = [
-            [-1.06, 1.18, -3.26, 0.115], [1.06, 1.18, -3.26, 0.115],
-            [-0.72, 1.18, -3.31, 0.102], [0.72, 1.18, -3.31, 0.102]
+            [-1.12, 1.335, -3.24, 0.26], [1.12, 1.335, -3.24, 0.26],
+            [-0.78, 1.340, -3.30, 0.24], [0.78, 1.340, -3.30, 0.24]
           ];
-          eliseSockets.forEach(([lx, ly, lz, lr]) => {
-            const lens = new THREE.Mesh(new THREE.CircleGeometry(lr, 14).rotateY(Math.PI), tailLightMat);
+          eliseSockets.forEach(([lx, ly, lz, sz]) => {
+            const lens = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz).rotateY(Math.PI), tailLightMat);
             lens.position.set(lx, ly, lz);
-            const rim = new THREE.Mesh(new THREE.CircleGeometry(lr * 1.28, 14).rotateY(Math.PI), tailGlowMat);
-            rim.position.set(lx, ly, lz - 0.012);
+            const rim = new THREE.Mesh(new THREE.PlaneGeometry(sz * 1.45, sz * 1.45).rotateY(Math.PI), tailGlowMat);
+            rim.position.set(lx, ly, lz - 0.015);
             grp.add(lens, rim);
           });
         } else {
