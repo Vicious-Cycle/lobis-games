@@ -82,6 +82,7 @@
       document.getElementById('hud-player-name').textContent = cleanName(DIALOGUES[hType].name) || (hType === 'shahrokh' ? 'شاهرخ' : 'یاسین');
       document.getElementById('hud-ally-name').textContent = cleanName(DIALOGUES[aType].name) || (aType === 'shahrokh' ? 'شاهرخ' : 'یاسین');
 
+      if (typeof window.applyIranDayNight === 'function') window.applyIranDayNight(true);
       if (state.screen === 'playing' && player) {
         startIntroCutscene();
       }

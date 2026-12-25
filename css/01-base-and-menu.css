@@ -305,10 +305,9 @@
       margin: 0 0 4px 0;
       font-size: clamp(1.25rem, 3.5vw, 1.95rem);
       font-weight: 900;
-      background: linear-gradient(90deg, #ff9d42, #ffe285, #38e8a8);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
+      color: #f8fafc;
+      -webkit-text-fill-color: #f8fafc;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.95);
     }
 
     .game-subtitle {

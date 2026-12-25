@@ -228,6 +228,14 @@
           refs.cloudMat.emissive.setHex(st.cloud);
           refs.cloudMat.emissiveIntensity = st.night > 0.6 ? 0.14 : 0.40;
         }
+        if (refs.outerAsphaltMat && refs.outerAsphaltMat.color) {
+          const gShade = 1.0 - st.night * 0.68;
+          refs.outerAsphaltMat.color.setRGB(gShade * 0.92, gShade * 0.96, gShade * 1.06);
+        }
+        if (refs.skylineRingMat && refs.skylineRingMat.color) {
+          const sShade = 1.0 - st.night * 0.56;
+          refs.skylineRingMat.color.setRGB(sShade * 0.90, sShade * 0.95, sShade * 1.12);
+        }
 
         // Smooth asphalt streetlamp pools only (zero floating white spheres!)
         const lightsOn = st.night > 0.08;

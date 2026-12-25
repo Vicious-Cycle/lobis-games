@@ -401,13 +401,13 @@
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
     }
     .game-title {
-      background: none;
-      -webkit-background-clip: initial;
-      background-clip: initial;
-      color: #f8fafc;
-      -webkit-text-fill-color: #f8fafc;
+      background: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+      color: #f8fafc !important;
+      -webkit-text-fill-color: #f8fafc !important;
       letter-spacing: -0.3px;
-      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.95);
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.96), 0 0 20px rgba(0, 0, 0, 0.65);
     }
     .hero-card {
       background: rgba(255, 255, 255, 0.035);

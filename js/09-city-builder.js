@@ -515,9 +515,10 @@
       const outerGroundTex = new THREE.CanvasTexture(gCan);
       outerGroundTex.wrapS = outerGroundTex.wrapT = THREE.RepeatWrapping;
       outerGroundTex.repeat.set(28, 28);
+      const outerAsphaltMat = new THREE.MeshBasicMaterial({ map: outerGroundTex, fog: true });
       const outerAsphalt = new THREE.Mesh(
         new THREE.PlaneGeometry(1800, 1800),
-        new THREE.MeshBasicMaterial({ map: outerGroundTex, fog: true })
+        outerAsphaltMat
       );
       outerAsphalt.rotation.x = -Math.PI / 2;
       outerAsphalt.position.y = -0.16;
@@ -618,9 +619,10 @@
       const winTex = new THREE.CanvasTexture(winCan);
       winTex.wrapS = THREE.RepeatWrapping;
       winTex.repeat.set(4, 1);
+      const skylineRingMat = new THREE.MeshBasicMaterial({ map: winTex, transparent: true, opacity: 0.78, side: THREE.BackSide, fog: true, depthWrite: false });
       const skylineRing = new THREE.Mesh(
         new THREE.CylinderGeometry(282, 282, 76, 48, 1, true),
-        new THREE.MeshBasicMaterial({ map: winTex, transparent: true, opacity: 0.78, side: THREE.BackSide, fog: true, depthWrite: false })
+        skylineRingMat
       );
       skylineRing.position.set(0, 28, -42); // bottom edge at y = -10, solidly grounded
       worldGroup.add(skylineRing);
@@ -658,7 +660,7 @@
       poolInst.frustumCulled = false;
       worldGroup.add(poolInst);
       window._headlightMats = [];
-      window._dayNightRefs = { skyCan, skyTex, sunSprite, cloudMat, poolInst, poolMat };
+      window._dayNightRefs = { skyCan, skyTex, sunSprite, cloudMat, poolInst, poolMat, outerAsphaltMat, skylineRingMat };
 
       // Exact AABB building collision boxes extracted from ccity_building_set_1.glb
       const cyberCityColliders = [{ x: -78.07, z: -19.78, halfW: 11.12, halfD: 12.73 }, { x: -23.64, z: -20.29, halfW: 21.72, halfD: 12.11 }, { x: -56.47, z: -21.22, halfW: 11.34, halfD: 11.5 }, { x: 73.18, z: -64.22, halfW: 11.11, halfD: 11.16 }, { x: 234.49, z: -21.53, halfW: 22.55, halfD: 11.14 }, { x: -142.85, z: -20.78, halfW: 11.06, halfD: 12.36 }, { x: -207.62, z: -21.52, halfW: 31.41, halfD: 9.08 }, { x: -34.82, z: -64.72, halfW: 31.41, halfD: 9.08 }, { x: 31.82, z: -43.13, halfW: 12.73, halfD: 11.12 }, { x: 27.0, z: -25.4, halfW: 7.43, halfD: 6.5 }, { x: 138.32, z: -21.42, halfW: 32.08, halfD: 9.78 }, { x: 159.42, z: -64.48, halfW: 9.78, halfD: 32.08 }, { x: -121.23, z: -21.2, halfW: 10.54, halfD: 11.02 }, { x: 29.92, z: -129.62, halfW: 9.08, halfD: 31.41 }, { x: 30.4, z: -64.77, halfW: 11.02, halfD: 10.54 }, { x: 116.52, z: -43.51, halfW: 11.16, halfD: 11.11 }, { x: -56.55, z: -106.56, halfW: 11.06, halfD: 12.36 }, { x: -56.61, z: -44.19, halfW: 11.16, halfD: 11.11 }, { x: 72.53, z: -108.05, halfW: 12.36, halfD: 11.06 }, { x: 84.36, z: -149.89, halfW: 21.72, halfD: 12.11 }, { x: 94.77, z: -107.6, halfW: 10.54, halfD: 11.02 }];
@@ -1014,6 +1016,9 @@
       // Compact, clean billboards placed neatly along open cyber-city sidewalks!
       addMissingBillboards();
       addVideoBillboard();
+
+      // Re-apply automatic Iran real-time day/night lighting every time the city is built (Lobby, Game Start, Map Switch)
+      if (typeof window.applyIranDayNight === 'function') window.applyIranDayNight(true);
 
       // 6. Legacy decimated building GLBs removed in v3.6 — replaced with cohesive procedural Iranian buildings above!
     }

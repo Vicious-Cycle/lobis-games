@@ -1283,6 +1283,7 @@
         triggerDialogue(player.type, 'start', true);
       }
       applyCampaignVisibility();
+      if (typeof window.applyIranDayNight === 'function') window.applyIranDayNight(true);
       const firstM = getActiveMission();
       if (firstM) {
         showMissionBanner(firstM.chapter, firstM.title, firstM.goal, 3800);
