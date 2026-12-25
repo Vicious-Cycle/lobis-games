@@ -342,7 +342,13 @@
       if (f.isPlayer) { state.specialsUsed++; addScreenShake(0.45, 0.22); triggerDialogue(f.type, 'cage', true); }
 
       if (t.cageMesh) scene.remove(t.cageMesh);
-      const cage = new THREE.Mesh(sharedCageGeo, sharedGlossMat);
+      if (!window._cageNightMat) {
+        window._cageNightMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8, metalness: 0.65, roughness: 0.25,
+          emissive: 0x0ea5e9, emissiveIntensity: 0.42
+        });
+      }
+      const cage = new THREE.Mesh(sharedCageGeo, window._cageNightMat);
       cage.position.set(t.pos.x, 15, t.pos.z);
       scene.add(cage);
       t.cageMesh = cage; t.cageCenter.set(t.pos.x, 0, t.pos.z); t.cagedTimer = 6.5; t.vel.set(0, 0, 0);

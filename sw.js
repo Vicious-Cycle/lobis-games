@@ -1,5 +1,5 @@
 /* Lobis Games Service Worker — Instant Cache-First Assets + Fresh App Shell */
-const APP_CACHE = 'lobis-app-v5.3';
+const APP_CACHE = 'lobis-app-v5.4';
 const ASSETS_CACHE = 'lobis-assets-v5';
 
 const CORE_ASSETS = [

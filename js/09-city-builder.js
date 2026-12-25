@@ -683,11 +683,14 @@
                 const sm = new THREE.MeshStandardMaterial({
                   color: new THREE.Color(0xfde047),
                   map: m.map || null,
-                  metalness: 0.72,
-                  roughness: 0.16,
+                  metalness: 0.50,
+                  roughness: 0.24,
+                  emissive: new THREE.Color(0x3b2c04),
+                  emissiveIntensity: (window._currentNightFactor || 0) * 0.38,
                   envMapIntensity: 1.45,
                   side: m.side
                 });
+                window._eliseBodyMat = sm;
                 markSharedResource(sm);
                 return sm;
               }
@@ -836,6 +839,24 @@
         fTex.wrapS = fTex.wrapT = THREE.RepeatWrapping;
         fTex.repeat.set(2, 3);
         window._extFacadeTex = fTex;
+
+        // Matching night emissiveMap so ONLY windows glow warm gold (never flat tan walls!)
+        const ec = document.createElement('canvas'); ec.width = 256; ec.height = 256;
+        const eg = ec.getContext('2d');
+        eg.fillStyle = '#000000'; eg.fillRect(0, 0, 256, 256);
+        for (let wy = 8; wy < 256; wy += 32) {
+          for (let wx = 10; wx < 256; wx += 28) {
+            const lit = ((wx * 13 + wy * 7) % 4 === 0);
+            if (lit) {
+              eg.fillStyle = ((wx + wy) % 3 === 0) ? '#fde68a' : '#fbbf24';
+              eg.fillRect(wx + 1, wy + 1, 16, 16);
+            }
+          }
+        }
+        const eTex = new THREE.CanvasTexture(ec);
+        eTex.wrapS = eTex.wrapT = THREE.RepeatWrapping;
+        eTex.repeat.set(2, 3);
+        window._extFacadeEmTex = eTex;
       }
 
       const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
@@ -865,7 +886,7 @@
       ];
       // Single InstancedMesh for all 15 outer skyline blocks (15 Draw Calls -> 1 Draw Call!)
       const extUnitGeo = new THREE.BoxGeometry(1, 1, 1);
-      const extUnitMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: window._extFacadeTex, emissive: 0x000000, emissiveIntensity: 0 });
+      const extUnitMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: window._extFacadeTex, emissive: 0xffffff, emissiveMap: window._extFacadeEmTex || null, emissiveIntensity: 0 });
       window._extSkylineMat = extUnitMat;
       const extInst = new THREE.InstancedMesh(extUnitGeo, extUnitMat, extBlockSpots.length);
       const _extDummy = new THREE.Object3D();
@@ -924,7 +945,7 @@
 
       // 5. ONLY THE ICONIC YELLOW LOTUS ELISE (detached from cyber-city.glb & made 100% drivable!)
       const carDefs = [
-        { x: 10.5, z: 14.0, yaw: -Math.PI * 0.5, model: 'elise', tint: 0xfacc15, name: 'لوتوس زرد', taxi: false, cruise: false },
+        { x: 13.8, z: 10.2, yaw: -Math.PI * 0.5, model: 'elise', tint: 0xfacc15, name: 'لوتوس زرد', taxi: false, cruise: false },
       ];
       carDefs.forEach((def) => {
         const grp = new THREE.Group();

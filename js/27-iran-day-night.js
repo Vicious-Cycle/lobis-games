@@ -53,14 +53,14 @@
         const afternoon = sunset - 1.35;
         const nightStart = sunset + 0.55;
         return [
-          { h: 0.0,       skyTop: 0x040814, skyMid: 0x0a142a, skyLow: 0x152340, fog: 0x0c162b, sun: 0x93c5fd, sunInt: 0.44, hemiSky: 0x1e3a5f, hemiGnd: 0x0b1020, hemiInt: 0.44, rim: 0x38bdf8, rimInt: 0.34, exp: 0.96, night: 1.00, em: 1.55, cloud: 0x2d3a52 },
-          { h: dawn,      skyTop: 0x080f24, skyMid: 0x162445, skyLow: 0x2c385e, fog: 0x151f38, sun: 0xa5b4fc, sunInt: 0.48, hemiSky: 0x293b66, hemiGnd: 0x101424, hemiInt: 0.46, rim: 0x60a5fa, rimInt: 0.32, exp: 0.99, night: 0.90, em: 1.35, cloud: 0x475569 },
-          { h: sunrise,   skyTop: 0x22437a, skyMid: 0x875472, skyLow: 0xf6a06b, fog: 0xd99b76, sun: 0xffba75, sunInt: 0.96, hemiSky: 0xffe0b5, hemiGnd: 0x4c3732, hemiInt: 0.72, rim: 0x93c5fd, rimInt: 0.36, exp: 1.08, night: 0.24, em: 0.55, cloud: 0xfde68a },
+          { h: 0.0,       skyTop: 0x050b1c, skyMid: 0x0d1b38, skyLow: 0x1a2e54, fog: 0x101e3a, sun: 0xbcd8ff, sunInt: 0.78, hemiSky: 0x4b74b0, hemiGnd: 0x263148, hemiInt: 0.78, rim: 0x60a5fa, rimInt: 0.62, exp: 1.12, night: 1.00, em: 1.55, cloud: 0x2d3a52 },
+          { h: dawn,      skyTop: 0x09132b, skyMid: 0x182a52, skyLow: 0x30426e, fog: 0x192746, sun: 0xc7d2fe, sunInt: 0.80, hemiSky: 0x5275ad, hemiGnd: 0x28324a, hemiInt: 0.76, rim: 0x60a5fa, rimInt: 0.56, exp: 1.12, night: 0.88, em: 1.35, cloud: 0x475569 },
+          { h: sunrise,   skyTop: 0x22437a, skyMid: 0x875472, skyLow: 0xf6a06b, fog: 0xd99b76, sun: 0xffba75, sunInt: 0.98, hemiSky: 0xffe0b5, hemiGnd: 0x4c3732, hemiInt: 0.76, rim: 0x93c5fd, rimInt: 0.42, exp: 1.10, night: 0.24, em: 0.55, cloud: 0xfde68a },
           { h: morning,   skyTop: 0x1d6fd4, skyMid: 0x58a6f0, skyLow: 0xb5def8, fog: 0xc8e0f4, sun: 0xfff7e6, sunInt: 1.24, hemiSky: 0xfff6e5, hemiGnd: 0x524a42, hemiInt: 0.88, rim: 0x60a5fa, rimInt: 0.40, exp: 1.14, night: 0.00, em: 0.20, cloud: 0xffffff },
           { h: afternoon, skyTop: 0x2574d2, skyMid: 0x64abf0, skyLow: 0xc5e3f6, fog: 0xd2e1ee, sun: 0xfff0d4, sunInt: 1.18, hemiSky: 0xfff1dc, hemiGnd: 0x57483d, hemiInt: 0.84, rim: 0x60a5fa, rimInt: 0.38, exp: 1.12, night: 0.00, em: 0.22, cloud: 0xfff7ed },
-          { h: sunset,    skyTop: 0x2b2159, skyMid: 0xb64b55, skyLow: 0xfb923c, fog: 0xc46b4d, sun: 0xff8a4c, sunInt: 0.92, hemiSky: 0xfdba74, hemiGnd: 0x3b2333, hemiInt: 0.62, rim: 0xf472b6, rimInt: 0.36, exp: 1.05, night: 0.52, em: 0.96, cloud: 0xfdba74 },
-          { h: nightStart,skyTop: 0x060c1d, skyMid: 0x101d3b, skyLow: 0x1f2d4f, fog: 0x0f1a33, sun: 0x93c5fd, sunInt: 0.46, hemiSky: 0x1f3a63, hemiGnd: 0x0d1222, hemiInt: 0.46, rim: 0x38bdf8, rimInt: 0.34, exp: 0.97, night: 0.96, em: 1.48, cloud: 0x334155 },
-          { h: 24.0,      skyTop: 0x040814, skyMid: 0x0a142a, skyLow: 0x152340, fog: 0x0c162b, sun: 0x93c5fd, sunInt: 0.44, hemiSky: 0x1e3a5f, hemiGnd: 0x0b1020, hemiInt: 0.44, rim: 0x38bdf8, rimInt: 0.34, exp: 0.96, night: 1.00, em: 1.55, cloud: 0x2d3a52 }
+          { h: sunset,    skyTop: 0x2b2159, skyMid: 0xb64b55, skyLow: 0xfb923c, fog: 0xc46b4d, sun: 0xff8a4c, sunInt: 0.96, hemiSky: 0xfdba74, hemiGnd: 0x422a3a, hemiInt: 0.70, rim: 0xf472b6, rimInt: 0.44, exp: 1.08, night: 0.50, em: 0.96, cloud: 0xfdba74 },
+          { h: nightStart,skyTop: 0x060d21, skyMid: 0x102042, skyLow: 0x1e335c, fog: 0x122240, sun: 0xbcd8ff, sunInt: 0.80, hemiSky: 0x4d76b3, hemiGnd: 0x28334b, hemiInt: 0.78, rim: 0x60a5fa, rimInt: 0.60, exp: 1.12, night: 0.96, em: 1.48, cloud: 0x334155 },
+          { h: 24.0,      skyTop: 0x050b1c, skyMid: 0x0d1b38, skyLow: 0x1a2e54, fog: 0x101e3a, sun: 0xbcd8ff, sunInt: 0.78, hemiSky: 0x4b74b0, hemiGnd: 0x263148, hemiInt: 0.78, rim: 0x60a5fa, rimInt: 0.62, exp: 1.12, night: 1.00, em: 1.55, cloud: 0x2d3a52 }
         ];
       }
 
@@ -215,12 +215,12 @@
           redrawSkyDome(refs, st, sunPos);
         }
         if (refs.sunSprite) {
-          const dist = (typeof isTouchMobile !== 'undefined' && isTouchMobile) ? 200 : 385;
+          const dist = (typeof isTouchMobile !== 'undefined' && isTouchMobile) ? 210 : 385;
           refs.sunSprite.position.copy(sunPos).normalize().multiplyScalar(dist);
-          refs.sunSprite.scale.set(st.night > 0.6 ? 78 : 135, st.night > 0.6 ? 78 : 135, 1);
+          refs.sunSprite.scale.set(st.night > 0.6 ? 42 : 135, st.night > 0.6 ? 42 : 135, 1);
           if (refs.sunSprite.material && refs.sunSprite.material.color) {
-            refs.sunSprite.material.color.setHex(st.night > 0.6 ? 0xbfdbfe : 0xfff7dc);
-            refs.sunSprite.material.opacity = st.night > 0.6 ? 0.85 : 0.95;
+            refs.sunSprite.material.color.setHex(st.night > 0.6 ? 0xdbeafe : 0xfff7dc);
+            refs.sunSprite.material.opacity = st.night > 0.6 ? 0.62 : 0.95;
           }
         }
         if (refs.cloudMat) {
@@ -252,12 +252,17 @@
           }
         }
         if (window._extSkylineMat) {
-          window._extSkylineMat.emissive.setHex(st.night > 0.4 ? 0xfbbf24 : 0x000000);
-          window._extSkylineMat.emissiveIntensity = st.night > 0.4 ? (st.night - 0.4) * 0.42 : 0;
+          const hasExtEm = !!window._extSkylineMat.emissiveMap;
+          window._extSkylineMat.emissive.setHex(hasExtEm ? (st.night > 0.2 ? 0xffffff : 0x000000) : 0x000000);
+          window._extSkylineMat.emissiveIntensity = hasExtEm && st.night > 0.2 ? st.night * 1.15 : 0;
+        }
+        if (window._eliseBodyMat && window._eliseBodyMat.emissive) {
+          window._eliseBodyMat.emissive.setHex(st.night > 0.3 ? 0x3b2c04 : 0x000000);
+          window._eliseBodyMat.emissiveIntensity = st.night > 0.3 ? st.night * 0.38 : 0;
         }
 
         if (Array.isArray(window._headlightMats)) {
-          const hlOp = 0.10 + st.night * 0.82;
+          const hlOp = 0.14 + st.night * 0.84;
           for (let i = 0; i < window._headlightMats.length; i++) {
             if (window._headlightMats[i]) window._headlightMats[i].opacity = hlOp;
           }

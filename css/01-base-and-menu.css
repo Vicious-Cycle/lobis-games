@@ -134,11 +134,10 @@
       font-weight: 900;
       line-height: 1.1;
       letter-spacing: -0.02em;
-      background: linear-gradient(180deg, #ffffff 0%, #fde68a 58%, #f97316 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.65));
+      background: none;
+      color: #f8fafc;
+      -webkit-text-fill-color: #f8fafc;
+      text-shadow: 0 3px 0 #000000, 0 8px 20px rgba(0,0,0,0.92);
     }
     .gta-sub {
       margin: 6px 0 0;

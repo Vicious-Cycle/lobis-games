@@ -37,11 +37,13 @@
     .gta-title {
       font-size: clamp(2.2rem, 9.4vw, 3.4rem);
       letter-spacing: -0.02em;
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 52%, #e2e8f0 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      filter: drop-shadow(0 3px 0 #000000) drop-shadow(0 8px 22px rgba(0,0,0,0.88));
+      background: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+      color: #f8fafc !important;
+      -webkit-text-fill-color: #f8fafc !important;
+      filter: none !important;
+      text-shadow: 0 3px 0 #000000, 0 8px 22px rgba(0,0,0,0.95), 0 0 18px rgba(250, 204, 21, 0.22);
     }
     .gta-sub {
       color: #cbd5e1;

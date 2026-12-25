@@ -530,8 +530,8 @@
         if (qsBtn && player) {
           let qsMode = null;
           if (!state.activeCar && ambientNpcs) {
-            if (ambientNpcs.rezaShirazi && player.pos.distanceTo(ambientNpcs.rezaShirazi.root.position) < 11.5) qsMode = 'sharbat';
-            else if (ambientNpcs.ghava && player.pos.distanceTo(ambientNpcs.ghava.root.position) < 10.5) qsMode = 'therapy';
+            if (ambientNpcs.rezaShirazi && player.pos.distanceTo(ambientNpcs.rezaShirazi.root.position) < 5.8) qsMode = 'sharbat';
+            else if (ambientNpcs.ghava && player.pos.distanceTo(ambientNpcs.ghava.root.position) < 5.8) qsMode = 'therapy';
           }
           if (qsMode !== window._lastQsMode) {
             window._lastQsMode = qsMode;
@@ -654,11 +654,13 @@
           btnTalkLblEl.textContent = state.activeTalk ? 'بستن' : 'صحبت';
         }
         if (nearTalk && !state.activeTalk) {
-          tmpVec.copy(nearTalk.pos); tmpVec.y += (nearTalk.h || 2.3) + 0.55; tmpVec.project(camera);
+          const hasBubble = !!(nearTalk.bubble && nearTalk.bubble.el && nearTalk.bubble.el.style.display !== 'none');
+          tmpVec.copy(nearTalk.pos); tmpVec.y += (nearTalk.h || 2.3) + (hasBubble ? 1.25 : 0.45); tmpVec.project(camera);
           if (tmpVec.z <= 1 && Math.abs(tmpVec.x) <= 0.94 && Math.abs(tmpVec.y) <= 0.94) {
             const tx = Math.round((tmpVec.x * 0.5 + 0.5) * window.innerWidth);
-            const minPromptY = window.innerWidth <= 480 ? 186 : 104;
-            const ty = Math.max(minPromptY, Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight) - 36);
+            const minPromptY = window.innerWidth <= 480 ? 176 : 96;
+            const yShift = hasBubble ? 68 : 34;
+            const ty = Math.max(minPromptY, Math.round((-tmpVec.y * 0.5 + 0.5) * window.innerHeight) - yShift);
             const nm = (DIALOGUES[nearTalk.key] && DIALOGUES[nearTalk.key].name) ? DIALOGUES[nearTalk.key].name.split(' ')[0] : 'کاراکتر';
             talkPromptEl.textContent = `صحبت با ${nm}`;
             talkPromptEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) translate(-50%, 0)`;

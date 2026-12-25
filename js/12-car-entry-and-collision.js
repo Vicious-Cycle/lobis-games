@@ -49,6 +49,25 @@
           }
         }
       }
+      if (Array.isArray(drivableCars)) {
+        for (let ci = 0; ci < drivableCars.length; ci++) {
+          const c = drivableCars[ci];
+          if (!c || !c.pos || c.driven) continue;
+          const dx = pos.x - c.pos.x;
+          const dz = pos.z - c.pos.z;
+          const minD = (c.radius || 2.6) + r + 0.25;
+          const dSq = dx * dx + dz * dz;
+          if (dSq < minD * minD && dSq > 0.0001) {
+            const d = Math.sqrt(dSq);
+            const push = minD - d;
+            const ox = dx / d, oz = dz / d;
+            pos.x += ox * push;
+            pos.z += oz * push;
+            hit = true;
+            nx += ox; nz += oz;
+          }
+        }
+      }
       return { hit, nx, nz };
     }
 
