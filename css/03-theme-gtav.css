@@ -532,3 +532,167 @@
       border-radius: 2px !important;
     }
 
+
+    /* ==================== GTA V CINEMATIC LOADING SCREEN ==================== */
+    #gtav-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #05070a;
+      overflow: hidden;
+      opacity: 1;
+      transition: opacity 0.65s ease;
+      font-family: 'Vazirmatn', sans-serif;
+      direction: rtl;
+    }
+    #gtav-loader.hidden {
+      display: none !important;
+      pointer-events: none;
+    }
+    #gtav-loader.fading-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .gtav-slides {
+      position: absolute;
+      inset: 0;
+    }
+    .gtav-slide {
+      position: absolute;
+      inset: -4%;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transform: scale(1.0) translate3d(0, 0, 0);
+      transition: opacity 1.1s ease-in-out;
+      will-change: opacity, transform;
+    }
+    .gtav-slide.active {
+      opacity: 1;
+      animation: gtavKenBurns 6.5s ease-out forwards;
+    }
+    @keyframes gtavKenBurns {
+      0%   { transform: scale(1.0) translate3d(0, 0, 0); }
+      100% { transform: scale(1.11) translate3d(-1.2%, -0.8%, 0); }
+    }
+    .gtav-vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.62) 100%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.0) 24%, rgba(0, 0, 0, 0.0) 58%, rgba(4, 6, 10, 0.94) 100%);
+      pointer-events: none;
+    }
+    .gtav-top-brand {
+      position: absolute;
+      top: 24px;
+      right: 28px;
+      text-align: right;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85);
+    }
+    .gtav-brand-tag {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #facc15;
+      line-height: 1.1;
+    }
+    .gtav-brand-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.88);
+      margin-top: 2px;
+    }
+    .gtav-bottom-bar {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .gtav-tip-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 720px;
+      padding: 8px 14px;
+      background: rgba(8, 12, 18, 0.72);
+      border-right: 3px solid #facc15;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 4px;
+      color: #f1f5f9;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .gtav-tip-badge {
+      background: #facc15;
+      color: #090d16;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .gtav-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .gtav-status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.85);
+    }
+    .gtav-spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.22);
+      border-top-color: #facc15;
+      border-radius: 50%;
+      animation: gtavSpin 0.85s linear infinite;
+    }
+    @keyframes gtavSpin { to { transform: rotate(360deg); } }
+    .gtav-skip-btn {
+      background: rgba(12, 16, 24, 0.8);
+      color: #facc15;
+      border: 1.5px solid rgba(250, 204, 21, 0.75);
+      border-radius: 4px;
+      padding: 7px 18px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .gtav-skip-btn:hover {
+      background: rgba(250, 204, 21, 0.2);
+      transform: translateY(-1px);
+    }
+    .gtav-progress-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .gtav-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #facc15, #fef08a);
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+      transition: width 0.2s linear;
+    }
+    @media (max-width: 600px) {
+      .gtav-top-brand { top: 16px; right: 16px; }
+      .gtav-brand-tag { font-size: 20px; }
+      .gtav-bottom-bar { left: 14px; right: 14px; bottom: 16px; }
+      .gtav-tip-box { font-size: 12px; }
+    }

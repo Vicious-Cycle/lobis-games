@@ -660,6 +660,9 @@
           }
           sfx.setEngine(Math.abs(c.speedCur) / c.maxSpeed, true);
           if ((driftAmt > 2.4 && speedAbs > 6) || (brakePressed && speedAbs > 5)) {
+            if (typeof sfx !== 'undefined' && sfx.playTireScreech) {
+              sfx.playTireScreech(Math.min(1, Math.max(0.35, driftAmt / 7.5)));
+            }
             if (!window._skidPool) {
               const skGeo = new THREE.PlaneGeometry(0.46, 1.45);
               skGeo.rotateX(-Math.PI / 2);

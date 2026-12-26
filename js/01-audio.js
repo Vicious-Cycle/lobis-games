@@ -23,19 +23,25 @@
           punch_1: 'assets/sfx/punch-1.mp3?v=20261220v7',
           punch_2: 'assets/sfx/punch-2.mp3?v=20261220v7',
           punch_3: 'assets/sfx/punch-3.mp3?v=20261220v7',
-          punch_heavy: 'assets/sfx/punch-heavy.mp3?v=20261220v7',
+          punch_heavy: 'assets/sfx/punch-heavy.mp3?v=20261226v1',
           boxer_hit: 'assets/sfx/boxer-hit.mp3?v=20261220v7',
           door_slam: 'assets/sfx/car-door-slam.mp3?v=20261220v7',
           coin_bling: 'assets/sfx/coin-bling.mp3?v=20261220v7',
-          whip_crack: 'assets/sfx/whip-crack.mp3?v=20261221v1',
+          whip_whoosh: 'assets/sfx/whip-whoosh.mp3?v=20261226v1',
+          whip_crack: 'assets/sfx/whip-crack.mp3?v=20261226v1',
+          tire_screech: 'assets/sfx/tire-screech.mp3?v=20261226v1',
+          lotus_idle: 'assets/sfx/lotus-idle.mp3?v=20261226v1',
+          lotus_rev: 'assets/sfx/lotus-rev.mp3?v=20261226v1',
+          cage_latch: 'assets/sfx/cage-latch.mp3?v=20261226v1',
+          prison_reel: 'assets/sfx/prison-reel.mp3?v=20261226v1',
           car_crash: 'assets/sfx/car-crash.mp3?v=20261221v2',
           doom_blast: 'assets/sfx/doom-blast.mp3?v=20261221v1',
           finisher_boom: 'assets/sfx/finisher-boom.mp3?v=20261221v1',
-          // Real concrete footsteps (CC-BY-3.0: derived from footstep-concrete.wav by swuing, freesound #38873)
-          step_1: 'assets/sfx/step-1.mp3?v=20261221v2',
-          step_2: 'assets/sfx/step-2.mp3?v=20261221v2',
-          step_3: 'assets/sfx/step-3.mp3?v=20261221v2',
-          step_4: 'assets/sfx/step-4.mp3?v=20261221v2'
+          // Custom walking footsteps sliced from real walking audio
+          step_1: 'assets/sfx/step-1.mp3?v=20261226v1',
+          step_2: 'assets/sfx/step-2.mp3?v=20261226v1',
+          step_3: 'assets/sfx/step-3.mp3?v=20261226v1',
+          step_4: 'assets/sfx/step-4.mp3?v=20261226v1'
         };
       }
       init() {
@@ -157,6 +163,60 @@
       }
       stopBGM() {
         if (this._bgmTimer) { clearInterval(this._bgmTimer); this._bgmTimer = null; }
+        this.stopLoadingTheme(0.4);
+      }
+      startLoadingTheme() {
+        if (this.muted) return;
+        this.stopLoadingTheme(0);
+        try {
+          const el = new Audio('assets/sfx/loading-theme.mp3?v=20261226v2');
+          el.loop = true;
+          el.volume = 0.72;
+          el.preload = 'auto';
+          el.setAttribute('playsinline', '');
+          this._loadingThemeEl = el;
+          const p = el.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      }
+      stopLoadingTheme(fadeSec = 1.4) {
+        if (this._loadingFadeTimer) { clearInterval(this._loadingFadeTimer); this._loadingFadeTimer = null; }
+        const el = this._loadingThemeEl;
+        if (!el) return;
+        if (!fadeSec || fadeSec <= 0) {
+          this._loadingThemeEl = null;
+          try { el.pause(); el.currentTime = 0; } catch (_) {}
+          return;
+        }
+        const startVol = el.volume || 0.72;
+        const steps = 18;
+        let i = 0;
+        this._loadingFadeTimer = setInterval(() => {
+          i++;
+          const k = Math.max(0, 1 - i / steps);
+          try { el.volume = startVol * k; } catch (_) {}
+          if (i >= steps) {
+            clearInterval(this._loadingFadeTimer);
+            this._loadingFadeTimer = null;
+            if (this._loadingThemeEl === el) this._loadingThemeEl = null;
+            try { el.pause(); el.currentTime = 0; } catch (_) {}
+          }
+        }, Math.max(30, Math.round((fadeSec * 1000) / steps)));
+      }
+      playTireScreech(intensity = 0.8) {
+        if (this.muted) return;
+        const now = performance.now();
+        if (this._lastScreechAt && now - this._lastScreechAt < 650) return;
+        this._lastScreechAt = now;
+        const vol = Math.min(0.68, Math.max(0.22, intensity * 0.62));
+        this.playSfxClip('tire_screech', vol, 0.0, 18000, 0.0);
+      }
+      playWhipSwing(worldPos = null) {
+        if (this.muted) return;
+        const sp = this.computeSpatial(worldPos, 30);
+        if (sp.gain <= 0.03) return;
+        if (this.playSfxClip('whip_whoosh', 0.86 * sp.gain, sp.pan, sp.lpf, sp.distRatio)) return;
+        this.playDash(worldPos);
       }
       playWhipWhoosh(worldPos = null) {
         if (this.muted) return;
@@ -178,7 +238,10 @@
         s.connect(f); f.connect(g); g.connect(out); s.start(t);
       }
       playCage(worldPos = null) {
-        if (this.muted || !this.ctx) return;
+        if (this.muted) return;
+        const sp = this.computeSpatial(worldPos, 32);
+        if (sp.gain > 0.03 && this.playSfxClip('cage_latch', 0.92 * sp.gain, sp.pan, sp.lpf, sp.distRatio)) return;
+        if (!this.ctx) return;
         const out = this._spatialOut(worldPos, 32); if (!out) return;
         const t = this.ctx.currentTime;
         [290, 460, 710, 1080].forEach((freq, idx) => {
@@ -190,7 +253,16 @@
         });
       }
       playPrison(worldPos = null) {
-        if (this.muted || !this.ctx) return;
+        if (this.muted) return;
+        const sp = this.computeSpatial(worldPos, 34);
+        if (sp.gain > 0.03) {
+          const playedReel = this.playSfxClip('prison_reel', 0.82 * sp.gain, sp.pan, sp.lpf, sp.distRatio);
+          if (playedReel) {
+            setTimeout(() => { this.playSfxClip('cage_latch', 0.88 * sp.gain, sp.pan, sp.lpf, sp.distRatio); }, 260);
+            return;
+          }
+        }
+        if (!this.ctx) return;
         const out = this._spatialOut(worldPos, 34); if (!out) return;
         const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'sawtooth'; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.5);
@@ -199,7 +271,9 @@
         this.playCage(worldPos);
       }
       playNitro() {
-        if (this.muted || !this.ctx) return;
+        if (this.muted) return;
+        if (this.playSfxClip('lotus_rev', 0.85, 0.0, 18000, 0.0)) return;
+        if (!this.ctx) return;
         const t = this.ctx.currentTime;
         const o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(340, t + 0.55); o.frequency.exponentialRampToValueAtTime(190, t + 1.3);
@@ -237,7 +311,10 @@
         o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.16);
       }
       playCarRev(worldPos = null) {
-        if (this.muted || !this.ctx) return;
+        if (this.muted) return;
+        const sp = this.computeSpatial(worldPos, 36);
+        if (sp.gain > 0.03 && this.playSfxClip('lotus_rev', 0.84 * sp.gain, sp.pan, sp.lpf, sp.distRatio)) return;
+        if (!this.ctx) return;
         const out = this._spatialOut(worldPos, 36); if (!out) return;
         const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = 'sawtooth'; o.frequency.setValueAtTime(68, t);
@@ -307,7 +384,23 @@
       setEngine(speedRatio, active) {
         if (!active || this.muted || !this.ctx) {
           if (this._engGain && this.ctx) this._engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.14);
+          if (this._lotusIdleGain && this.ctx) this._lotusIdleGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.18);
           return;
+        }
+        // Subtle looped real Lotus idle layer underneath exhaust synth
+        if (!this._lotusIdleSrc && this._voiceBuffers['sfx_lotus_idle']) {
+          try {
+            const ls = this.ctx.createBufferSource();
+            ls.buffer = this._voiceBuffers['sfx_lotus_idle'];
+            ls.loop = true;
+            const lg = this.ctx.createGain();
+            lg.gain.value = 0;
+            ls.connect(lg);
+            lg.connect(this.ctx.destination);
+            ls.start(this.ctx.currentTime);
+            this._lotusIdleSrc = ls;
+            this._lotusIdleGain = lg;
+          } catch (_) {}
         }
         // Studio-grade continuous sports-car exhaust synth: 3-osc dual-pipe + combustion LFO + intake rush noise + gear shift pops!
         if (!this._engReady) {
@@ -421,6 +514,10 @@
         this._engNoiseGain.gain.setTargetAtTime(0.05 + r * 0.14 + (hasNitro ? 0.16 : 0), t, 0.10);
         this._engFilter.frequency.setTargetAtTime(240 + gearProgress * 820 + r * 380 + (hasNitro ? 420 : 0), t, 0.09);
         this._engGain.gain.setTargetAtTime(0.065 + r * 0.095 + (hasNitro ? 0.05 : 0), t, 0.12);
+        if (this._lotusIdleSrc && this._lotusIdleGain) {
+          this._lotusIdleSrc.playbackRate.setTargetAtTime(0.88 + r * 0.62, t, 0.12);
+          this._lotusIdleGain.gain.setTargetAtTime(0.26 * (1 - r * 0.55), t, 0.14);
+        }
       }
       playDoomSummon(worldPos = null) {
         if (this.muted || !this.ctx) return;

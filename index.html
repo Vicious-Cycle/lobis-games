@@ -67,7 +67,7 @@
   <script src="dialogs-data.js?v=4.41"></script>
   <link rel="stylesheet" href="css/01-base-and-menu.css?v=5.6">
   <link rel="stylesheet" href="css/02-hud-and-controls.css?v=5.6">
-  <link rel="stylesheet" href="css/03-theme-gtav.css?v=5.6">
+  <link rel="stylesheet" href="css/03-theme-gtav.css?v=5.7">
 </head>
 <body>
   <!-- Zero-Flash Preloader & Asset Progress Screen -->
@@ -637,7 +637,38 @@
     </div>
   </div>
 
-  <script src="js/01-audio.js?v=5.6"></script>
+  <!-- ==================== GTA V-STYLE CINEMATIC LOADING SCREEN ==================== -->
+  <div id="gtav-loader" class="hidden" aria-hidden="true">
+    <div class="gtav-slides">
+      <div class="gtav-slide active" style="background-image:url('assets/loading/slide-1.jpg?v=20261226v1');"></div>
+      <div class="gtav-slide" style="background-image:url('assets/loading/slide-2.jpg?v=20261226v1');"></div>
+      <div class="gtav-slide" style="background-image:url('assets/loading/slide-3.jpg?v=20261226v1');"></div>
+      <div class="gtav-slide" style="background-image:url('assets/loading/slide-4.jpg?v=20261226v1');"></div>
+    </div>
+    <div class="gtav-vignette"></div>
+    <div class="gtav-top-brand">
+      <div class="gtav-brand-tag">LOBIS GAMES</div>
+      <div class="gtav-brand-sub">شهر رفقای دوست‌داشتنی</div>
+    </div>
+    <div class="gtav-bottom-bar">
+      <div class="gtav-tip-box">
+        <span class="gtav-tip-badge">نکته</span>
+        <span id="gtav-tip-text">در پیچ‌های تند با ترمز دستی دریفت بکش و صدای لاستیک لوتوس رو در بیار!</span>
+      </div>
+      <div class="gtav-status-row">
+        <div class="gtav-status-left">
+          <div class="gtav-spinner"></div>
+          <span id="gtav-status-text">در حال بارگذاری شهر...</span>
+        </div>
+        <button type="button" id="gtav-skip-btn" class="gtav-skip-btn">ورود به شهر</button>
+      </div>
+      <div class="gtav-progress-track">
+        <div id="gtav-progress-fill" class="gtav-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/01-audio.js?v=5.8"></script>
   <script src="js/02-dialogues.js?v=5.6"></script>
   <script src="js/03-state-and-guards.js?v=5.6"></script>
   <script src="js/04-campaign-missions.js?v=5.6"></script>
@@ -648,19 +679,19 @@
   <script src="js/09-city-builder.js?v=5.6"></script>
   <script src="js/10-billboards.js?v=5.6"></script>
   <script src="js/11-glb-models-and-cars.js?v=5.6"></script>
-  <script src="js/12-car-entry-and-collision.js?v=5.6"></script>
+  <script src="js/12-car-entry-and-collision.js?v=5.7"></script>
   <script src="js/13-ground-and-shadows.js?v=5.6"></script>
   <script src="js/14-particles-and-whip.js?v=5.6"></script>
   <script src="js/15-rigged-humanoids.js?v=5.6"></script>
   <script src="js/16-rigged-humanoids-anim.js?v=5.6"></script>
   <script src="js/17-entities-ambient.js?v=5.6"></script>
   <script src="js/18-entities-ambient-cast.js?v=5.6"></script>
-  <script src="js/19-fighter-combat.js?v=5.6"></script>
+  <script src="js/19-fighter-combat.js?v=5.7"></script>
   <script src="js/20-doctor-doom.js?v=5.6"></script>
   <script src="js/21-inputs-and-talk.js?v=5.6"></script>
   <script src="js/22-finisher.js?v=5.6"></script>
   <script src="js/23-intro-cutscene.js?v=5.6"></script>
-  <script src="js/24-game-flow.js?v=5.6"></script>
+  <script src="js/24-game-flow.js?v=5.7"></script>
   <script src="js/25-minimap.js?v=5.6"></script>
   <script src="js/27-iran-day-night.js?v=5.6"></script>
   <script src="js/26-physics-and-loop.js?v=5.6"></script>

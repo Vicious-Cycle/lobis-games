@@ -222,7 +222,7 @@
     });
     const toggleMuteUI = () => {
       sfx.muted = !sfx.muted;
-      if (sfx.muted) { sfx.setEngine(0, false); sfx.stopVoice(); }
+      if (sfx.muted) { sfx.setEngine(0, false); sfx.stopVoice(); if (sfx.stopLoadingTheme) sfx.stopLoadingTheme(0.2); }
       const href = sfx.muted ? '#ico-sound-off' : '#ico-sound-on';
       const muteUse = document.querySelector('#btn-mute use');
       if (muteUse) muteUse.setAttribute('href', href);
@@ -255,7 +255,90 @@
       state.cameraMode = (state.cameraMode + 1) % 3;
       if (player) showPopText(player.pos, ['دوربین نزدیک', 'دوربین شهر', 'دوربین سینمایی'][state.cameraMode], '#38bdf8');
     });
-    document.getElementById('btn-start-game').addEventListener('click', startGame);
+    // ==================== GTA V-STYLE LOADING SCREEN FLOW ====================
+    let _gtavLoadingActive = false;
+    let _gtavSlideTimer = null;
+    let _gtavProgTimer = null;
+    let _gtavFinishTimer = null;
+
+    function finishGtavLoading() {
+      if (!_gtavLoadingActive) return;
+      _gtavLoadingActive = false;
+      if (_gtavSlideTimer) { clearInterval(_gtavSlideTimer); _gtavSlideTimer = null; }
+      if (_gtavProgTimer) { clearInterval(_gtavProgTimer); _gtavProgTimer = null; }
+      if (_gtavFinishTimer) { clearTimeout(_gtavFinishTimer); _gtavFinishTimer = null; }
+      const loader = document.getElementById('gtav-loader');
+      if (loader) {
+        loader.classList.add('fading-out');
+        setTimeout(() => { loader.classList.add('hidden'); loader.classList.remove('fading-out'); }, 650);
+      }
+      try { if (typeof sfx !== 'undefined' && sfx.stopLoadingTheme) sfx.stopLoadingTheme(1.4); } catch (_) {}
+      startGame();
+    }
+
+    function startGameWithLoading() {
+      if (_gtavLoadingActive) return;
+      _gtavLoadingActive = true;
+      try { sfx.init(); sfx.startLoadingTheme(); } catch (e) { logSoftError('c27_load', e); }
+
+      const lobbyEl = document.getElementById('lobby-screen');
+      if (lobbyEl) {
+        lobbyEl.classList.add('hidden');
+        lobbyEl.style.display = 'none';
+        lobbyEl.style.pointerEvents = 'none';
+      }
+      const loader = document.getElementById('gtav-loader');
+      const slides = loader ? Array.from(loader.querySelectorAll('.gtav-slide')) : [];
+      const tipEl = document.getElementById('gtav-tip-text');
+      const statusEl = document.getElementById('gtav-status-text');
+      const fillEl = document.getElementById('gtav-progress-fill');
+      if (!loader || slides.length === 0) { _gtavLoadingActive = false; startGame(); return; }
+
+      const tips = [
+        'در پیچ‌های تند با ترمز دستی دریفت بکش و صدای لاستیک لوتوس رو در بیار!',
+        'شلاق رو با فاصله مناسب بزن تا هم چرخش هوا و هم برخورد تیزش حریف رو میخکوب کنه.',
+        'برای به دام انداختن دشمنان سریع از قفس و زندان مکانیکی استفاده کن!',
+        'می‌تونی هر لحظه با دکمه ورود سریع وارد شهر شی.'
+      ];
+      const statuses = [
+        'در حال بارگذاری شهر...',
+        'در حال آماده‌سازی ماشین لوتوس...',
+        'در حال همگام‌سازی افکت‌های صوتی...',
+        'ورود به خیابان‌های شبانه...'
+      ];
+
+      let idx = 0;
+      slides.forEach((s, i) => s.classList.toggle('active', i === 0));
+      if (tipEl) tipEl.textContent = tips[0];
+      if (statusEl) statusEl.textContent = statuses[0];
+      if (fillEl) fillEl.style.width = '2%';
+
+      loader.classList.remove('hidden', 'fading-out');
+
+      const totalMs = 14400; // 4 slides * 3.6s (captures the pre-drop + massive drop!)
+      const startAt = performance.now();
+
+      _gtavSlideTimer = setInterval(() => {
+        idx = (idx + 1) % slides.length;
+        slides.forEach((s, i) => {
+          s.classList.remove('active');
+          if (i === idx) { void s.offsetWidth; s.classList.add('active'); }
+        });
+        if (tipEl) tipEl.textContent = tips[idx % tips.length];
+        if (statusEl) statusEl.textContent = statuses[idx % statuses.length];
+      }, 3600);
+
+      _gtavProgTimer = setInterval(() => {
+        const pct = Math.min(100, ((performance.now() - startAt) / totalMs) * 100);
+        if (fillEl) fillEl.style.width = pct.toFixed(1) + '%';
+      }, 80);
+
+      _gtavFinishTimer = setTimeout(finishGtavLoading, totalMs);
+    }
+
+    const gtavSkipEl = document.getElementById('gtav-skip-btn');
+    if (gtavSkipEl) gtavSkipEl.addEventListener('click', (e) => { e.stopPropagation(); finishGtavLoading(); });
+    document.getElementById('btn-start-game').addEventListener('click', startGameWithLoading);
     const introSkipBtnEl = document.getElementById('intro-skip-btn');
     if (introSkipBtnEl) introSkipBtnEl.addEventListener('click', (e) => { e.stopPropagation(); finishIntroCutscene(false); });
     document.getElementById('btn-modal-primary').addEventListener('click', () => {

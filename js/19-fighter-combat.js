@@ -245,6 +245,7 @@
           t.stunTimer = Math.max(t.stunTimer, 1.8);
           const dmg = f.isPlayer ? Math.round(42 * getPowerMult()) : 12;
           damageTarget(f, t, dmg, 13, 8.5, `ضربه شلاق -${dmg}`, '#fbbf24');
+          sfx.playWhipWhoosh(f.isPlayer ? null : f.pos);
           if (f.isPlayer) onCampaignWhip(t.type, true);
           if (Math.random() < 0.78) setTimeout(() => triggerDialogue(t.type, 'whipped'), 320);
         }
@@ -273,7 +274,7 @@
               sc = screams[Math.floor(Math.random() * screams.length)];
             }
             showPopText(rp, `${sc} +25`, '#fbbf24');
-            sfx.playPunch(true, f.isPlayer ? null : f.pos);
+            sfx.playWhipWhoosh(f.isPlayer ? null : f.pos);
             addScreenShake(0.28, 0.14);
             if (f.isPlayer) onCampaignWhip(w.key, false);
 
@@ -327,7 +328,8 @@
       f.cooldowns.whip = 2.1; f.whipAnim = 0.44;
       const t = getNearestEnemy(f, 11.5);
       if (t) f.yaw = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z);
-      sfx.playWhipWhoosh(f.isPlayer ? null : f.pos);
+      if (sfx.playWhipSwing) sfx.playWhipSwing(f.isPlayer ? null : f.pos);
+      else sfx.playWhipWhoosh(f.isPlayer ? null : f.pos);
       setFighterAnim(f, 'punch', 0.05, 1.45);
       spawnActiveWhip(f, f.yaw, 0.38);
       if (f.isPlayer) { state.specialsUsed++; addScreenShake(0.32, 0.18); triggerDialogue(f.type, 'whip', true); scheduleAllyBanter(0.35); }
