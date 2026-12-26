@@ -370,7 +370,7 @@
       };
       const th = themes[mapKey] || themes.ahvaz;
       scene.background = new THREE.Color(th.fog);
-      scene.fog = new THREE.FogExp2(th.fog, isTouchMobile ? (mapKey === 'ahvaz' ? 0.0018 : 0.0015) : (mapKey === 'ahvaz' ? 0.0013 : 0.0012));
+      scene.fog = new THREE.FogExp2(th.fog, isTouchMobile ? (mapKey === 'ahvaz' ? 0.0012 : 0.0010) : (mapKey === 'ahvaz' ? 0.0009 : 0.0008));
       sunLight.color.setHex(th.sun);
       sunLight.intensity = th.sunInt;
       sunLight.position.set(th.sunPos[0], th.sunPos[1], th.sunPos[2]);
@@ -812,7 +812,7 @@
           elisePivot.add(eliseInner);
           elisePivot.rotation.y = Math.PI * 0.5 + 0.13858;
           // Bigger, more imposing glossy sports-car scale!
-          elisePivot.scale.setScalar(0.84);
+          elisePivot.scale.setScalar(0.92);
           window._eliseMeshGroup = elisePivot;
           const eliseCar = drivableCars.find((c) => c.model === 'elise');
           if (eliseCar && eliseCar.body) {
@@ -826,7 +826,7 @@
       };
 
       // Expanded surrounding district (wide asphalt grid + detailed window-textured blocks outside cyber-city.glb!)
-      const extGroundMat = new THREE.MeshLambertMaterial({ color: 0x3b4252 });
+      const extGroundMat = new THREE.MeshLambertMaterial({ color: 0x6b7280 });
       const extGround = new THREE.Mesh(new THREE.PlaneGeometry(1120, 720), extGroundMat);
       extGround.rotation.x = -Math.PI * 0.5;
       extGround.position.set(20, -0.09, -60);
@@ -931,7 +931,7 @@
         if (window._bootTracker) window._bootTracker.markDone('city');
       } else if (typeof THREE.GLTFLoader === 'function') {
         new THREE.GLTFLoader().load(
-          'assets/cyber-city.glb?v=4.35',
+          'assets/cyber-city.glb?v=6.3',
           (gltf) => {
             window._cyberCityScene = gltf.scene;
             attachLoadedCyberCity(gltf.scene);

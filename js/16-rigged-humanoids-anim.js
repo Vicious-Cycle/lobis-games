@@ -442,7 +442,7 @@
         }[f.type] || { skin: 0xd2a183, chest: 0x334155, hair: 0x181412, shorts: 0x1e293b, shoes: 0x0f172a, sx: 1, sy: 1, sz: 1, cleanFace: true };
 
         // Match city, guardrail & Lotus Elise proportions (~2.34m)
-        const baseScale = 1.04;
+        const baseScale = 1.32;
         clone.scale.set(baseScale * palette.sx, baseScale * palette.sy, baseScale * palette.sz);
 
         const rigBones = {};

@@ -616,9 +616,11 @@
           } else if (!carEntryAnim && mag > 0.08 && !player.dead && player.stunTimer <= 0) {
             const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag), sY = Math.sin(state.cameraYaw), cY = Math.cos(state.cameraYaw);
             const wx = nx * cY + ny * sY, wz = -nx * sY + ny * cY;
-            const autoSprint = (mag > 0.68 || !!input.keys['ShiftLeft'] || !!input.keys['ShiftRight']);
+            const autoSprint = (mag > 0.92 || !!input.keys['ShiftLeft'] || !!input.keys['ShiftRight']);
             state.isSprinting = autoSprint;
-            const moveSpd = autoSprint ? player.speed : (player.speed * THREE.MathUtils.lerp(0.42, 0.72, Math.min(1, mag / 0.68)));
+            const moveSpd = autoSprint
+              ? (player.speed * 0.72)
+              : (player.speed * THREE.MathUtils.lerp(0.32, 0.54, Math.min(1, mag / 0.92)));
             // Matched accel/drag ratio (9.2 / 9.2 = 100% moveSpd) + crisp turn-around traction
             const vDotIn = player.vel.x * wx + player.vel.z * wz;
             const turnBoost = vDotIn < -1.0 ? 1.35 : 1.0;
@@ -830,7 +832,7 @@
         const camC = state.activeCar
           ? { d: 11.8, h: 4.2, lookY: 1.58, ahead: 4.4, side: 0 }
           : [
-              { d:  5.4, h: 2.42, lookY: 1.54, ahead: 1.6, side: 0.48 }, // GTA V close over-the-shoulder
+              { d:  5.2, h: 1.98, lookY: 1.72, ahead: 1.8, side: 0.48 }, // GTA V heroic close over-the-shoulder
               { d: 13.5, h: 6.20, lookY: 1.55, ahead: 1.5, side: 0.00 }, // wide city view
               { d:  4.3, h: 1.72, lookY: 1.58, ahead: 2.2, side: 0.36 }  // cinematic low angle
             ][state.cameraMode];
