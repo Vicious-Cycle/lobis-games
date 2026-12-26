@@ -20,9 +20,9 @@
       startX: 96.0,
       parkYaw: -Math.PI * 0.5,
       heroExitX: 10.4,
-      heroExitZ: 13.4,
+      heroExitZ: 13.9,
       allyExitX: 13.8,
-      allyExitZ: 13.4,
+      allyExitZ: 13.9,
       revPlayed: false,
       screechPlayed: false,
       screechStopped: false,
@@ -86,8 +86,11 @@
       car.yaw = yaw;
       const obj = car.group || car.root || null;
       if (obj) {
-        obj.position.set(x, 0, z);
-        obj.rotation.set(0, yaw, 0);
+        const yOff = arguments.length > 4 ? arguments[4] : 0;
+        const pitch = arguments.length > 5 ? arguments[5] : 0;
+        const roll = arguments.length > 6 ? arguments[6] : 0;
+        obj.position.set(x, yOff, z);
+        obj.rotation.set(pitch, yaw, roll);
         obj.visible = true;
       }
     }
@@ -132,10 +135,10 @@
       // Preload voices cleanly (graceful if missing/muted)
       try {
         if (typeof sfx !== 'undefined' && !sfx.muted) {
-          introState.audioMahdi = new Audio('assets/voices/intro-mahdi.mp3?v=20261223v1');
+          introState.audioMahdi = new Audio('assets/voices/intro-mahdi.mp3?v=7.2');
           introState.audioMahdi.preload = 'auto';
           introState.audioMahdi.volume = 0.95;
-          introState.audioFlee = new Audio('assets/voices/intro-flee.mp3?v=20261223v1');
+          introState.audioFlee = new Audio('assets/voices/intro-flee.mp3?v=7.2');
           introState.audioFlee.preload = 'auto';
           introState.audioFlee.volume = 0.95;
         }
@@ -218,7 +221,10 @@
           const cx = THREE.MathUtils.lerp(introState.startX, stopX, k);
           // Slight cool tail wiggle during heavy brake at end
           const brakeTilt = t > 2.8 ? Math.sin(Math.min(1, (t - 2.8) / 1.35) * Math.PI) * 0.18 : 0;
-          _setCarPose(car, cx, stopZ, introState.parkYaw + brakeTilt);
+          const bounceY = Math.sin(t * 24) * (t < 3.0 ? 0.025 : 0.012);
+          const divePitch = t > 2.6 ? Math.sin(Math.min(1, (t - 2.6) / 1.5) * Math.PI) * 0.055 : -0.02;
+          const bodyRoll = brakeTilt * 0.16;
+          _setCarPose(car, cx, stopZ, introState.parkYaw + brakeTilt, bounceY, divePitch, bodyRoll);
           if (car.wheels && Array.isArray(car.wheels)) {
             car.wheels.forEach((w) => { if (w && w.rotation) w.rotation.x += dt * (t < 3.0 ? 22 : 9); });
           }
@@ -270,7 +276,7 @@
           _setFighterPoseSimple(mahdi, dt, 0, 'idle');
           if (!introState.mahdiVoicePlayed) {
             introState.mahdiVoicePlayed = true;
-            _setIntroSubtitle('مهدی: وای ننه! شاهرخ و یاسین با لوتوس اومدن؟ مگه قرار نبود فقط فالوده بخوریم؟!');
+            _setIntroSubtitle('مهدی: سلام مهدی فمبویم، خوش اومدی به شهر نانازمون!');
             if (introState.audioMahdi) {
               try {
                 const p = introState.audioMahdi.play();
@@ -282,7 +288,7 @@
           // ---------- ACT 4 (9.7s - 12.2s): MAHDI PANICS & BOLTS AWAY! ----------
           if (!introState.fleeVoicePlayed) {
             introState.fleeVoicePlayed = true;
-            _setIntroSubtitle('مهدی: غلط کردمممم شلاق نزنید تپلم نمیتونم بدووووم!!');
+            _setIntroSubtitle('مهدی: محمدحسین فرار کن، دنبال عقب تو هستن!');
             if (introState.audioMahdi) { try { introState.audioMahdi.pause(); } catch (_) {} }
             if (introState.audioFlee) {
               try {

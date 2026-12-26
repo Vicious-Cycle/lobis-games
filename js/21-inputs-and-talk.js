@@ -326,6 +326,11 @@
       });
       if (typeof dlgBox !== 'undefined' && dlgBox) dlgBox.classList.remove('show');
       talkPanelEl.classList.remove('hidden');
+      try {
+        if (window.playCharacterVoice && npcInfo && npcInfo.key) {
+          window.playCharacterVoice(String(npcInfo.key).toLowerCase());
+        }
+      } catch (_) {}
       onCampaignTalk(npcInfo.key);
 
       _tapPop.set(npcInfo.pos.x, npcInfo.pos.y + npcInfo.h * 0.85, npcInfo.pos.z);

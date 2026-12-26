@@ -594,7 +594,7 @@
     const CHAR_VOICE_MAP = {
       shahrokh: 'assets/voices/char-shahrokh.mp3?v=6.7',
       yasin: 'assets/voices/char-yasin.mp3?v=6.7',
-      mahdi: 'assets/voices/char-mahdi.mp3?v=6.7',
+      mahdi: 'assets/voices/char-mahdi.mp3?v=7.2',
       mohammadhossein: 'assets/voices/char-mohammadhossein.mp3?v=6.7',
       ramin: 'assets/voices/char-ramin.mp3?v=6.7',
       mamal: 'assets/voices/char-mamal.mp3?v=6.7',
@@ -605,17 +605,19 @@
       viana: 'assets/voices/char-viana.mp3?v=6.7',
       ghava: 'assets/voices/char-ghava.mp3?v=6.7',
       sogand: 'assets/voices/sogand-wali.mp3?v=6.7',
-      sanaz: 'assets/voices/sanaz-1.mp3?v=6.7'
+      sanaz: 'assets/voices/sanaz-1.mp3?v=7.0',
+      alireza: 'assets/voices/char-alireza-hidden.mp3?v=7.0',
+      mahdi_femboy: 'assets/voices/char-mahdi.mp3?v=7.0',
+      mahdi_elevator: 'assets/voices/char-mahdi-elev.mp3?v=7.0'
     };
     window.playCharacterVoice = function (npcKey) {
       const url = CHAR_VOICE_MAP[npcKey];
       if (!url || typeof sfx === 'undefined' || !sfx.playVoiceClip) return false;
-      sfx.playVoiceClip('char_' + npcKey, url, 1.35);
+      sfx.playVoiceClip('char_' + npcKey, url, 1.45);
       return true;
     };
 
     function onCampaignTalk(npcKey) {
-      try { if (window.playCharacterVoice) window.playCharacterVoice(npcKey); } catch (_) {}
       const m = getActiveStage();
       if (!m) return;
       if (m.kind === 'ambient_talk' && m.targetAmbients.includes(npcKey)) {

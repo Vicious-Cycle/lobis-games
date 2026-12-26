@@ -916,6 +916,9 @@
       playVoiceClip(key, url, volume = 1.4, fallbackFn = null, pan = 0.0) {
         if (this.muted || volume <= 0.02) return;
         this.init();
+        if (this.ctx && this.ctx.state === 'suspended' && this.ctx.resume) {
+          try { this.ctx.resume(); } catch (_) {}
+        }
         this.stopVoice();
         const gen = this._voiceGen;
         const buf = this._voiceBuffers[key];
@@ -930,8 +933,8 @@
             el.currentTime = 0;
             el.volume = Math.min(1, Math.max(0, volume));
             this._activeVoiceEl = el;
-            this._voiceExpireAt = performance.now() + 6500;
-            if (this.ctx) this._voiceDuckUntil = this.ctx.currentTime + 5.6;
+            this._voiceExpireAt = performance.now() + 14000;
+            if (this.ctx) this._voiceDuckUntil = this.ctx.currentTime + 9.0;
             const clearEl = () => {
               if (this._activeVoiceEl === el) {
                 this._activeVoiceEl = null;
@@ -944,7 +947,6 @@
             el.onstalled = clearEl;
             el.onabort = clearEl;
             const playProm = el.play();
-            this._loadVoiceBuffer(key, url);
             if (playProm && typeof playProm.catch === 'function') {
               playProm.catch(() => {
                 clearEl();

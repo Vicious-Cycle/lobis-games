@@ -746,7 +746,7 @@
             eliseInner.add(p);
           });
           // Center Lotus Elise at origin, straighten baked -7.94° yaw in cyber-city.glb, & align front hood (-X) toward +Z driving direction
-          eliseInner.position.set(-34.063, -0.21, 13.116);
+          eliseInner.position.set(-34.063, 0.06, 13.116);
           elisePivot.add(eliseInner);
           elisePivot.rotation.y = Math.PI * 0.5 + 0.13858;
           // Bigger, more imposing glossy sports-car scale!
@@ -789,11 +789,18 @@
       extGround.position.set(20, -0.09, -60);
       extGround.receiveShadow = false;
 
-      // Ultra-lightweight InstancedMesh tree belt strictly in outer green meadow (ZERO trees on roads!)
+      // ALL 190 outer meadow trees merged into 1 SINGLE Draw Call (trunks + crowns combined!)
       try {
-        const treeCoords = [];
+        const treeParts = [];
         let _seed = 1337;
         const _rand = () => { _seed = (_seed * 16807) % 2147483647; return (_seed - 1) / 2147483646; };
+        const greens = [0x2f9e44, 0x37b24d, 0x40c057, 0x2b8a3e, 0x51cf66];
+        const baseTrunk = new THREE.CylinderGeometry(0.45, 0.72, 4.4, 5);
+        const baseCrown = new THREE.DodecahedronGeometry(3.5, 0);
+        const qTmp = new THREE.Quaternion();
+        const eTmp = new THREE.Euler();
+        const sTmp = new THREE.Vector3();
+        const pTmp = new THREE.Vector3();
         for (let ti = 0; ti < 190; ti++) {
           const ang = (ti / 190) * Math.PI * 2 + (_rand() - 0.5) * 0.08;
           const band = (ti % 4);
@@ -801,40 +808,22 @@
           const rz = 215 + band * 42 + _rand() * 24;
           const tx = 15 + Math.cos(ang) * rx;
           const tz = -42 + Math.sin(ang) * rz;
-          // Strict guard outside highway guardrails [-245..275] x [-172..88] with +28m clearance
           if (tx > -273 && tx < 303 && tz > -200 && tz < 116) continue;
-          treeCoords.push({ x: tx, z: tz, s: 1.05 + _rand() * 0.95 });
+          const sc = 1.05 + _rand() * 0.95;
+          eTmp.set(0, ti * 1.1, 0);
+          qTmp.setFromEuler(eTmp);
+          pTmp.set(tx, 2.1 * sc, tz);
+          sTmp.set(sc, sc, sc);
+          treeParts.push({ geo: baseTrunk, matrix: new THREE.Matrix4().compose(pTmp, qTmp, sTmp), color: 0x6b4423 });
+          pTmp.set(tx, 5.5 * sc, tz);
+          sTmp.set(sc * 1.05, sc * 1.25, sc * 1.05);
+          treeParts.push({ geo: baseCrown, matrix: new THREE.Matrix4().compose(pTmp, qTmp, sTmp), color: greens[ti % greens.length] });
         }
-        if (treeCoords.length > 0) {
-          const tGeo = new THREE.CylinderGeometry(0.45, 0.72, 4.4, 6);
-          const tMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
-          const cGeo = new THREE.DodecahedronGeometry(3.5, 0);
-          const cMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-          const trunks = new THREE.InstancedMesh(tGeo, tMat, treeCoords.length);
-          const crowns = new THREE.InstancedMesh(cGeo, cMat, treeCoords.length);
-          trunks.castShadow = false; trunks.receiveShadow = false;
-          crowns.castShadow = false; crowns.receiveShadow = false;
-          const td = new THREE.Object3D();
-          const tc = new THREE.Color();
-          const greens = [0x2f9e44, 0x37b24d, 0x40c057, 0x2b8a3e, 0x51cf66];
-          for (let i = 0; i < treeCoords.length; i++) {
-            const p = treeCoords[i];
-            td.position.set(p.x, 2.1 * p.s, p.z);
-            td.rotation.set(0, i * 1.1, 0);
-            td.scale.set(p.s, p.s, p.s);
-            td.updateMatrix();
-            trunks.setMatrixAt(i, td.matrix);
-            td.position.set(p.x, 5.5 * p.s, p.z);
-            td.scale.set(p.s * 1.05, p.s * 1.25, p.s * 1.05);
-            td.updateMatrix();
-            crowns.setMatrixAt(i, td.matrix);
-            if (crowns.setColorAt) crowns.setColorAt(i, tc.setHex(greens[i % greens.length]));
-          }
-          trunks.instanceMatrix.needsUpdate = true;
-          crowns.instanceMatrix.needsUpdate = true;
-          if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-          cityHolder.add(trunks);
-          cityHolder.add(crowns);
+        if (treeParts.length > 0 && typeof mergePartList === 'function') {
+          const allTreesMesh = new THREE.Mesh(mergePartList(treeParts, false), sharedStaticMat);
+          allTreesMesh.castShadow = false;
+          allTreesMesh.receiveShadow = false;
+          cityHolder.add(allTreesMesh);
         }
       } catch (_) {}
       worldGroup.add(extGround);
