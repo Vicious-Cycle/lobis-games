@@ -1,50 +1,38 @@
 'use strict';
-    // ==================== REAL LOTUS ELISE ARRIVAL INTRO CUTSCENE (v6.6) ====================
-    // ~12.2s smooth & hilarious scene:
-    //   0.0s - 4.2s: Real yellow Lotus Elise drives straight down the main boulevard (x=96 -> x=12, z=10.2)
-    //                with rev, headlights, tire screech & smoke!
-    //   4.2s - 5.6s: Shahrokh & Yasin step out cleanly right beside the car (NO teleport on finish!)
-    //   5.4s - 6.9s: Mahdi walks up from down the street.
-    //   6.9s - 9.7s: Mahdi panics & drops his hilarious Persian line!
-    //   9.7s - 12.2s: Mahdi bolts away screaming down the street & camera glides behind Shahrokh!
+    // ==================== LOTUS ELISE IN-CAR BANTER + DUAL-SIDE EXIT INTRO (v7.4) ====================
+    // ZERO hardcoded dialogue strings — pulls Shahrokh, Yasin & Mahdi lines from dialogs-data.js / dialogs panel!
+    //   0.0s - 4.8s: Yellow Lotus Elise cruises down the boulevard while Shahrokh & Yasin chat inside!
+    //   4.8s - 6.4s: Shahrokh steps out LEFT side, Yasin steps out RIGHT side!
+    //   6.4s - 9.4s: Mahdi Femboy speaks dynamically from dialogs-data.js!
+    //   9.4s - 12.2s: Mahdi bolts down Paramount boulevard & camera glides behind Shahrokh (ZERO teleport!)
     const introState = {
       active: false,
       elapsed: 0,
       duration: 12.2,
       car: null,
       mahdi: null,
-      mahdiSavedPos: new THREE.Vector3(),
-      mahdiSavedYaw: 0,
+      startX: 84.0,
       stopX: 12.0,
       stopZ: 10.2,
-      startX: 96.0,
       parkYaw: -Math.PI * 0.5,
-      heroExitX: 10.4,
-      heroExitZ: 13.9,
-      allyExitX: 13.8,
-      allyExitZ: 13.9,
+      // Shahrokh exits LEFT side (+Z), Yasin exits RIGHT side (-Z)
+      heroExitX: 11.4,
+      heroExitZ: 14.0,
+      allyExitX: 11.4,
+      allyExitZ: 6.4,
       revPlayed: false,
       screechPlayed: false,
       screechStopped: false,
       doorsPlayed: false,
-      mahdiVoicePlayed: false,
-      fleeVoicePlayed: false,
+      shahrokhSpoke: false,
+      yasinSpoke: false,
+      mahdiSpoke: false,
+      mahdiFled: false,
       locShown: false,
       titleShown: false,
-      audioMahdi: null,
-      audioFlee: null,
       _camPos: new THREE.Vector3(),
       _camLook: new THREE.Vector3()
     };
-
-    function _stopIntroVoices() {
-      ['audioMahdi', 'audioFlee'].forEach((k) => {
-        const el = introState[k];
-        if (!el) return;
-        try { el.pause(); el.currentTime = 0; } catch (_) {}
-        introState[k] = null;
-      });
-    }
 
     function _setIntroSubtitle(text) {
       const el = document.getElementById('intro-subtitle');
@@ -56,6 +44,12 @@
         el.classList.remove('show');
         el.textContent = '';
       }
+    }
+
+    function _getDlg(charKey, field, idx) {
+      return (typeof window.LOBIS_GET_DIALOG_LINE === 'function')
+        ? window.LOBIS_GET_DIALOG_LINE(charKey, field, idx)
+        : '';
     }
 
     function _setFighterPoseSimple(f, dt, moveSpeed, animName) {
@@ -80,17 +74,14 @@
       }
     }
 
-    function _setCarPose(car, x, z, yaw) {
+    function _setCarPose(car, x, z, yaw, yOff, pitch, roll) {
       if (!car) return;
       car.pos.set(x, 0, z);
       car.yaw = yaw;
       const obj = car.group || car.root || null;
       if (obj) {
-        const yOff = arguments.length > 4 ? arguments[4] : 0;
-        const pitch = arguments.length > 5 ? arguments[5] : 0;
-        const roll = arguments.length > 6 ? arguments[6] : 0;
-        obj.position.set(x, yOff, z);
-        obj.rotation.set(pitch, yaw, roll);
+        obj.position.set(x, yOff || 0, z);
+        obj.rotation.set(pitch || 0, yaw, roll || 0);
         obj.visible = true;
       }
     }
@@ -105,50 +96,36 @@
       introState.screechPlayed = false;
       introState.screechStopped = false;
       introState.doorsPlayed = false;
-      introState.mahdiVoicePlayed = false;
-      introState.fleeVoicePlayed = false;
+      introState.shahrokhSpoke = false;
+      introState.yasinSpoke = false;
+      introState.mahdiSpoke = false;
+      introState.mahdiFled = false;
       introState.locShown = false;
       introState.titleShown = false;
 
-      // Pick the REAL yellow Lotus Elise from drivableCars (fallback trafficCars)
+      // Pick the REAL yellow Lotus Elise from drivableCars
       const listD = (typeof drivableCars !== 'undefined' && Array.isArray(drivableCars)) ? drivableCars : [];
       const listT = (typeof trafficCars !== 'undefined' && Array.isArray(trafficCars)) ? trafficCars : [];
       introState.car = listD.find((c) => c && c.model === 'elise')
         || listT.find((c) => c && c.model === 'elise')
         || listD[0] || listT[0] || null;
 
-      // Start the Lotus far down the straight main boulevard so the drive feels real!
       if (introState.car) {
-        _setCarPose(introState.car, introState.startX, introState.stopZ, introState.parkYaw);
+        _setCarPose(introState.car, introState.startX, introState.stopZ, introState.parkYaw, 0, 0, 0);
       }
 
-      // Find Mahdi rival fighter
+      // Hide both heroes inside the Lotus until dual-side exit at t=4.8s
+      if (player.root) player.root.visible = false;
+      if (ally && ally.root) ally.root.visible = false;
+
+      // Mahdi waiting near the boulevard intersection
       introState.mahdi = (typeof fighters !== 'undefined' && Array.isArray(fighters))
         ? (fighters.find((ft) => ft && ft.type === 'mahdi' && !ft.isPlayer) || null)
         : null;
       if (introState.mahdi) {
-        introState.mahdiSavedPos.copy(introState.mahdi.pos);
-        introState.mahdiSavedYaw = introState.mahdi.yaw || 0;
-        _placeFighter(introState.mahdi, 12.1, -3.5, 0);
+        _placeFighter(introState.mahdi, 4.2, 10.2, Math.PI * 0.5);
       }
 
-      // Preload voices cleanly (graceful if missing/muted)
-      try {
-        if (typeof sfx !== 'undefined' && !sfx.muted) {
-          introState.audioMahdi = new Audio('assets/voices/intro-mahdi.mp3?v=7.2');
-          introState.audioMahdi.preload = 'auto';
-          introState.audioMahdi.volume = 0.95;
-          introState.audioFlee = new Audio('assets/voices/intro-flee.mp3?v=7.2');
-          introState.audioFlee.preload = 'auto';
-          introState.audioFlee.volume = 0.95;
-        }
-      } catch (_) {}
-
-      // Hide heroes inside the Lotus until they step out at t=4.2s
-      if (player.root) player.root.visible = false;
-      if (ally && ally.root) ally.root.visible = false;
-
-      // Show letterbox UI
       const ui = document.getElementById('intro-cutscene-ui');
       if (ui) ui.classList.add('active');
       const tc = document.getElementById('intro-title-card');
@@ -171,13 +148,11 @@
         return true;
       }
 
-      // Smooth linear-to-brake curve so the car doesn't finish in 0.8s!
       const driveCurve = (x) => {
         const c = Math.max(0, Math.min(1, x));
-        // Cruise at steady high speed for first 60%, then smooth realistic braking
-        if (c < 0.6) return (c / 0.6) * 0.72;
-        const b = (c - 0.6) / 0.4;
-        return 0.72 + 0.28 * (1 - Math.pow(1 - b, 2.2));
+        if (c < 0.65) return (c / 0.65) * 0.76;
+        const b = (c - 0.65) / 0.35;
+        return 0.76 + 0.24 * (1 - Math.pow(1 - b, 2.2));
       };
       const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
       const easeInOut = (x) => {
@@ -189,16 +164,16 @@
       const stopX = introState.stopX;
       const stopZ = introState.stopZ;
 
-      // ---------- ACT 1 (0.0s - 4.2s): REAL LOTUS ELISE DRIVES DOWN THE BOULEVARD ----------
+      // Audio cues
       if (!introState.revPlayed && t >= 0.05) {
         introState.revPlayed = true;
         try { if (typeof sfx !== 'undefined' && sfx.playCarRev) sfx.playCarRev(null); } catch (_) {}
       }
-      if (!introState.screechPlayed && t >= 2.7) {
+      if (!introState.screechPlayed && t >= 3.2) {
         introState.screechPlayed = true;
-        try { if (typeof sfx !== 'undefined' && sfx.playTireScreech) sfx.playTireScreech(0.75); } catch (_) {}
+        try { if (typeof sfx !== 'undefined' && sfx.playTireScreech) sfx.playTireScreech(0.65); } catch (_) {}
       }
-      if (!introState.screechStopped && t >= 4.15) {
+      if (!introState.screechStopped && t >= 4.75) {
         introState.screechStopped = true;
         try { if (typeof sfx !== 'undefined' && sfx.stopTireScreech) sfx.stopTireScreech(); } catch (_) {}
       }
@@ -206,111 +181,97 @@
       // Location stamp
       const locEl = document.getElementById('intro-loc-stamp');
       if (locEl) {
-        if (!introState.locShown && t >= 0.35 && t < 3.8) {
+        if (!introState.locShown && t >= 0.3 && t < 3.5) {
           introState.locShown = true;
           locEl.classList.add('show');
-        } else if (introState.locShown && t >= 3.8) {
+        } else if (introState.locShown && t >= 3.5) {
           introState.locShown = false;
           locEl.classList.remove('show');
         }
       }
 
+      // ---------- ACT 1 (0.0s - 4.8s): DRIVE IN & IN-CAR BANTER (FROM dialogs-data.js!) ----------
+      if (!introState.shahrokhSpoke && t >= 0.7) {
+        introState.shahrokhSpoke = true;
+        const line = _getDlg('shahrokh', 'start', 0);
+        if (line) _setIntroSubtitle(line);
+        if (typeof window.playCharacterVoice === 'function') window.playCharacterVoice('shahrokh');
+      }
+      if (!introState.yasinSpoke && t >= 2.7) {
+        introState.yasinSpoke = true;
+        const line = _getDlg('yasin', 'start', 0);
+        if (line) _setIntroSubtitle(line);
+        if (typeof window.playCharacterVoice === 'function') window.playCharacterVoice('yasin');
+      }
+
       if (car) {
-        if (t < 4.2) {
-          const k = driveCurve(t / 4.2);
+        if (t < 4.8) {
+          const k = driveCurve(t / 4.8);
           const cx = THREE.MathUtils.lerp(introState.startX, stopX, k);
-          // Slight cool tail wiggle during heavy brake at end
-          const brakeTilt = t > 2.8 ? Math.sin(Math.min(1, (t - 2.8) / 1.35) * Math.PI) * 0.18 : 0;
-          const bounceY = Math.sin(t * 24) * (t < 3.0 ? 0.025 : 0.012);
-          const divePitch = t > 2.6 ? Math.sin(Math.min(1, (t - 2.6) / 1.5) * Math.PI) * 0.055 : -0.02;
-          const bodyRoll = brakeTilt * 0.16;
-          _setCarPose(car, cx, stopZ, introState.parkYaw + brakeTilt, bounceY, divePitch, bodyRoll);
-          if (car.wheels && Array.isArray(car.wheels)) {
-            car.wheels.forEach((w) => { if (w && w.rotation) w.rotation.x += dt * (t < 3.0 ? 22 : 9); });
-          }
-          if (Math.random() < 0.4 && t > 2.7 && typeof spawnParticles === 'function') {
-            spawnParticles(car.pos, 0xe2e8f0, 2, 3.0);
+          const brakeTilt = t > 3.2 ? Math.sin(Math.min(1, (t - 3.2) / 1.5) * Math.PI) * 0.14 : 0;
+          const bounceY = Math.sin(t * 22) * (t < 3.4 ? 0.022 : 0.01);
+          const divePitch = t > 3.0 ? Math.sin(Math.min(1, (t - 3.0) / 1.7) * Math.PI) * 0.05 : -0.015;
+          _setCarPose(car, cx, stopZ, introState.parkYaw + brakeTilt, bounceY, divePitch, brakeTilt * 0.14);
+          if (Math.random() < 0.35 && t > 3.2 && typeof spawnParticles === 'function') {
+            spawnParticles(car.pos, 0xe2e8f0, 2, 2.8);
           }
         } else {
-          _setCarPose(car, stopX, stopZ, introState.parkYaw);
+          _setCarPose(car, stopX, stopZ, introState.parkYaw, 0, 0, 0);
         }
       }
 
-      // ---------- ACT 2 (4.2s - 5.6s): SHAHROKH & YASIN STEP OUT ----------
-      if (t >= 4.2) {
+      // ---------- ACT 2 (4.8s - 6.4s): SHAHROKH EXITS LEFT (+Z), YASIN EXITS RIGHT (-Z) ----------
+      if (t >= 4.8) {
         if (!introState.doorsPlayed) {
           introState.doorsPlayed = true;
           try { if (typeof sfx !== 'undefined' && sfx.playDoorClose) sfx.playDoorClose(); } catch (_) {}
           if (typeof spawnParticles === 'function') {
-            spawnParticles(new THREE.Vector3(introState.heroExitX, 0.25, stopZ + 1.2), 0xfacc15, 6, 4.2);
-            spawnParticles(new THREE.Vector3(introState.allyExitX, 0.25, stopZ + 1.2), 0x38bdf8, 6, 4.2);
+            spawnParticles(new THREE.Vector3(stopX, 0.25, stopZ + 2.2), 0xfacc15, 5, 3.8);
+            spawnParticles(new THREE.Vector3(stopX, 0.25, stopZ - 2.2), 0x38bdf8, 5, 3.8);
           }
         }
-        const ek = easeOut((t - 4.2) / 1.25);
-        const hx = THREE.MathUtils.lerp(stopX - 1.2, introState.heroExitX, ek);
-        const hz = THREE.MathUtils.lerp(stopZ + 1.4, introState.heroExitZ, ek);
-        _placeFighter(player, hx, hz, Math.PI);
-        _setFighterPoseSimple(player, dt, t < 5.45 ? 3.8 : 0.0, t < 5.45 ? 'walk' : 'idle');
+        const ek = easeOut((t - 4.8) / 1.4);
+        const hx = THREE.MathUtils.lerp(stopX + 0.2, introState.heroExitX, ek);
+        const hz = THREE.MathUtils.lerp(stopZ + 1.8, introState.heroExitZ, ek);
+        _placeFighter(player, hx, hz, t < 6.2 ? 0 : Math.atan2(4.2 - hx, 10.2 - hz));
+        _setFighterPoseSimple(player, dt, t < 6.2 ? 3.8 : 0.0, t < 6.2 ? 'walk' : 'idle');
 
         if (ally) {
-          const ax = THREE.MathUtils.lerp(stopX + 1.2, introState.allyExitX, ek);
-          const az = THREE.MathUtils.lerp(stopZ + 1.4, introState.allyExitZ, ek);
-          _placeFighter(ally, ax, az, Math.PI);
-          _setFighterPoseSimple(ally, dt, t < 5.45 ? 3.8 : 0.0, t < 5.45 ? 'walk' : 'idle');
+          const ax = THREE.MathUtils.lerp(stopX + 0.2, introState.allyExitX, ek);
+          const az = THREE.MathUtils.lerp(stopZ - 1.8, introState.allyExitZ, ek);
+          _placeFighter(ally, ax, az, t < 6.2 ? Math.PI : Math.atan2(4.2 - ax, 10.2 - az));
+          _setFighterPoseSimple(ally, dt, t < 6.2 ? 3.8 : 0.0, t < 6.2 ? 'walk' : 'idle');
         }
       }
 
-      // ---------- ACT 3 (5.4s - 9.7s): MAHDI ENTERS & DROPS HIS LINE ----------
+      // ---------- ACT 3 (6.2s - 9.4s): MAHDI SPEAKS DYNAMICALLY ----------
       const mahdi = introState.mahdi;
       if (mahdi) {
-        if (t < 5.4) {
-          _placeFighter(mahdi, 12.1, -3.5, 0);
+        if (t < 9.4) {
+          _placeFighter(mahdi, 4.2, 10.2, Math.PI * 0.5);
           _setFighterPoseSimple(mahdi, dt, 0, 'idle');
-        } else if (t < 6.9) {
-          const mk = easeOut((t - 5.4) / 1.5);
-          const mz = THREE.MathUtils.lerp(-3.5, 5.8, mk);
-          _placeFighter(mahdi, 12.1, mz, 0);
-          _setFighterPoseSimple(mahdi, dt, 5.2, 'walk');
-        } else if (t < 9.7) {
-          _placeFighter(mahdi, 12.1, 5.8, 0);
-          _setFighterPoseSimple(mahdi, dt, 0, 'idle');
-          if (!introState.mahdiVoicePlayed) {
-            introState.mahdiVoicePlayed = true;
-            _setIntroSubtitle('مهدی: سلام مهدی فمبویم، خوش اومدی به شهر نانازمون!');
-            if (introState.audioMahdi) {
-              try {
-                const p = introState.audioMahdi.play();
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-              } catch (_) {}
-            }
+          if (!introState.mahdiSpoke && t >= 6.4) {
+            introState.mahdiSpoke = true;
+            const line = _getDlg('mahdi', 'scared', 0);
+            if (line) _setIntroSubtitle(line);
+            if (typeof window.playCharacterVoice === 'function') window.playCharacterVoice('mahdi');
           }
         } else {
-          // ---------- ACT 4 (9.7s - 12.2s): MAHDI PANICS & BOLTS AWAY! ----------
-          if (!introState.fleeVoicePlayed) {
-            introState.fleeVoicePlayed = true;
-            _setIntroSubtitle('مهدی: محمدحسین فرار کن، دنبال عقب تو هستن!');
-            if (introState.audioMahdi) { try { introState.audioMahdi.pause(); } catch (_) {} }
-            if (introState.audioFlee) {
-              try {
-                const p = introState.audioFlee.play();
-                if (p && typeof p.catch === 'function') p.catch(() => {});
-              } catch (_) {}
-            }
-            if (typeof addScreenShake === 'function') addScreenShake(0.26, 0.16);
+          // ---------- ACT 4 (9.4s - 12.2s): MAHDI BOLTS DOWN PARAMOUNT BOULEVARD ----------
+          if (!introState.mahdiFled) {
+            introState.mahdiFled = true;
+            const line = _getDlg('mahdi', 'scared', 1);
+            if (line) _setIntroSubtitle(line);
+            if (typeof addScreenShake === 'function') addScreenShake(0.2, 0.14);
           }
-          const fk = easeInOut((t - 9.7) / 2.5);
-          const fz = THREE.MathUtils.lerp(5.8, -28.0, fk);
-          const fx = 12.1 + Math.sin(t * 14) * 0.45;
-          _placeFighter(mahdi, fx, fz, Math.PI);
-          _setFighterPoseSimple(mahdi, dt, 12.2, 'run');
-          if (Math.random() < 0.45 && typeof spawnParticles === 'function') {
-            spawnParticles(mahdi.pos, 0xfbbf24, 2, 3.8);
-          }
+          const fk = easeInOut((t - 9.4) / 2.8);
+          const fz = THREE.MathUtils.lerp(10.2, -26.0, fk);
+          _placeFighter(mahdi, 4.2 + Math.sin(t * 12) * 0.4, fz, Math.PI);
+          _setFighterPoseSimple(mahdi, dt, 12.0, 'run');
         }
       }
 
-      // Title card right as Mahdi flees
-      if (!introState.titleShown && t >= 10.0) {
+      if (!introState.titleShown && t >= 9.8) {
         introState.titleShown = true;
         const tc = document.getElementById('intro-title-card');
         if (tc) tc.classList.add('show');
@@ -319,24 +280,24 @@
       // ---------- CINEMATIC CAMERA ----------
       const cp = introState._camPos;
       const cl = introState._camLook;
-      if (t < 4.2) {
-        // Low action tracking camera running right ahead & beside the speeding yellow Lotus
+      if (t < 4.8) {
+        // Track alongside the speeding yellow Lotus while they talk inside
         const carX = car ? car.pos.x : stopX;
-        cp.set(carX - 8.5, 2.3, stopZ + 7.2);
-        cl.set(carX, 1.25, stopZ);
-      } else if (t < 9.7) {
-        // Smooth medium framing of the Lotus, Shahrokh, Yasin & panicked Mahdi
-        const k = easeInOut((t - 4.2) / 5.5);
-        cp.set(THREE.MathUtils.lerp(4.2, 16.5, k), THREE.MathUtils.lerp(2.2, 2.4, k), THREE.MathUtils.lerp(19.0, 17.8, k));
-        cl.set(stopX, 1.65, THREE.MathUtils.lerp(11.8, 7.6, k));
+        cp.set(carX - 7.5, 2.25, stopZ + 6.8);
+        cl.set(carX, 1.3, stopZ);
+      } else if (t < 9.4) {
+        // High angled framing showing BOTH sides of the Lotus (Shahrokh LEFT, Yasin RIGHT) + Mahdi!
+        const k = easeInOut((t - 4.8) / 4.6);
+        cp.set(THREE.MathUtils.lerp(4.5, 19.5, k), THREE.MathUtils.lerp(2.4, 3.3, k), THREE.MathUtils.lerp(18.5, 16.5, k));
+        cl.set(THREE.MathUtils.lerp(stopX, 8.2, k), 1.4, stopZ);
       } else {
-        // Glide straight into gameplay camera directly behind Shahrokh (ZERO jump!)
-        const k = easeInOut((t - 9.7) / 2.5);
+        // Smooth glide directly behind Shahrokh (ZERO jump!)
+        const k = easeInOut((t - 9.4) / 2.8);
         const gx = introState.heroExitX + 0.48;
         const gy = 1.98;
         const gz = introState.heroExitZ + 5.2;
-        cp.set(THREE.MathUtils.lerp(16.5, gx, k), THREE.MathUtils.lerp(2.4, gy, k), THREE.MathUtils.lerp(17.8, gz, k));
-        cl.set(THREE.MathUtils.lerp(stopX, introState.heroExitX, k), THREE.MathUtils.lerp(1.65, 1.72, k), THREE.MathUtils.lerp(7.6, introState.heroExitZ - 1.8, k));
+        cp.set(THREE.MathUtils.lerp(19.5, gx, k), THREE.MathUtils.lerp(3.3, gy, k), THREE.MathUtils.lerp(16.5, gz, k));
+        cl.set(THREE.MathUtils.lerp(8.2, introState.heroExitX, k), 1.72, THREE.MathUtils.lerp(stopZ, introState.heroExitZ - 1.8, k));
       }
       camera.position.copy(cp);
       camera.lookAt(cl);
@@ -347,8 +308,8 @@
     function finishIntroCutscene(silent = false) {
       if (!introState.active) return;
       introState.active = false;
-      _stopIntroVoices();
       try { if (typeof sfx !== 'undefined' && sfx.stopTireScreech) sfx.stopTireScreech(); } catch (_) {}
+      try { if (typeof sfx !== 'undefined' && sfx.stopVoice) sfx.stopVoice(); } catch (_) {}
 
       const ui = document.getElementById('intro-cutscene-ui');
       if (ui) ui.classList.remove('active');
@@ -358,15 +319,13 @@
       if (loc) loc.classList.remove('show');
       _setIntroSubtitle('');
 
-      // ZERO TELEPORT: Leave the Lotus Elise, Shahrokh & Yasin EXACTLY where they stepped out!
+      // ZERO TELEPORT: Lotus stays parked, Shahrokh LEFT, Yasin RIGHT!
       if (introState.car) {
-        _setCarPose(introState.car, introState.stopX, introState.stopZ, introState.parkYaw);
+        _setCarPose(introState.car, introState.stopX, introState.stopZ, introState.parkYaw, 0, 0, 0);
       }
       if (player) _placeFighter(player, introState.heroExitX, introState.heroExitZ, Math.PI);
       if (ally) _placeFighter(ally, introState.allyExitX, introState.allyExitZ, Math.PI);
-      if (introState.mahdi) {
-        _placeFighter(introState.mahdi, 12.1, silent ? -14.0 : -24.0, Math.PI);
-      }
+      if (introState.mahdi) _placeFighter(introState.mahdi, 4.2, silent ? -14.0 : -24.0, Math.PI);
 
       if (typeof state !== 'undefined') {
         state.cameraYaw = 0;

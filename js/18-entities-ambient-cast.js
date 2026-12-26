@@ -5,6 +5,8 @@ function _groundNpcY(rootObj, cacheObj, extraOffset = 0) {
     const _placedBubbleRects = [];
     const _enemyLabelRects = [];
     function positionNpcBubble(bubble, worldPos, yOff, text, show) {
+      if (bubble) bubble.style.display = 'none';
+      return;
       if (!show || !text) {
         bubble.el.style.display = 'none';
         bubble._wasHidden = true;
@@ -177,41 +179,16 @@ function _groundNpcY(rootObj, cacheObj, extraOffset = 0) {
         if (a.raminTimer <= 0) {
           a.ramin.root.position.y = _groundNpcY(a.ramin.root, a.ramin.root);
           a.ramin.root.rotation.x = 0;
-          a.raminMode = 'pride';
-          a.raminTimer = 6.0;
-          a.pride.visible = true;
-          sfx.playCarRev(a.pride.position);
-        }
-      } else {
-        a.raminAngle += dt * 1.45;
-        const pr = 30;
-        const px = Math.cos(a.raminAngle) * pr, pz = Math.sin(a.raminAngle) * pr;
-        const pYaw = Math.atan2(-Math.sin(a.raminAngle), Math.cos(a.raminAngle));
-        a.pride.position.set(px, Math.sin(time * 8) * 0.008, pz);
-        a.pride.rotation.set(0, pYaw, -0.075);
-        a.ramin.root.position.set(px, 0.34, pz);
-        a.ramin.root.rotation.set(0, pYaw, 0);
-        setNpcAnim(a.ramin, 'idle', 1.0);
-
-        a.smokeCd -= dt;
-        if (a.smokeCd <= 0) {
-          a.smokeCd = 0.16;
-          spawnParticles(_tmpVecA.set(px - Math.sin(pYaw) * 2.2, 0.35, pz - Math.cos(pYaw) * 2.2), 0xe2e8f0, 2, 2.5);
-        }
-        for (const f of fighters) {
-          if (f.team !== 'rivals' || f.dead || f.imprisoned || f.cagedTimer > 0) continue;
-          const dx = f.pos.x - px, dz = f.pos.z - pz;
-          if (dx * dx + dz * dz < 11) {
-            const len = Math.max(0.1, Math.hypot(dx, dz));
-            f.vel.x += (dx / len) * 20; f.vel.z += (dz / len) * 20; f.vel.y = 9.5; f.tumble = 1.0;
-          }
-        }
-        if (a.raminTimer <= 0) {
-          a.ramin.root.position.y = _groundNpcY(a.ramin.root, a.ramin.root);
           a.raminMode = 'chase';
           a.raminTimer = 11.0;
-          a.pride.visible = false;
+          if (a.pride) a.pride.visible = false;
         }
+      } else {
+        // Ramin removed from car (v7.5) — stays cleanly on foot!
+        if (a.pride) a.pride.visible = false;
+        a.raminMode = 'chase';
+        a.raminTimer = 11.0;
+        setNpcAnim(a.ramin, 'idle', 1.0);
       }
 
       const raminLine = a.raminMode === 'pride'
@@ -500,11 +477,20 @@ function _groundNpcY(rootObj, cacheObj, extraOffset = 0) {
             setNpcAnim(w.obj, 'run', 1.15);
             if (w._fleeTimer <= 0) {
               r.position.y = _groundNpcY(r, r);
-              if (!w.noReturn) {
-                w._returning = true;
-              } else {
-                setNpcAnim(w.obj, 'idle', 1.0);
-              }
+              w._pantTimer = 4.2;
+              setNpcAnim(w.obj, 'idle', 0.55);
+            }
+          } else if (w._pantTimer > 0) {
+            // Stop ahead & pant heavily (hunched forward + rhythmic breathing heave!)
+            w._pantTimer -= dt;
+            const heave = Math.sin(time * 9.5 + (w._homeZ || 0));
+            r.rotation.x = 0.24 + heave * 0.085;
+            r.position.y = _groundNpcY(r, r) + Math.max(0, heave) * 0.04;
+            setNpcAnim(w.obj, 'idle', 0.55);
+            if (w._pantTimer <= 0) {
+              r.rotation.x = 0;
+              r.position.y = _groundNpcY(r, r);
+              if (!w.noReturn) w._returning = true;
             }
           } else if (w._returning && !w.noReturn) {
             // Walk smoothly back to original home spot instead of teleporting!

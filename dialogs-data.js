@@ -848,5 +848,77 @@
   global.LOBIS_DIALOG_DEFAULTS = DEFAULTS;
   global.LOBIS_FIELD_NAMES = FIELD_NAMES;
   global.LOBIS_INTERACTIVE_CHATS = INTERACTIVE_CHATS;
+
+  // IndexedDB Custom Compressed Character Voice Store (shared between dialogs/ and game)
+  const VOICE_DB_NAME = 'lobis_custom_voices_v1';
+  const VOICE_STORE = 'voices';
+
+  function openVoiceDB() {
+    return new Promise((resolve, reject) => {
+      if (!global.indexedDB) return reject(new Error('IndexedDB unavailable'));
+      const req = global.indexedDB.open(VOICE_DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(VOICE_STORE)) db.createObjectStore(VOICE_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveCustomVoice(charKey, blob, meta) {
+    const db = await openVoiceDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(VOICE_STORE, 'readwrite');
+      tx.objectStore(VOICE_STORE).put({ blob, meta: meta || {}, updatedAt: Date.now() }, String(charKey));
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function getCustomVoice(charKey) {
+    try {
+      const db = await openVoiceDB();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(VOICE_STORE, 'readonly');
+        const req = tx.objectStore(VOICE_STORE).get(String(charKey));
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function deleteCustomVoice(charKey) {
+    const db = await openVoiceDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(VOICE_STORE, 'readwrite');
+      tx.objectStore(VOICE_STORE).delete(String(charKey));
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function getDialogLine(charKey, preferredField, index) {
+    try {
+      const all = buildRuntimeDialogues();
+      const ch = all[charKey];
+      if (!ch) return '';
+      const arr = (preferredField && Array.isArray(ch[preferredField]) && ch[preferredField].length)
+        ? ch[preferredField]
+        : (Object.values(ch).find((v) => Array.isArray(v) && v.length) || []);
+      if (!arr.length) return '';
+      return arr[(typeof index === 'number' ? index : 0) % arr.length] || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  global.LOBIS_SAVE_CUSTOM_VOICE = saveCustomVoice;
+  global.LOBIS_GET_CUSTOM_VOICE = getCustomVoice;
+  global.LOBIS_DELETE_CUSTOM_VOICE = deleteCustomVoice;
+  global.LOBIS_GET_DIALOG_LINE = getDialogLine;
   global.LOBIS_BUILD_DIALOGUES = buildRuntimeDialogues;
+
 })(window);

@@ -600,15 +600,27 @@
           { obj: ghava, name: 'قوا (تراپیست)', key: 'ghava' },
           { obj: rezaShirazi, name: 'رضا شیرازی', key: 'reza_shirazi' },
           { obj: sogand, name: 'سوگند', key: 'sogand' },
-        ].map((w) => ({
-          ...w,
-          _fleeTimer: 0, _fleeX: 0, _fleeZ: 0, _returning: false,
-          _homeX: w.obj.root.position.x,
-          _homeY: w.obj.root.position.y,
-          _homeZ: w.obj.root.position.z,
-          _homeRotX: w.obj.root.rotation.x,
-          _homeYaw: w.obj.root.rotation.y
-        }))
+        ].map((w, idx) => {
+          // Line ALL ambient characters cleanly down the Paramount main boulevard (IMG_20261226_222452_790)
+          const isRight = (idx % 2 === 0);
+          const row = Math.floor(idx / 2);
+          const bx = isRight ? 11.4 : -11.0;
+          const bz = 2.0 - row * 8.0;
+          const byaw = isRight ? -Math.PI * 0.5 : Math.PI * 0.5;
+          if (w.obj && w.obj.root) {
+            w.obj.root.position.set(bx, 0, bz);
+            w.obj.root.rotation.set(0, byaw, 0);
+          }
+          return {
+            ...w,
+            _fleeTimer: 0, _fleeX: 0, _fleeZ: 0, _returning: false,
+            _homeX: bx,
+            _homeY: 0,
+            _homeZ: bz,
+            _homeRotX: 0,
+            _homeYaw: byaw
+          };
+        })
       };
     }
 

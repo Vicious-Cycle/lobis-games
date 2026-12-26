@@ -69,8 +69,13 @@
     .err { color: #f87171; font-size: 0.85rem; margin-top: 8px; min-height: 18px; }
     .hidden { display: none !important; }
     .toolbar { position: sticky; top: 10px; z-index: 20; }
+    .voice-box { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(30,41,59,0.72); border: 1px solid rgba(148,163,184,0.22); }
+    .voice-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+    .voice-meta { font-size: 0.78rem; color: #38bdf8; }
+    .voice-box audio { width: 100%; height: 34px; margin-top: 8px; }
+    .btn-voice { background: linear-gradient(135deg, #38bdf8, #6366f1); color: #0f172a; padding: 7px 12px; font-size: 0.8rem; }
   </style>
-  <script src="../dialogs-data.js?v=20261220"></script>
+  <script src="../dialogs-data.js?v=7.3"></script>
 </head>
 <body>
   <div class="wrap">
@@ -98,7 +103,7 @@
           <button class="btn-save" id="btn-save">ذخیره تغییرات</button>
           <button class="btn-ghost" id="btn-export">دانلود JSON</button>
           <button class="btn-danger" id="btn-reset">بازنشانی</button>
-          <a class="btn btn-primary" href="../?v=11">اجرای بازی</a>
+          <a class="btn btn-primary" href="../?v=7.3">اجرای بازی</a>
         </div>
       </div>
       <div id="chars-list"></div>
@@ -117,6 +122,144 @@
     async function sha256(str) {
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+
+    // Auto-compress uploaded audio in-browser: mono 16kHz + trim silence + compact WAV encoding
+    function encodeMonoWav16(samples, sampleRate) {
+      const buf = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buf);
+      const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+      let off = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        off += 2;
+      }
+      return new Blob([buf], { type: 'audio/wav' });
+    }
+
+    async function compressAudioFile(file) {
+      const origKB = file.size / 1024;
+      const arr = await file.arrayBuffer();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const decoded = await ctx.decodeAudioData(arr);
+      // Mix down to mono
+      const len = decoded.length;
+      const mono = new Float32Array(len);
+      for (let c = 0; c < decoded.numberOfChannels; c++) {
+        const ch = decoded.getChannelData(c);
+        for (let i = 0; i < len; i++) mono[i] += ch[i] / decoded.numberOfChannels;
+      }
+      // Trim leading & trailing silence
+      const thresh = 0.008;
+      let start = 0, end = len - 1;
+      while (start < end && Math.abs(mono[start]) < thresh) start++;
+      while (end > start && Math.abs(mono[end]) < thresh) end--;
+      const trimmedLen = Math.max(1, end - start + 1);
+      // Resample cleanly to 16000 Hz using OfflineAudioContext
+      const targetSR = 16000;
+      const targetLen = Math.max(1, Math.ceil((trimmedLen / decoded.sampleRate) * targetSR));
+      const offCtx = new OfflineAudioContext(1, targetLen, targetSR);
+      const srcBuf = offCtx.createBuffer(1, trimmedLen, decoded.sampleRate);
+      srcBuf.copyToChannel(mono.subarray(start, end + 1), 0);
+      const src = offCtx.createBufferSource();
+      src.buffer = srcBuf;
+      src.connect(offCtx.destination);
+      src.start();
+      const rendered = await offCtx.startRendering();
+      try { await ctx.close(); } catch (_) {}
+      const outBlob = encodeMonoWav16(rendered.getChannelData(0), targetSR);
+      const newKB = outBlob.size / 1024;
+      return {
+        blob: outBlob,
+        meta: { origKB: origKB.toFixed(1), newKB: newKB.toFixed(1), sr: targetSR, dur: (rendered.duration || 0).toFixed(1) }
+      };
+    }
+
+    async function mountVoiceBox(card, charKey) {
+      const vb = document.createElement('div');
+      vb.className = 'voice-box';
+      vb.innerHTML = `<div class="field-lbl" style="margin:0;">🔊 صدای کاراکتر (فشرده‌سازی خودکار با کیفیت)</div>`;
+      const row = document.createElement('div');
+      row.className = 'voice-row';
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'audio/*';
+      fileInput.style.display = 'none';
+      const btnUp = document.createElement('button');
+      btnUp.className = 'btn-voice';
+      btnUp.textContent = 'آپلود / جایگزینی صدا';
+      const btnDel = document.createElement('button');
+      btnDel.className = 'btn-danger';
+      btnDel.style.cssText = 'padding:7px 10px;font-size:0.78rem;display:none;';
+      btnDel.textContent = 'حذف صدا';
+      const meta = document.createElement('span');
+      meta.className = 'voice-meta';
+      const player = document.createElement('audio');
+      player.controls = true;
+      player.style.display = 'none';
+
+      row.appendChild(btnUp);
+      row.appendChild(btnDel);
+      row.appendChild(meta);
+      vb.appendChild(fileInput);
+      vb.appendChild(row);
+      vb.appendChild(player);
+      card.appendChild(vb);
+
+      let objUrl = null;
+      const refresh = async () => {
+        const saved = window.LOBIS_GET_CUSTOM_VOICE ? await window.LOBIS_GET_CUSTOM_VOICE(charKey) : null;
+        if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+        if (saved && saved.blob) {
+          objUrl = URL.createObjectURL(saved.blob);
+          player.src = objUrl;
+          player.style.display = 'block';
+          btnDel.style.display = 'inline-flex';
+          const m = saved.meta || {};
+          meta.textContent = m.newKB ? `ذخیره شد: ${m.origKB}KB → ${m.newKB}KB (${m.dur}s)` : 'صدای سفارشی فعال';
+        } else {
+          player.style.display = 'none';
+          btnDel.style.display = 'none';
+          meta.textContent = 'پیش‌فرض بازی';
+        }
+      };
+      btnUp.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async () => {
+        const f = fileInput.files && fileInput.files[0];
+        if (!f) return;
+        meta.textContent = 'در حال فشرده‌سازی...';
+        try {
+          const { blob, meta: m } = await compressAudioFile(f);
+          await window.LOBIS_SAVE_CUSTOM_VOICE(charKey, blob, m);
+          showToast(`صدا فشرده و ذخیره شد (${m.newKB}KB)`);
+          refresh();
+        } catch (err) {
+          meta.textContent = 'خطا در فشرده‌سازی فایل';
+        }
+        fileInput.value = '';
+      });
+      btnDel.addEventListener('click', async () => {
+        await window.LOBIS_DELETE_CUSTOM_VOICE(charKey);
+        showToast('صدای سفارشی حذف شد');
+        refresh();
+      });
+      refresh();
     }
 
     function showToast(msg) {
@@ -179,6 +322,7 @@
           card.appendChild(ta);
           requestAnimationFrame(() => autoGrow(ta));
         });
+        mountVoiceBox(card, key);
         box.appendChild(card);
       });
     }

@@ -611,9 +611,26 @@
       mahdi_elevator: 'assets/voices/char-mahdi-elev.mp3?v=7.0'
     };
     window.playCharacterVoice = function (npcKey) {
-      const url = CHAR_VOICE_MAP[npcKey];
-      if (!url || typeof sfx === 'undefined' || !sfx.playVoiceClip) return false;
-      sfx.playVoiceClip('char_' + npcKey, url, 1.45);
+      const k = String(npcKey || '').toLowerCase();
+      if (typeof sfx === 'undefined' || !sfx.playVoiceClip) return false;
+      const playFallback = () => {
+        const url = CHAR_VOICE_MAP[k];
+        if (url) sfx.playVoiceClip('char_' + k, url, 1.45);
+      };
+      if (typeof window.LOBIS_GET_CUSTOM_VOICE === 'function') {
+        window.LOBIS_GET_CUSTOM_VOICE(k).then((entry) => {
+          if (entry && entry.blob) {
+            try {
+              const objUrl = URL.createObjectURL(entry.blob);
+              sfx.playVoiceClip('custom_' + k, objUrl, 1.45);
+              return;
+            } catch (_) {}
+          }
+          playFallback();
+        }).catch(playFallback);
+        return true;
+      }
+      playFallback();
       return true;
     };
 
