@@ -549,83 +549,21 @@
           borderParts.push({ geo: new THREE.BoxGeometry(0.28, 1.45, 0.28), matrix: new THREE.Matrix4().makeTranslation(px, 0.72, pz), color: postCol });
         }
       });
-      // Distant Mountain Ridges & Detailed Multi-Tiered Architectural Skyline (1 single merged Draw Call!)
-      const mtnCols = mapKey === 'ahvaz' ? [0x3d4c5c, 0x344252, 0x2c3846] : (mapKey === 'jiroft' ? [0x374c48, 0x2f413f, 0x283735] : [0x394b5e, 0x304052, 0x283645]);
-      const skyCols = [0x263342, 0x2e3d4e, 0x202c38, 0x364659];
-      const trimCols = [0x475569, 0x52657a, 0x3b4c5e];
-      for (let i = 0; i < 42; i++) {
-        const ang = (i / 42) * Math.PI * 2;
-        const rad = 395 + (i % 4) * 32;
+      // Distant Lush Green Meadow Hills (zero ugly outer box skyscrapers!)
+      const mtnCols = [0x3b8f44, 0x46a34f, 0x337d3a];
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2;
+        const rad = 520 + (i % 4) * 38;
         const mx = Math.cos(ang) * rad;
         const mz = -42 + Math.sin(ang) * rad;
-        const mh = 22 + (i % 5) * 11;
-        const mr = 78 + (i % 3) * 28;
-        const cone = new THREE.ConeGeometry(mr, mh, 6 + (i % 3));
-        borderParts.push({ geo: cone, matrix: new THREE.Matrix4().makeTranslation(mx, mh * 0.32, mz), color: mtnCols[i % mtnCols.length] });
-      }
-      // 60 detailed layered skyscrapers (podium + stepped upper tier + penthouse crown + rooftop spire/antenna!)
-      for (let i = 0; i < 60; i++) {
-        const ang = (i / 60) * Math.PI * 2;
-        const rad = 290 + (i % 3) * 24;
-        const bx = Math.cos(ang) * rad;
-        const bz = -42 + Math.sin(ang) * rad;
-        const bw = 14 + (i % 4) * 5;
-        const bd = 14 + ((i + 2) % 3) * 6;
-        const bh = 18 + ((i * 11) % 38);
-        const col = skyCols[i % skyCols.length];
-        const tCol = trimCols[i % trimCols.length];
-        const qRot = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang + Math.PI * 0.5, 0));
-        // Main tower shaft (grounded well below y=0 so nothing ever floats)
-        const baseTop = bh - 4.0;
-        borderParts.push({ geo: new THREE.BoxGeometry(bw, bh, bd), matrix: new THREE.Matrix4().compose(new THREE.Vector3(bx, bh * 0.5 - 4.0, bz), qRot, new THREE.Vector3(1, 1, 1)), color: col });
-        // Architectural stepped upper setback tier
-        const uh = 5 + (i % 5) * 3.5;
-        borderParts.push({ geo: new THREE.BoxGeometry(bw * 0.72, uh, bd * 0.72), matrix: new THREE.Matrix4().compose(new THREE.Vector3(bx, baseTop + uh * 0.5 - 0.1, bz), qRot, new THREE.Vector3(1, 1, 1)), color: tCol });
-        // Tall skyscraper penthouse / spire on every other building
-        if (i % 2 === 0) {
-          const sh = 6 + (i % 4) * 4.5;
-          borderParts.push({ geo: new THREE.CylinderGeometry(0.32, 0.85, sh, 5), matrix: new THREE.Matrix4().makeTranslation(bx, baseTop + uh + sh * 0.5 - 0.1, bz), color: 0x64748b });
-          // Glowing aviation beacon dot on tallest spires
-          if (bh > 36) borderParts.push({ geo: new THREE.SphereGeometry(0.85, 6, 4), matrix: new THREE.Matrix4().makeTranslation(bx, baseTop + uh + sh, bz), color: 0xf97316 });
-        } else {
-          // Rooftop mechanical crown
-          borderParts.push({ geo: new THREE.BoxGeometry(bw * 0.36, 2.8, bd * 0.36), matrix: new THREE.Matrix4().compose(new THREE.Vector3(bx, baseTop + uh + 1.0, bz), qRot, new THREE.Vector3(1, 1, 1)), color: 0x1e293b });
-        }
+        const mh = 18 + (i % 4) * 9;
+        const mr = 95 + (i % 3) * 34;
+        const cone = new THREE.ConeGeometry(mr, mh, 7 + (i % 2));
+        borderParts.push({ geo: cone, matrix: new THREE.Matrix4().makeTranslation(mx, mh * 0.25, mz), color: mtnCols[i % mtnCols.length] });
       }
       worldGroup.add(new THREE.Mesh(mergePartList(borderParts, false), sharedStaticMat));
 
-      // 1-Draw-Call distant city-window horizon band with solid grounded base (no floating gaps!)
-      const winCan = document.createElement('canvas'); winCan.width = 1024; winCan.height = 128;
-      const wg = winCan.getContext('2d');
-      wg.clearRect(0, 0, 1024, 128);
-      wg.fillStyle = 'rgba(54, 72, 94, 0.96)';
-      wg.fillRect(0, 82, 1024, 46);
-      for (let bx = 0; bx < 1024; ) {
-        const w = 14 + Math.floor(Math.random() * 24);
-        const h = 40 + Math.floor(Math.random() * 80);
-        wg.fillStyle = 'rgba(44, 62, 84, 0.88)';
-        wg.fillRect(bx, 128 - h, w, h);
-        // Subtle warm daylight reflection & cool glass window dots
-        for (let wy = 128 - h + 6; wy < 120; wy += 7) {
-          for (let wx = bx + 3; wx < bx + w - 4; wx += 5) {
-            if (Math.random() < 0.34) {
-              wg.fillStyle = Math.random() < 0.65 ? 'rgba(226, 240, 255, 0.55)' : 'rgba(253, 230, 138, 0.48)';
-              wg.fillRect(wx, wy, 2.5, 3.5);
-            }
-          }
-        }
-        bx += w + Math.floor(Math.random() * 6);
-      }
-      const winTex = new THREE.CanvasTexture(winCan);
-      winTex.wrapS = THREE.RepeatWrapping;
-      winTex.repeat.set(4, 1);
-      const skylineRingMat = new THREE.MeshBasicMaterial({ map: winTex, transparent: true, opacity: 0.78, side: THREE.BackSide, fog: true, depthWrite: false });
-      const skylineRing = new THREE.Mesh(
-        new THREE.CylinderGeometry(282, 282, 76, 48, 1, true),
-        skylineRingMat
-      );
-      skylineRing.position.set(0, 28, -42); // bottom edge at y = -10, solidly grounded
-      worldGroup.add(skylineRing);
+      // Open green meadow horizon (cardboard skylineRing removed in v6.6)
 
       // 0-Light Fake Streetlamp Asphalt Glow Pools (1 single InstancedMesh = 1 DC, ZERO PointLight cost!)
       const glowCan = document.createElement('canvas'); glowCan.width = 64; glowCan.height = 64;
@@ -846,29 +784,31 @@
         color: _grassTex ? 0xffffff : 0x4f9e4c,
         map: _grassTex || null
       });
-      const extGround = new THREE.Mesh(new THREE.PlaneGeometry(1120, 720), extGroundMat);
+      const extGround = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1400), extGroundMat);
       extGround.rotation.x = -Math.PI * 0.5;
       extGround.position.set(20, -0.09, -60);
       extGround.receiveShadow = false;
 
-      // Ultra-lightweight InstancedMesh tree belt outside the city perimeter (ONLY 2 draw calls total!)
+      // Ultra-lightweight InstancedMesh tree belt strictly in outer green meadow (ZERO trees on roads!)
       try {
         const treeCoords = [];
         let _seed = 1337;
         const _rand = () => { _seed = (_seed * 16807) % 2147483647; return (_seed - 1) / 2147483646; };
-        for (let ti = 0; ti < 130; ti++) {
-          const ang = (ti / 130) * Math.PI * 2 + (_rand() - 0.5) * 0.08;
-          const ring = 1 + (ti % 3) * 0.28 + _rand() * 0.14;
-          const tx = Math.cos(ang) * (185 * ring) + 10;
-          const tz = Math.sin(ang) * (95 * ring) - 18;
-          // Keep well clear of the central city road & main boulevard
-          if (Math.abs(tx) < 168 && Math.abs(tz) < 52) continue;
-          treeCoords.push({ x: tx, z: tz, s: 0.9 + _rand() * 0.75 });
+        for (let ti = 0; ti < 190; ti++) {
+          const ang = (ti / 190) * Math.PI * 2 + (_rand() - 0.5) * 0.08;
+          const band = (ti % 4);
+          const rx = 315 + band * 52 + _rand() * 30;
+          const rz = 215 + band * 42 + _rand() * 24;
+          const tx = 15 + Math.cos(ang) * rx;
+          const tz = -42 + Math.sin(ang) * rz;
+          // Strict guard outside highway guardrails [-245..275] x [-172..88] with +28m clearance
+          if (tx > -273 && tx < 303 && tz > -200 && tz < 116) continue;
+          treeCoords.push({ x: tx, z: tz, s: 1.05 + _rand() * 0.95 });
         }
         if (treeCoords.length > 0) {
           const tGeo = new THREE.CylinderGeometry(0.45, 0.72, 4.4, 6);
           const tMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
-          const cGeo = new THREE.DodecahedronGeometry(3.4, 0);
+          const cGeo = new THREE.DodecahedronGeometry(3.5, 0);
           const cMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
           const trunks = new THREE.InstancedMesh(tGeo, tMat, treeCoords.length);
           const crowns = new THREE.InstancedMesh(cGeo, cMat, treeCoords.length);
@@ -884,7 +824,7 @@
             td.scale.set(p.s, p.s, p.s);
             td.updateMatrix();
             trunks.setMatrixAt(i, td.matrix);
-            td.position.set(p.x, 5.4 * p.s, p.z);
+            td.position.set(p.x, 5.5 * p.s, p.z);
             td.scale.set(p.s * 1.05, p.s * 1.25, p.s * 1.05);
             td.updateMatrix();
             crowns.setMatrixAt(i, td.matrix);
@@ -946,51 +886,8 @@
         window._extFacadeEmTex = eTex;
       }
 
-      const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-      const whiteStripeMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-      // Long outer boulevard extensions (East/West & North/South)
-      const ewStripeGeo = new THREE.PlaneGeometry(980, 0.45);
-      ewStripeGeo.rotateX(-Math.PI * 0.5);
-      [-265, 165].forEach((rz) => {
-        const s = new THREE.Mesh(ewStripeGeo, stripeMat);
-        s.position.set(20, -0.06, rz);
-        worldGroup.add(s);
-      });
-      const nsStripeGeo = new THREE.PlaneGeometry(0.45, 560);
-      nsStripeGeo.rotateX(-Math.PI * 0.5);
-      [-365, 385].forEach((rx) => {
-        const s = new THREE.Mesh(nsStripeGeo, whiteStripeMat);
-        s.position.set(rx, -0.06, -60);
-        worldGroup.add(s);
-      });
-      // Outer skyline landmark blocks with window textures + rooftop trim
-      const bldgCols = th.bldg || [0xd4a373, 0xc98a5b, 0xbc7c52];
-      const extBlockSpots = [
-        [-330, -230, 38, 42, 26], [-390, -140, 44, 56, 30], [-360, 110, 42, 36, 28], [-310, 185, 48, 28, 24],
-        [340, -210, 40, 48, 28], [410, -110, 46, 62, 30], [360, 120, 44, 34, 28], [430, 175, 42, 44, 26],
-        [-140, -245, 50, 52, 26], [-20, -260, 46, 66, 28], [130, -255, 52, 46, 26], [240, -240, 42, 54, 24],
-        [-120, 165, 48, 38, 26], [20, 178, 54, 48, 28], [180, 168, 46, 40, 26]
-      ];
-      // Single InstancedMesh for all 15 outer skyline blocks (15 Draw Calls -> 1 Draw Call!)
-      const extUnitGeo = new THREE.BoxGeometry(1, 1, 1);
-      const extUnitMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: window._extFacadeTex, emissive: 0xffffff, emissiveMap: window._extFacadeEmTex || null, emissiveIntensity: 0 });
-      window._extSkylineMat = extUnitMat;
-      const extInst = new THREE.InstancedMesh(extUnitGeo, extUnitMat, extBlockSpots.length);
-      const _extDummy = new THREE.Object3D();
-      const _extCol = new THREE.Color();
-      extBlockSpots.forEach(([bx, bz, bw, bh, bd], bi) => {
-        _extDummy.position.set(bx, bh * 0.5, bz);
-        _extDummy.scale.set(bw, bh, bd);
-        _extDummy.updateMatrix();
-        extInst.setMatrixAt(bi, _extDummy.matrix);
-        _extCol.setHex(bldgCols[bi % bldgCols.length]);
-        extInst.setColorAt(bi, _extCol);
-        obstacles.push({ x: bx, z: bz, halfW: bw * 0.5, halfD: bd * 0.5 });
-      });
-      extInst.instanceMatrix.needsUpdate = true;
-      if (extInst.instanceColor) extInst.instanceColor.needsUpdate = true;
-      extInst.frustumCulled = false;
-      worldGroup.add(extInst);
+      // Stray outer stripes & 15 beige box buildings removed in v6.6 (clean meadow horizon!)
+      window._extSkylineMat = null;
 
       if (window._cyberCityScene) {
         attachLoadedCyberCity(window._cyberCityScene);
