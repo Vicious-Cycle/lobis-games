@@ -151,8 +151,8 @@
       if (!slot || !slot.loaded || npcObj._glbDone) return;
       try {
         const clone = THREE.SkeletonUtils.clone(slot.gltf.scene);
-        if (scaleVec) clone.scale.set(scaleVec[0] * 0.76, scaleVec[1] * 0.76, scaleVec[2] * 0.76);
-        else clone.scale.setScalar(1.24);
+        if (scaleVec) clone.scale.set(scaleVec[0] * 0.62, scaleVec[1] * 0.62, scaleVec[2] * 0.62);
+        else clone.scale.setScalar(1.02);
         const overrideAllSkin = (extraType === 'gorilla' || extraType === 'monkey' || extraType === 'hyena' || extraType === 'darkskin' || extraType === 'mamal');
         clone.traverse((ch) => {
           if (ch.isMesh && ch.material) {
@@ -333,7 +333,7 @@
       if (!slot || !slot.loaded || npcObj._glbDone) return;
       try {
         const clone = THREE.SkeletonUtils.clone(slot.gltf.scene);
-        clone.scale.set(1.14, 1.19, 1.14);
+        clone.scale.set(0.95, 0.99, 0.95);
         clone.traverse((ch) => {
           if (ch.isMesh && ch.material) {
             const m = ch.material.clone();
@@ -464,7 +464,7 @@
         const center = new THREE.Vector3();
         box.getSize(size);
         box.getCenter(center);
-        const targetH = f.type === 'shahrokh' ? 2.34 : 2.30;
+        const targetH = f.type === 'shahrokh' ? 1.92 : 1.88;
         const sc = size.y > 0.01 ? (targetH / size.y) : 0.017;
         clone.scale.setScalar(sc);
         // Flip 180° so character faces forward (+Z) away from the chase camera instead of backwards!
@@ -487,9 +487,9 @@
           }
         });
         if (isFinite(minToeY)) {
-          clone.position.y = -(minToeY - 0.048 * (targetH / 2.34));
+          clone.position.y = -(minToeY - 0.028 * (targetH / 1.92));
         } else if (isFinite(minFootY)) {
-          clone.position.y = -(minFootY - 0.14 * (targetH / 2.34));
+          clone.position.y = -(minFootY - 0.105 * (targetH / 1.92));
         } else {
           clone.position.y = -box.min.y * sc;
         }

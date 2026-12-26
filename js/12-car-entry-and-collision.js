@@ -659,10 +659,12 @@
             camera.updateProjectionMatrix();
           }
           sfx.setEngine(Math.abs(c.speedCur) / c.maxSpeed, true);
-          if ((driftAmt > 2.4 && speedAbs > 6) || (brakePressed && speedAbs > 5)) {
-            if (typeof sfx !== 'undefined' && sfx.playTireScreech) {
-              sfx.playTireScreech(Math.min(1, Math.max(0.35, driftAmt / 7.5)));
-            }
+          const _isDrifting = (driftAmt > 2.4 && speedAbs > 6) || (brakePressed && speedAbs > 5);
+          if (typeof sfx !== 'undefined') {
+            if (_isDrifting && sfx.playTireScreech) sfx.playTireScreech(Math.min(1, Math.max(0.35, driftAmt / 7.5)));
+            else if (!_isDrifting && sfx.stopTireScreech) sfx.stopTireScreech();
+          }
+          if (_isDrifting) {
             if (!window._skidPool) {
               const skGeo = new THREE.PlaneGeometry(0.46, 1.45);
               skGeo.rotateX(-Math.PI / 2);

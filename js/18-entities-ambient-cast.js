@@ -1,3 +1,8 @@
+function _groundNpcY(rootObj, cacheObj, extraOffset = 0) {
+  if (!rootObj || !rootObj.position) return extraOffset;
+  if (typeof getGroundY !== 'function') return extraOffset;
+  return Math.max(0, getGroundY(rootObj.position.x, rootObj.position.z, cacheObj)) + extraOffset;
+}
     const _placedBubbleRects = [];
     const _enemyLabelRects = [];
     function positionNpcBubble(bubble, worldPos, yOff, text, show) {
@@ -110,7 +115,7 @@
           a.vianaWp = (a.vianaWp + 1) % vWaypoints.length;
           a.vianaStuckT = 0;
         }
-        a.viana.root.position.y = 0;
+        a.viana.root.position.y = _groundNpcY(a.viana.root, a.viana.root);
         a.viana.root.rotation.x = 0;
         a.viana.root.rotation.z = 0;
         smoothYaw(a.viana.root, Math.atan2(vx, vz), dt, 7.5);
@@ -135,7 +140,7 @@
           a.ramin.root.rotation.x = 0;
           a.ramin.root.rotation.z = 0;
           smoothYaw(a.ramin.root, Math.atan2(rDx, rDz), dt, 8.5);
-          a.ramin.root.position.y = 0;
+          a.ramin.root.position.y = _groundNpcY(a.ramin.root, a.ramin.root);
           setNpcAnim(a.ramin, 'run', 1.15);
         }
         if (a.raminTimer <= 0) {
@@ -155,7 +160,7 @@
           a.ramin.root.position.x += (rDx / rDist) * 12.2 * dt;
           a.ramin.root.position.z += (rDz / rDist) * 12.2 * dt;
           resolveNpcObstacles(a.ramin.root.position, 0.8);
-          a.ramin.root.position.y = 0;
+          a.ramin.root.position.y = _groundNpcY(a.ramin.root, a.ramin.root);
           a.ramin.root.rotation.x = 0;
           a.ramin.root.rotation.z = 0;
           smoothYaw(a.ramin.root, Math.atan2(rDx, rDz), dt, 8.5);
@@ -171,7 +176,7 @@
           setNpcAnim(a.ramin, 'idle', 1.0);
         }
         if (a.raminTimer <= 0) {
-          a.ramin.root.position.y = 0;
+          a.ramin.root.position.y = _groundNpcY(a.ramin.root, a.ramin.root);
           a.ramin.root.rotation.x = 0;
           a.raminMode = 'pride';
           a.raminTimer = 6.0;
@@ -203,7 +208,7 @@
           }
         }
         if (a.raminTimer <= 0) {
-          a.ramin.root.position.y = 0;
+          a.ramin.root.position.y = _groundNpcY(a.ramin.root, a.ramin.root);
           a.raminMode = 'chase';
           a.raminTimer = 11.0;
           a.pride.visible = false;
@@ -282,7 +287,7 @@
           if (sz > 16) a.sogandDir = -1;
           else if (sz < 2) a.sogandDir = 1;
           a.sogand.root.position.z = sz;
-          a.sogand.root.position.y = 0;
+          a.sogand.root.position.y = _groundNpcY(a.sogand.root, a.sogand.root);
           resolveNpcObstacles(a.sogand.root.position, 0.75);
           smoothYaw(a.sogand.root, a.sogandDir > 0 ? 0 : Math.PI, dt, 6.5);
           setNpcAnim(a.sogand, 'walk', 0.85);
@@ -336,7 +341,7 @@
           if (kz > -22) a.khodaDir = -1;
           else if (kz < -72) a.khodaDir = 1;
           a.khodakhast.root.position.z = kz;
-          a.khodakhast.root.position.y = 0;
+          a.khodakhast.root.position.y = _groundNpcY(a.khodakhast.root, a.khodakhast.root);
           resolveNpcObstacles(a.khodakhast.root.position, 0.75);
           smoothYaw(a.khodakhast.root, a.khodaDir > 0 ? 0 : Math.PI, dt, 6.5);
           setNpcAnim(a.khodakhast, 'walk', 0.85);
@@ -403,7 +408,7 @@
         setNpcAnim(a.sanaz, 'idle', 1.0);
       } else {
         a.sanaz.root.rotation.x = THREE.MathUtils.lerp(a.sanaz.root.rotation.x, 0, dt * 8);
-        a.sanaz.root.position.y = 0;
+        a.sanaz.root.position.y = _groundNpcY(a.sanaz.root, a.sanaz.root);
         setNpcAnim(a.sanaz, 'idle', 1.0);
       }
       }
@@ -489,13 +494,13 @@
               w._fleeX = (tx / len) * sign;
               w._fleeZ = (tz / len) * sign;
             }
-            r.position.y = 0;
+            r.position.y = _groundNpcY(r, r);
             r.rotation.x = 0;
             r.rotation.z = 0;
             smoothYaw(r, Math.atan2(w._fleeX, w._fleeZ), dt, 9.0);
             setNpcAnim(w.obj, 'run', 1.15);
             if (w._fleeTimer <= 0) {
-              r.position.y = 0;
+              r.position.y = _groundNpcY(r, r);
               if (!w.noReturn) {
                 w._returning = true;
               } else {
@@ -524,7 +529,7 @@
                 w._retSlideZ = (tz / len) * sign;
                 w._retSlideT = 0.55;
               }
-              r.position.y = 0;
+              r.position.y = _groundNpcY(r, r);
               r.rotation.x = 0;
               r.rotation.z = 0;
               smoothYaw(r, Math.atan2(vx, vz), dt, 8.0);
@@ -561,7 +566,7 @@
         a.mahdiElev.root.rotation.y += diffYaw * (1 - Math.exp(-6.5 * dt));
         a.mahdiElev.root.rotation.x = 0;
         a.mahdiElev.root.rotation.z = 0;
-        a.mahdiElev.root.position.y = 0;
+        a.mahdiElev.root.position.y = _groundNpcY(a.mahdiElev.root, a.mahdiElev.root);
         const mahdiLine = isNearMahdi
           ? getRotatingDlgLine('mahdi_elev', 'broke', 'داری دو تومن دستی بدی بدجوری جیبم خالیه', 4.8, time)
           : getRotatingDlgLine('mahdi_elev', 'idle', 'حاجی خوبه ایران خر تو خره وگرنه بابت دیویست نفری از اسانسورای ما مردن ده بار اعدام میشدیم', 5.8, time);
@@ -611,7 +616,7 @@
       // 3F. FARHAD (half-height singer/blogger singing into the giant 3x microphone!)
       if (a.farhad && a.farhad.root && a.farhad.root.visible) {
         const dFarhad = player.pos.distanceTo(a.farhad.root.position);
-        a.farhad.root.position.y = 0;
+        a.farhad.root.position.y = _groundNpcY(a.farhad.root, a.farhad.root);
         a.farhadNoteCd -= dt;
         if (a.farhadNoteCd <= 0 && dFarhad < 26) {
           a.farhadNoteCd = 1.15;
@@ -635,7 +640,7 @@
           a.shima.root.position.y = Math.abs(Math.sin(time * 4.2)) * 0.34;
           smoothYaw(a.shima.root, -Math.PI * 0.5 + Math.sin(time * 2.2) * 0.22, dt, 6.0);
         } else if (a.shimaAct === 'spin') {
-          a.shima.root.position.y = 0;
+          a.shima.root.position.y = _groundNpcY(a.shima.root, a.shima.root);
           a.shima.root.rotation.y += dt * 2.2;
         } else {
           a.shima.root.position.y = Math.abs(Math.sin(time * 4.5)) * 0.14;
@@ -657,14 +662,14 @@
           a.mobinaActT = 2.4 + Math.random() * 2.4;
         }
         if (a.mobinaAct === 'laugh') {
-          a.mobina.root.position.y = 0;
+          a.mobina.root.position.y = _groundNpcY(a.mobina.root, a.mobina.root);
           a.mobina.root.rotation.z = Math.sin(time * 4.5) * 0.04;
         } else if (a.mobinaAct === 'prowl') {
           a.mobina.root.rotation.z = 0;
           a.mobina.root.position.x = -14.5 + Math.cos(time * 1.1) * 1.3;
           a.mobina.root.position.z = 4 + Math.sin(time * 1.1) * 1.3;
           smoothYaw(a.mobina.root, Math.atan2(-Math.sin(time * 1.1), Math.cos(time * 1.1)), dt, 6.0);
-          a.mobina.root.position.y = 0;
+          a.mobina.root.position.y = _groundNpcY(a.mobina.root, a.mobina.root);
         } else {
           a.mobina.root.rotation.z = 0;
           a.mobina.root.position.y = Math.abs(Math.sin(time * 4.5)) * 0.22;
@@ -716,7 +721,7 @@
             a.seyedSlideT = 0.65;
             rx = a.seyedSlideX; rz = a.seyedSlideZ;
           }
-          sRoot.position.y = 0;
+          sRoot.position.y = _groundNpcY(sRoot, sRoot);
           sRoot.rotation.x = 0;
           sRoot.rotation.z = 0;
           smoothYaw(sRoot, Math.atan2(rx, rz), dt, 8.5);
@@ -739,7 +744,7 @@
             a.seyedDirX = (tx / len) * sign;
             a.seyedDirZ = (tz / len) * sign;
           }
-          sRoot.position.y = 0;
+          sRoot.position.y = _groundNpcY(sRoot, sRoot);
           sRoot.rotation.x = 0;
           sRoot.rotation.z = 0;
           smoothYaw(sRoot, Math.atan2(a.seyedDirX, a.seyedDirZ), dt, 6.5);
@@ -764,11 +769,11 @@
             a.hamza.root.position.x += (dx / dist) * spd * dt;
             a.hamza.root.position.z += (dz / dist) * spd * dt;
             resolveNpcObstacles(a.hamza.root.position, 0.85);
-            a.hamza.root.position.y = 0;
+            a.hamza.root.position.y = _groundNpcY(a.hamza.root, a.hamza.root);
             smoothYaw(a.hamza.root, Math.atan2(dx, dz), dt, 8.5);
             setNpcAnim(a.hamza, 'run', 1.2);
           } else {
-            a.hamza.root.position.y = 0;
+            a.hamza.root.position.y = _groundNpcY(a.hamza.root, a.hamza.root);
             setNpcAnim(a.hamza, 'idle', 1.0);
           }
           positionNpcBubble(a.hamzaBubble, a.hamza.root.position, 2.9, 'بگیرش شاهرخ/یاسین! نذار سید در بره!', true);
@@ -779,7 +784,7 @@
           a.hamza.root.position.x += (dx / dist) * 8.4 * dt;
           a.hamza.root.position.z += (dz / dist) * 8.4 * dt;
           resolveNpcObstacles(a.hamza.root.position, 0.85);
-          a.hamza.root.position.y = 0;
+          a.hamza.root.position.y = _groundNpcY(a.hamza.root, a.hamza.root);
           smoothYaw(a.hamza.root, Math.atan2(dx, dz), dt, 8.5);
           setNpcAnim(a.hamza, 'run', 1.2);
           positionNpcBubble(a.hamzaBubble, a.hamza.root.position, 2.9, 'ای نامرد قرار نبود منم شلاق بزنی!! کمککک!', true);

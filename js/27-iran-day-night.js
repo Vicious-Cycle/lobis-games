@@ -16,7 +16,37 @@
       let _lastAppliedHour = -1;
       let _lastSkyBucket = -1;
 
+      const _TIME_MODES = ['day', 'sunset', 'night', 'auto'];
+      window.getLobisTimeMode = function () {
+        try {
+          const saved = localStorage.getItem('lobis_time_mode_v1');
+          if (saved && _TIME_MODES.includes(saved)) return saved;
+        } catch (_) {}
+        return 'day';
+      };
+      window.getLobisTimeLabel = function (mode) {
+        return {
+          day: 'روز آفتابی',
+          sunset: 'غروب طلایی',
+          night: 'شب نئونی',
+          auto: 'ساعت ایران'
+        }[mode || window.getLobisTimeMode()] || 'روز آفتابی';
+      };
+      window.cycleLobisTimeMode = function () {
+        const cur = window.getLobisTimeMode();
+        const next = _TIME_MODES[(_TIME_MODES.indexOf(cur) + 1) % _TIME_MODES.length];
+        try { localStorage.setItem('lobis_time_mode_v1', next); } catch (_) {}
+        _lastAppliedHour = -1;
+        _lastSkyBucket = -1;
+        if (typeof window.applyIranDayNight === 'function') window.applyIranDayNight(true);
+        return next;
+      };
+
       function getIranDateTime() {
+        const mode = window.getLobisTimeMode ? window.getLobisTimeMode() : 'day';
+        if (mode === 'day') return { month: 6, hour: 10.75 };
+        if (mode === 'sunset') return { month: 6, hour: 19.15 };
+        if (mode === 'night') return { month: 6, hour: 22.5 };
         try {
           const parts = new Intl.DateTimeFormat('en-US', {
             timeZone: 'Asia/Tehran',
@@ -53,14 +83,14 @@
         const afternoon = sunset - 1.35;
         const nightStart = sunset + 0.55;
         return [
-          { h: 0.0,       skyTop: 0x050b1c, skyMid: 0x0d1b38, skyLow: 0x1a2e54, fog: 0x101e3a, sun: 0xbcd8ff, sunInt: 0.78, hemiSky: 0x4b74b0, hemiGnd: 0x263148, hemiInt: 0.78, rim: 0x60a5fa, rimInt: 0.62, exp: 1.12, night: 1.00, em: 1.55, cloud: 0x2d3a52 },
-          { h: dawn,      skyTop: 0x09132b, skyMid: 0x182a52, skyLow: 0x30426e, fog: 0x192746, sun: 0xc7d2fe, sunInt: 0.80, hemiSky: 0x5275ad, hemiGnd: 0x28324a, hemiInt: 0.76, rim: 0x60a5fa, rimInt: 0.56, exp: 1.12, night: 0.88, em: 1.35, cloud: 0x475569 },
-          { h: sunrise,   skyTop: 0x22437a, skyMid: 0x875472, skyLow: 0xf6a06b, fog: 0xd99b76, sun: 0xffba75, sunInt: 0.98, hemiSky: 0xffe0b5, hemiGnd: 0x4c3732, hemiInt: 0.76, rim: 0x93c5fd, rimInt: 0.42, exp: 1.10, night: 0.24, em: 0.55, cloud: 0xfde68a },
-          { h: morning,   skyTop: 0x1d6fd4, skyMid: 0x58a6f0, skyLow: 0xb5def8, fog: 0xc8e0f4, sun: 0xfff7e6, sunInt: 1.24, hemiSky: 0xfff6e5, hemiGnd: 0x524a42, hemiInt: 0.88, rim: 0x60a5fa, rimInt: 0.40, exp: 1.14, night: 0.00, em: 0.20, cloud: 0xffffff },
-          { h: afternoon, skyTop: 0x2574d2, skyMid: 0x64abf0, skyLow: 0xc5e3f6, fog: 0xd2e1ee, sun: 0xfff0d4, sunInt: 1.18, hemiSky: 0xfff1dc, hemiGnd: 0x57483d, hemiInt: 0.84, rim: 0x60a5fa, rimInt: 0.38, exp: 1.12, night: 0.00, em: 0.22, cloud: 0xfff7ed },
-          { h: sunset,    skyTop: 0x2b2159, skyMid: 0xb64b55, skyLow: 0xfb923c, fog: 0xc46b4d, sun: 0xff8a4c, sunInt: 0.96, hemiSky: 0xfdba74, hemiGnd: 0x422a3a, hemiInt: 0.70, rim: 0xf472b6, rimInt: 0.44, exp: 1.08, night: 0.50, em: 0.96, cloud: 0xfdba74 },
-          { h: nightStart,skyTop: 0x060d21, skyMid: 0x102042, skyLow: 0x1e335c, fog: 0x122240, sun: 0xbcd8ff, sunInt: 0.80, hemiSky: 0x4d76b3, hemiGnd: 0x28334b, hemiInt: 0.78, rim: 0x60a5fa, rimInt: 0.60, exp: 1.12, night: 0.96, em: 1.48, cloud: 0x334155 },
-          { h: 24.0,      skyTop: 0x050b1c, skyMid: 0x0d1b38, skyLow: 0x1a2e54, fog: 0x101e3a, sun: 0xbcd8ff, sunInt: 0.78, hemiSky: 0x4b74b0, hemiGnd: 0x263148, hemiInt: 0.78, rim: 0x60a5fa, rimInt: 0.62, exp: 1.12, night: 1.00, em: 1.55, cloud: 0x2d3a52 }
+          { h: 0.0,       skyTop: 0x1e1b4b, skyMid: 0x3b2a6e, skyLow: 0xb4537a, fog: 0x33285c, sun: 0xfde68a, sunInt: 0.94, hemiSky: 0x93c5fd, hemiGnd: 0x4c3a62, hemiInt: 0.98, rim: 0xf472b6, rimInt: 0.76, exp: 1.24, night: 0.92, em: 1.95, cloud: 0x7c6aa8 },
+          { h: dawn,      skyTop: 0x28235e, skyMid: 0x523980, skyLow: 0xd96b8c, fog: 0x4f3a72, sun: 0xfed7aa, sunInt: 0.98, hemiSky: 0xbae6fd, hemiGnd: 0x584266, hemiInt: 0.96, rim: 0xf9a8d4, rimInt: 0.66, exp: 1.22, night: 0.72, em: 1.60, cloud: 0xc4b5fd },
+          { h: sunrise,   skyTop: 0x2f6cb0, skyMid: 0xa6638c, skyLow: 0xfdb37a, fog: 0xe6ac89, sun: 0xffcf88, sunInt: 1.14, hemiSky: 0xffe8c8, hemiGnd: 0x634b46, hemiInt: 0.92, rim: 0x93c5fd, rimInt: 0.48, exp: 1.20, night: 0.14, em: 0.45, cloud: 0xfef08a },
+          { h: morning,   skyTop: 0x1f82eb, skyMid: 0x64b5f6, skyLow: 0xc7e8ff, fog: 0xd8ecfa, sun: 0xfffaf0, sunInt: 1.38, hemiSky: 0xffffff, hemiGnd: 0x706458, hemiInt: 1.02, rim: 0x7dd3fc, rimInt: 0.46, exp: 1.22, night: 0.00, em: 0.18, cloud: 0xffffff },
+          { h: afternoon, skyTop: 0x2588eb, skyMid: 0x72bdf8, skyLow: 0xd4ecff, fog: 0xe0eff8, sun: 0xfff3db, sunInt: 1.32, hemiSky: 0xfff8eb, hemiGnd: 0x746354, hemiInt: 0.98, rim: 0x7dd3fc, rimInt: 0.44, exp: 1.20, night: 0.00, em: 0.20, cloud: 0xfffbeb },
+          { h: sunset,    skyTop: 0x3f2b78, skyMid: 0xc95276, skyLow: 0xfca553, fog: 0xd97d68, sun: 0xffa65e, sunInt: 1.12, hemiSky: 0xfed7aa, hemiGnd: 0x5c3c4f, hemiInt: 0.88, rim: 0xf472b6, rimInt: 0.62, exp: 1.18, night: 0.36, em: 1.22, cloud: 0xfde047 },
+          { h: nightStart,skyTop: 0x211e52, skyMid: 0x412d75, skyLow: 0xb85880, fog: 0x382b63, sun: 0xfde68a, sunInt: 0.94, hemiSky: 0x93c5fd, hemiGnd: 0x4f3b66, hemiInt: 0.98, rim: 0xf472b6, rimInt: 0.74, exp: 1.24, night: 0.88, em: 1.90, cloud: 0x816cb0 },
+          { h: 24.0,      skyTop: 0x1e1b4b, skyMid: 0x3b2a6e, skyLow: 0xb4537a, fog: 0x33285c, sun: 0xfde68a, sunInt: 0.94, hemiSky: 0x93c5fd, hemiGnd: 0x4c3a62, hemiInt: 0.98, rim: 0xf472b6, rimInt: 0.76, exp: 1.24, night: 0.92, em: 1.95, cloud: 0x7c6aa8 }
         ];
       }
 
@@ -118,7 +148,7 @@
         sgrad.addColorStop(0.42, hexToCss(st.skyLow));
         sgrad.addColorStop(0.50, fogCss);
         sgrad.addColorStop(0.60, fogCss);
-        sgrad.addColorStop(1.00, st.night > 0.55 ? '#080d1a' : '#5e564a');
+        sgrad.addColorStop(1.00, st.night > 0.55 ? '#261e45' : '#6e6456');
         sg.fillStyle = sgrad;
         sg.fillRect(0, 0, 512, 256);
 
@@ -233,7 +263,7 @@
           refs.outerAsphaltMat.color.setRGB(gShade * 0.92, gShade * 0.96, gShade * 1.06);
         }
         if (refs.skylineRingMat && refs.skylineRingMat.color) {
-          const sShade = 1.0 - st.night * 0.56;
+          const sShade = 1.0 - st.night * 0.24;
           refs.skylineRingMat.color.setRGB(sShade * 0.90, sShade * 0.95, sShade * 1.12);
         }
 

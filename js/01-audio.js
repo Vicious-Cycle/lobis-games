@@ -167,17 +167,31 @@
       }
       startLoadingTheme() {
         if (this.muted) return;
-        this.stopLoadingTheme(0);
+        if (this._loadingFadeTimer) { clearInterval(this._loadingFadeTimer); this._loadingFadeTimer = null; }
+        if (this._loadingThemeEl) {
+          this._loadingThemeEl.volume = 0.68;
+          if (!this._loadingThemeEl.paused) return;
+          const rp = this._loadingThemeEl.play();
+          if (rp && typeof rp.then === 'function') {
+            rp.then(() => { this._loadingThemePending = false; }).catch(() => { this._loadingThemePending = true; });
+          }
+          return;
+        }
         try {
-          const el = new Audio('assets/sfx/loading-theme.mp3?v=20261226v2');
+          const el = new Audio('assets/sfx/loading-theme.mp3?v=20261226v3');
           el.loop = true;
-          el.volume = 0.72;
+          el.volume = 0.68;
           el.preload = 'auto';
           el.setAttribute('playsinline', '');
           this._loadingThemeEl = el;
+          this._loadingThemePending = true;
           const p = el.play();
-          if (p && typeof p.catch === 'function') p.catch(() => {});
-        } catch (_) {}
+          if (p && typeof p.then === 'function') {
+            p.then(() => { this._loadingThemePending = false; }).catch(() => { this._loadingThemePending = true; });
+          }
+        } catch (_) {
+          this._loadingThemePending = true;
+        }
       }
       stopLoadingTheme(fadeSec = 1.4) {
         if (this._loadingFadeTimer) { clearInterval(this._loadingFadeTimer); this._loadingFadeTimer = null; }
@@ -204,12 +218,44 @@
         }, Math.max(30, Math.round((fadeSec * 1000) / steps)));
       }
       playTireScreech(intensity = 0.8) {
-        if (this.muted) return;
-        const now = performance.now();
-        if (this._lastScreechAt && now - this._lastScreechAt < 650) return;
-        this._lastScreechAt = now;
-        const vol = Math.min(0.68, Math.max(0.22, intensity * 0.62));
-        this.playSfxClip('tire_screech', vol, 0.0, 18000, 0.0);
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const targetVol = Math.min(0.55, Math.max(0.18, intensity * 0.48));
+        if (this._screechSrc && this._screechGain) {
+          this._screechGain.gain.setTargetAtTime(targetVol, now, 0.05);
+          this._screechLastTick = performance.now();
+          return;
+        }
+        const buf = this._voiceBuffers['sfx_tire_screech'];
+        if (!buf) {
+          this._loadVoiceBuffer('sfx_tire_screech', this._sfxUrls.tire_screech);
+          return;
+        }
+        try {
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.setTargetAtTime(targetVol, now, 0.04);
+          src.connect(g);
+          g.connect(this._voiceComp || this.ctx.destination);
+          src.start(now);
+          this._screechSrc = src;
+          this._screechGain = g;
+          this._screechLastTick = performance.now();
+        } catch (_) {}
+      }
+      stopTireScreech() {
+        if (this._screechGain && this.ctx) {
+          const now = this.ctx.currentTime;
+          this._screechGain.gain.setTargetAtTime(0.0001, now, 0.09);
+        }
+        if (this._screechSrc && this._screechLastTick && performance.now() - this._screechLastTick > 420) {
+          try { this._screechSrc.stop(); } catch (_) {}
+          this._screechSrc = null;
+          this._screechGain = null;
+        }
       }
       playWhipSwing(worldPos = null) {
         if (this.muted) return;
@@ -258,7 +304,7 @@
         if (sp.gain > 0.03) {
           const playedReel = this.playSfxClip('prison_reel', 0.82 * sp.gain, sp.pan, sp.lpf, sp.distRatio);
           if (playedReel) {
-            setTimeout(() => { this.playSfxClip('cage_latch', 0.88 * sp.gain, sp.pan, sp.lpf, sp.distRatio); }, 260);
+            setTimeout(() => { if (!this.muted) this.playSfxClip('cage_latch', 0.88 * sp.gain, sp.pan, sp.lpf, sp.distRatio); }, 260);
             return;
           }
         }
@@ -385,6 +431,7 @@
         if (!active || this.muted || !this.ctx) {
           if (this._engGain && this.ctx) this._engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.14);
           if (this._lotusIdleGain && this.ctx) this._lotusIdleGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.18);
+          if (this.stopTireScreech) this.stopTireScreech();
           return;
         }
         // Subtle looped real Lotus idle layer underneath exhaust synth
@@ -396,7 +443,7 @@
             const lg = this.ctx.createGain();
             lg.gain.value = 0;
             ls.connect(lg);
-            lg.connect(this.ctx.destination);
+            lg.connect(this._voiceComp || this.ctx.destination);
             ls.start(this.ctx.currentTime);
             this._lotusIdleSrc = ls;
             this._lotusIdleGain = lg;
@@ -513,10 +560,11 @@
         this._engNoiseFlt.frequency.setTargetAtTime(340 + gearProgress * 1150 + (hasNitro ? 750 : 0), t, 0.09);
         this._engNoiseGain.gain.setTargetAtTime(0.05 + r * 0.14 + (hasNitro ? 0.16 : 0), t, 0.10);
         this._engFilter.frequency.setTargetAtTime(240 + gearProgress * 820 + r * 380 + (hasNitro ? 420 : 0), t, 0.09);
-        this._engGain.gain.setTargetAtTime(0.065 + r * 0.095 + (hasNitro ? 0.05 : 0), t, 0.12);
-        if (this._lotusIdleSrc && this._lotusIdleGain) {
-          this._lotusIdleSrc.playbackRate.setTargetAtTime(0.88 + r * 0.62, t, 0.12);
-          this._lotusIdleGain.gain.setTargetAtTime(0.26 * (1 - r * 0.55), t, 0.14);
+        const hasRealLotus = !!(this._lotusIdleSrc && this._lotusIdleGain);
+        this._engGain.gain.setTargetAtTime((hasRealLotus ? 0.032 : 0.065) + r * (hasRealLotus ? 0.06 : 0.095) + (hasNitro ? 0.04 : 0), t, 0.12);
+        if (hasRealLotus) {
+          this._lotusIdleSrc.playbackRate.setTargetAtTime(0.9 + r * 0.72 + (hasNitro ? 0.18 : 0), t, 0.10);
+          this._lotusIdleGain.gain.setTargetAtTime(0.32 + r * 0.14, t, 0.12);
         }
       }
       playDoomSummon(worldPos = null) {
@@ -696,7 +744,7 @@
             tail.connect(flt);
             tail = flt;
           }
-          this._connectWithPan(tail, pan, this.ctx.destination);
+          this._connectWithPan(tail, pan, this._voiceComp || this.ctx.destination);
           src.start(this.ctx.currentTime);
         };
         if (this.ctx.state === 'suspended') {
@@ -714,6 +762,14 @@
         const buf = this._voiceBuffers[k];
         if (buf && this.ctx) return this._playSfxBuffer(buf, volume, pan, lpf, distRatio);
         if (this.ctx) this._loadVoiceBuffer(k, url);
+        try {
+          const el = new Audio(url);
+          el.volume = Math.min(1, Math.max(0.05, volume));
+          el.setAttribute('playsinline', '');
+          const p = el.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+          return true;
+        } catch (_) {}
         return false;
       }
       playHitGrunt(worldPos = null) {
@@ -940,13 +996,26 @@
       }
     }
     const sfx = new SoundFX();
-    const _unlockSfxOnce = () => {
+    const _onFirstUserGesture = () => {
       sfx.init();
-      window.removeEventListener('pointerdown', _unlockSfxOnce);
-      window.removeEventListener('touchstart', _unlockSfxOnce);
-      window.removeEventListener('keydown', _unlockSfxOnce);
+      if (typeof state === 'undefined' || state.screen === 'lobby' || (typeof _gtavLoadingActive !== 'undefined' && _gtavLoadingActive)) {
+        if (sfx._loadingThemePending || !sfx._loadingThemeEl || sfx._loadingThemeEl.paused) {
+          sfx.startLoadingTheme();
+        }
+      }
+      if (sfx.ctx && sfx.ctx.state === 'running' && !sfx._loadingThemePending) {
+        window.removeEventListener('pointerdown', _onFirstUserGesture);
+        window.removeEventListener('touchstart', _onFirstUserGesture);
+        window.removeEventListener('keydown', _onFirstUserGesture);
+      }
     };
-    window.addEventListener('pointerdown', _unlockSfxOnce, { passive: true });
-    window.addEventListener('touchstart', _unlockSfxOnce, { passive: true });
-    window.addEventListener('keydown', _unlockSfxOnce, { passive: true });
+    window.addEventListener('pointerdown', _onFirstUserGesture, { passive: true });
+    window.addEventListener('touchstart', _onFirstUserGesture, { passive: true });
+    window.addEventListener('keydown', _onFirstUserGesture, { passive: true });
+    // Attempt immediate theme playback right when the game opens
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => { try { sfx.startLoadingTheme(); } catch (_) {} });
+    } else {
+      try { sfx.startLoadingTheme(); } catch (_) {}
+    }
 

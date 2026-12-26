@@ -370,7 +370,7 @@
       };
       const th = themes[mapKey] || themes.ahvaz;
       scene.background = new THREE.Color(th.fog);
-      scene.fog = new THREE.FogExp2(th.fog, isTouchMobile ? (mapKey === 'ahvaz' ? 0.0038 : 0.0035) : (mapKey === 'ahvaz' ? 0.0020 : 0.0019));
+      scene.fog = new THREE.FogExp2(th.fog, isTouchMobile ? (mapKey === 'ahvaz' ? 0.0018 : 0.0015) : (mapKey === 'ahvaz' ? 0.0013 : 0.0012));
       sunLight.color.setHex(th.sun);
       sunLight.intensity = th.sunInt;
       sunLight.position.set(th.sunPos[0], th.sunPos[1], th.sunPos[2]);

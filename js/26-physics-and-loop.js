@@ -116,7 +116,7 @@
 
       const _gY = getGroundY(f.pos.x, f.pos.z, f);
       f._groundY = f._groundY === undefined ? _gY : THREE.MathUtils.lerp(f._groundY, _gY, 1 - Math.exp(-18 * dt));
-      f.root.position.set(f.pos.x, Math.max(0, f._groundY - 0.025) + f.pos.y, f.pos.z);
+      f.root.position.set(f.pos.x, Math.max(0, f._groundY) + f.pos.y, f.pos.z);
       f.root.rotation.y = f.yaw;
 
       // Real Mixamo AnimationMixer mo-cap blending (with knees, elbows, hips & spine twisting!)
@@ -141,9 +141,9 @@
           } else if (f.attackAnim > 0 && f.actions && f.actions['punch']) {
             setFighterAnim(f, 'punch', 0.08, 1.55);
           } else if (hSpd > 6.8) {
-            setFighterAnim(f, 'run', 0.16, Math.min(1.35, Math.max(0.85, hSpd / 12.5)));
-          } else if (hSpd > 0.7) {
-            setFighterAnim(f, 'walk', 0.2, Math.min(1.4, hSpd / 4.8));
+            setFighterAnim(f, 'run', 0.16, Math.min(1.38, Math.max(0.68, hSpd / 11.2)));
+          } else if (hSpd > 0.45) {
+            setFighterAnim(f, 'walk', 0.18, Math.min(1.35, Math.max(0.35, hSpd / 4.2)));
           } else {
             setFighterAnim(f, 'idle', 0.24, 1.0);
           }

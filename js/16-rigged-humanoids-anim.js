@@ -149,9 +149,7 @@
 
       const isDisabled = f.cagedTimer > 0 || f.imprisoned || f.prisonMesh || f.stunTimer > 0;
       const isMoving = hSpd > 0.45 && !isDisabled;
-      const isRun = f.isPlayer
-        ? !!(state.isSprinting || input.keys['ShiftLeft'] || input.keys['ShiftRight'])
-        : (hSpd > 7.5);
+      const isRun = hSpd > 6.8;
 
       // Clean procedural 4-stage Cyber Uppercut & Meteor Slam fatality!
       const isFin = f.isPlayer && typeof finisherState !== 'undefined' && finisherState.active && !isDisabled;
@@ -166,8 +164,8 @@
       }
       f._lastAttackAnim = f.attackAnim || 0;
       const freq = isMoving
-        ? (isRun ? Math.max(8.2, Math.min(13.2, hSpd * 0.96)) : Math.max(4.6, Math.min(7.8, hSpd * 1.15)))
-        : 2.3;
+        ? (isRun ? Math.min(12.2, Math.max(3.8, hSpd * 0.90)) : Math.min(7.4, Math.max(2.0, hSpd * 1.12)))
+        : 2.1;
       const prevStepIdx = Math.floor(((f.cyberPhase || 0) + Math.PI * 0.5) / Math.PI);
       f.cyberPhase = (f.cyberPhase || 0) + dt * freq;
       const curStepIdx = Math.floor((f.cyberPhase + Math.PI * 0.5) / Math.PI);
@@ -222,11 +220,12 @@
         // Ground-locked hips: drop naturally at wide stride, tiny crisp spring at passing pose (ZERO float!)
         if (bm.hips) {
           bm.hips.bone.position.copy(bm.hips.restP);
-          const strideDrop = -Math.abs(s) * (isRun ? 2.6 : 1.1);
-          const passingBob = Math.abs(c) * (isRun ? 0.9 : 0.3);
+          const strideDrop = -Math.abs(s) * (isRun ? 1.45 : 0.55);
+          const passingBob = Math.abs(c) * (isRun ? 0.45 : 0.16);
           bm.hips.bone.position.z = bm.hips.restP.z + strideDrop + passingBob;
         }
       } else {
+        if (bm.hips) bm.hips.bone.position.copy(bm.hips.restP);
         // Alive Idle: smooth chest breathing + shoulder rise + looking left & right!
         const it = f.cyberIdleTime;
         const breath = Math.sin(it * 2.4);
@@ -443,7 +442,7 @@
         }[f.type] || { skin: 0xd2a183, chest: 0x334155, hair: 0x181412, shorts: 0x1e293b, shoes: 0x0f172a, sx: 1, sy: 1, sz: 1, cleanFace: true };
 
         // Match city, guardrail & Lotus Elise proportions (~2.34m)
-        const baseScale = 1.28;
+        const baseScale = 1.04;
         clone.scale.set(baseScale * palette.sx, baseScale * palette.sy, baseScale * palette.sz);
 
         const rigBones = {};

@@ -351,6 +351,7 @@
       closeTalkPanel(); talkPromptEl.style.display = 'none';
       state.screen = 'lobby';
       sfx.setEngine(0, false);
+      if (sfx.startLoadingTheme) sfx.startLoadingTheme();
       refreshMenuProfileAndSummary();
       document.getElementById('modal-screen').classList.add('hidden');
       document.getElementById('hud').classList.add('hidden');
@@ -360,3 +361,21 @@
       lobbyEl.style.pointerEvents = '';
     });
 
+
+    // ==================== TIME OF DAY PRESET TOGGLE ====================
+    const _btnTimeMode = document.getElementById('btn-time-mode');
+    const _lblTimeMode = document.getElementById('lbl-time-mode');
+    const _syncTimeLabel = () => {
+      if (_lblTimeMode && typeof window.getLobisTimeLabel === 'function') {
+        _lblTimeMode.textContent = window.getLobisTimeLabel();
+      }
+    };
+    _syncTimeLabel();
+    if (_btnTimeMode) {
+      _btnTimeMode.addEventListener('click', () => {
+        if (typeof window.cycleLobisTimeMode === 'function') {
+          const next = window.cycleLobisTimeMode();
+          _syncTimeLabel();
+        }
+      });
+    }

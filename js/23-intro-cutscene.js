@@ -876,7 +876,7 @@
           heroMode = 'whip_grab'; heroK = clamp01((t - 16.35) / 0.33);
         } else if (t < 17.12) {
           heroMode = 'whip_raise'; heroK = clamp01((t - 16.68) / 0.44);
-          if (!introState.whip1Drawn) { introState.whip1Drawn = true; try { sfx.playDash(null); } catch (e) { logSoftError('c21', e); } }
+          if (!introState.whip1Drawn) { introState.whip1Drawn = true; try { sfx.playWhipSwing ? sfx.playWhipSwing(null) : sfx.playDash(null); } catch (e) { logSoftError('c21', e); } }
         } else {
           heroMode = 'whip_slam'; heroK = clamp01((t - 17.12) / 0.73);
           if (!introState.whip1Cracked && t >= 17.22) {
@@ -928,7 +928,7 @@
             allyMode = 'whip_grab'; allyK = clamp01((t - 17.85) / 0.31);
           } else if (t < 18.54) {
             allyMode = 'whip_raise'; allyK = clamp01((t - 18.16) / 0.38);
-            if (!introState.whip2Drawn) { introState.whip2Drawn = true; try { sfx.playDash(null); } catch (e) { logSoftError('c23', e); } }
+            if (!introState.whip2Drawn) { introState.whip2Drawn = true; try { sfx.playWhipSwing ? sfx.playWhipSwing(null) : sfx.playDash(null); } catch (e) { logSoftError('c23', e); } }
           } else {
             allyMode = 'whip_slam'; allyK = clamp01((t - 18.54) / 1.61);
             if (!introState.whip2Cracked && t >= 18.64) {
