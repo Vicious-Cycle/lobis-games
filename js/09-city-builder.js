@@ -826,11 +826,77 @@
       };
 
       // Expanded surrounding district (wide asphalt grid + detailed window-textured blocks outside cyber-city.glb!)
-      const extGroundMat = new THREE.MeshLambertMaterial({ color: 0x6b7280 });
+      // Bright sunny grass terrain surrounding the city (lightweight procedural texture!)
+      let _grassTex = null;
+      try {
+        const gc = document.createElement('canvas'); gc.width = 64; gc.height = 64;
+        const gctx = gc.getContext('2d');
+        gctx.fillStyle = '#4f9e4c'; gctx.fillRect(0, 0, 64, 64);
+        for (let gi = 0; gi < 260; gi++) {
+          const gx = (gi * 37) % 64, gy = (gi * 53) % 64;
+          gctx.fillStyle = (gi % 3 === 0) ? '#5cb356' : ((gi % 3 === 1) ? '#438940' : '#65bf5d');
+          gctx.fillRect(gx, gy, 2, 3);
+        }
+        _grassTex = new THREE.CanvasTexture(gc);
+        _grassTex.wrapS = THREE.RepeatWrapping;
+        _grassTex.wrapT = THREE.RepeatWrapping;
+        _grassTex.repeat.set(48, 32);
+      } catch (_) {}
+      const extGroundMat = new THREE.MeshLambertMaterial({
+        color: _grassTex ? 0xffffff : 0x4f9e4c,
+        map: _grassTex || null
+      });
       const extGround = new THREE.Mesh(new THREE.PlaneGeometry(1120, 720), extGroundMat);
       extGround.rotation.x = -Math.PI * 0.5;
       extGround.position.set(20, -0.09, -60);
       extGround.receiveShadow = false;
+
+      // Ultra-lightweight InstancedMesh tree belt outside the city perimeter (ONLY 2 draw calls total!)
+      try {
+        const treeCoords = [];
+        let _seed = 1337;
+        const _rand = () => { _seed = (_seed * 16807) % 2147483647; return (_seed - 1) / 2147483646; };
+        for (let ti = 0; ti < 130; ti++) {
+          const ang = (ti / 130) * Math.PI * 2 + (_rand() - 0.5) * 0.08;
+          const ring = 1 + (ti % 3) * 0.28 + _rand() * 0.14;
+          const tx = Math.cos(ang) * (185 * ring) + 10;
+          const tz = Math.sin(ang) * (95 * ring) - 18;
+          // Keep well clear of the central city road & main boulevard
+          if (Math.abs(tx) < 168 && Math.abs(tz) < 52) continue;
+          treeCoords.push({ x: tx, z: tz, s: 0.9 + _rand() * 0.75 });
+        }
+        if (treeCoords.length > 0) {
+          const tGeo = new THREE.CylinderGeometry(0.45, 0.72, 4.4, 6);
+          const tMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
+          const cGeo = new THREE.DodecahedronGeometry(3.4, 0);
+          const cMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+          const trunks = new THREE.InstancedMesh(tGeo, tMat, treeCoords.length);
+          const crowns = new THREE.InstancedMesh(cGeo, cMat, treeCoords.length);
+          trunks.castShadow = false; trunks.receiveShadow = false;
+          crowns.castShadow = false; crowns.receiveShadow = false;
+          const td = new THREE.Object3D();
+          const tc = new THREE.Color();
+          const greens = [0x2f9e44, 0x37b24d, 0x40c057, 0x2b8a3e, 0x51cf66];
+          for (let i = 0; i < treeCoords.length; i++) {
+            const p = treeCoords[i];
+            td.position.set(p.x, 2.1 * p.s, p.z);
+            td.rotation.set(0, i * 1.1, 0);
+            td.scale.set(p.s, p.s, p.s);
+            td.updateMatrix();
+            trunks.setMatrixAt(i, td.matrix);
+            td.position.set(p.x, 5.4 * p.s, p.z);
+            td.scale.set(p.s * 1.05, p.s * 1.25, p.s * 1.05);
+            td.updateMatrix();
+            crowns.setMatrixAt(i, td.matrix);
+            if (crowns.setColorAt) crowns.setColorAt(i, tc.setHex(greens[i % greens.length]));
+          }
+          trunks.instanceMatrix.needsUpdate = true;
+          crowns.instanceMatrix.needsUpdate = true;
+          if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
+          cityHolder.add(trunks);
+          cityHolder.add(crowns);
+        }
+      } catch (_) {}
       worldGroup.add(extGround);
 
       // Shared procedural window-facade CanvasTexture (crisp city skyline detail, zero extra network load!)

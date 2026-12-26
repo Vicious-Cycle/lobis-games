@@ -1,7 +1,6 @@
 function _groundNpcY(rootObj, cacheObj, extraOffset = 0) {
-  if (!rootObj || !rootObj.position) return extraOffset;
-  if (typeof getGroundY !== 'function') return extraOffset;
-  return Math.max(0, getGroundY(rootObj.position.x, rootObj.position.z, cacheObj)) + extraOffset;
+  // Fast zero-raycast grounding for ambient NPCs to keep mobile framerate silky smooth (60 FPS)
+  return extraOffset;
 }
     const _placedBubbleRects = [];
     const _enemyLabelRects = [];
